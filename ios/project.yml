@@ -3,8 +3,10 @@ name: MetroSD
 # Proyecto independiente: no es una app oficial de OPRET ni de FITRAM.
 options:
   bundleIdPrefix: com.joypawbs.metrosd
+  # Se escribe con el SDK 27 (Liquid Glass) y se instala desde iOS 16 (iPhone 8 y X).
+  # Lo que pide una versión más nueva pasa por UI/Kit/Compat.swift con su alternativa.
   deploymentTarget:
-    iOS: "26.0"
+    iOS: "16.0"
   createIntermediateGroups: true
 settings:
   base:

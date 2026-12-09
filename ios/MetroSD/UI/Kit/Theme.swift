@@ -5,9 +5,19 @@ import SwiftUI
 // para lo que flota encima (controles, chips, barra de pestañas, accesorios).
 
 enum Motion {
-    static let snappy = Animation.snappy(duration: 0.28, extraBounce: 0.04)
-    static let smooth = Animation.smooth(duration: 0.42)
-    static let bouncy = Animation.bouncy(duration: 0.5, extraBounce: 0.12)
+    // Los muelles con nombre (.snappy, .smooth, .bouncy) son de iOS 17; antes, el muelle equivalente
+    static let snappy: Animation = {
+        if #available(iOS 17, *) { return .snappy(duration: 0.28, extraBounce: 0.04) }
+        return .spring(response: 0.28, dampingFraction: 0.86)
+    }()
+    static let smooth: Animation = {
+        if #available(iOS 17, *) { return .smooth(duration: 0.42) }
+        return .spring(response: 0.42, dampingFraction: 1)
+    }()
+    static let bouncy: Animation = {
+        if #available(iOS 17, *) { return .bouncy(duration: 0.5, extraBounce: 0.12) }
+        return .spring(response: 0.5, dampingFraction: 0.62)
+    }()
     static let fade = Animation.easeOut(duration: 0.2)
 
     @MainActor
@@ -93,7 +103,7 @@ private struct Surface: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
             .background {
-                shape.fill(.background.secondary)
+                shape.fill(Color(.secondarySystemBackground))
                     .overlay { if let tint { shape.fill(tint.opacity(0.08)) } }
             }
             .overlay {

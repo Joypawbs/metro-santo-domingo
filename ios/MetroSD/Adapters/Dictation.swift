@@ -1,16 +1,22 @@
 import Foundation
 import Speech
 import AVFoundation
-import Observation
 
 /// Dictado por voz para el asistente (es-DO). Copiado de BravoVa. Pide permiso de micrófono y de reconocimiento la
 /// primera vez; si el iPhone lo permite, reconoce en el propio teléfono.
 @MainActor
-@Observable
-final class Dictation {
-    private(set) var isRecording = false
-    private(set) var text = ""
-    private(set) var error: String?
+final class Dictation: ObservableObject {
+    /// Permiso de micrófono: API nueva desde iOS 17, la de AVAudioSession antes
+    private static func micPermission() async -> Bool {
+        if #available(iOS 17, *) { return await AVAudioApplication.requestRecordPermission() }
+        return await withCheckedContinuation { c in
+            AVAudioSession.sharedInstance().requestRecordPermission { c.resume(returning: $0) }
+        }
+    }
+
+    @Published private(set) var isRecording = false
+    @Published private(set) var text = ""
+    @Published private(set) var error: String?
 
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "es-DO")) ?? SFSpeechRecognizer(locale: Locale(identifier: "es-ES"))
     private let engine = AVAudioEngine()
@@ -27,7 +33,7 @@ final class Dictation {
             SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0) }
         }
         guard speech == .authorized else { error = "Activa el reconocimiento de voz en Ajustes para dictar."; return }
-        guard await AVAudioApplication.requestRecordPermission() else {
+        guard await Self.micPermission() else {
             error = "Activa el micrófono en Ajustes para dictar."; return
         }
         guard let recognizer, recognizer.isAvailable else { error = "El dictado no está disponible ahora."; return }

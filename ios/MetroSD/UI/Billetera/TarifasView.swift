@@ -4,8 +4,8 @@ import SwiftUI
 /// presupuesto, medios de pago, exenciones y avisos con resumen de IA.
 struct TarifasView: View {
     enum TripMode: String, CaseIterable { case metroOnly, integrated }
-    @Environment(AppState.self) private var app
-    @State private var speaker = Speaker()
+    @EnvironmentObject private var app: AppState
+    @StateObject private var speaker = Speaker()
     @State private var clarificationOpen = false
     @State private var tripsPerDay = 2.0
     @State private var daysPerMonth = 22.0
@@ -44,7 +44,7 @@ struct TarifasView: View {
                 Button { Task { await speaker.toggle(text, lang: app.lang) } } label: {
                     Image(systemName: speaker.isSpeaking ? "stop.fill" : "speaker.wave.2.fill")
                 }
-                .buttonStyle(.glass)
+                .adaptiveGlassButton()
                 .accessibilityLabel(speaker.isSpeaking ? app.t("Detener audio", "Stop audio") : app.t("Escuchar", "Listen"))
             }
             if clarificationOpen {
@@ -89,10 +89,10 @@ struct TarifasView: View {
                 HStack(spacing: Space.s) {
                     if s.isActive || app.timerStartedAt != nil {
                         Button(app.t("Reiniciar", "Reset"), systemImage: "arrow.counterclockwise") { app.resetWindow() }
-                            .buttonStyle(.glass)
+                            .adaptiveGlassButton()
                     }
                     Button(app.t("Iniciar 90 min", "Start 90 min"), systemImage: "timer") { app.startWindow() }
-                        .buttonStyle(.glassProminent)
+                        .adaptiveGlassButton(prominent: true)
                 }
                 .controlSize(.large)
                 Text(app.t("Te avisamos a los 15 y a los 5 minutos del final.", "We'll alert you 15 and 5 minutes before the end."))
@@ -213,7 +213,7 @@ struct TarifasView: View {
                 VStack(alignment: .leading, spacing: Space.s) {
                     HStack {
                         Text(n.sourceEntity).font(.caption.bold()).padding(.horizontal, 8).padding(.vertical, 3)
-                            .background(.tint.opacity(0.15), in: .capsule)
+                            .background(.tint.opacity(0.15), in: Capsule())
                         Spacer()
                         Text(n.publishedDate).font(.caption).foregroundStyle(.secondary)
                     }
@@ -242,7 +242,7 @@ struct TarifasView: View {
                             } label: {
                                 if summarizing == n.id { ProgressView() } else { Label(app.t("Resumir", "Summarize"), systemImage: "sparkles") }
                             }
-                            .buttonStyle(.glass)
+                            .adaptiveGlassButton()
                             .font(.caption)
                             .disabled(summarizing != nil)
                         }

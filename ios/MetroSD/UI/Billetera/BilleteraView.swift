@@ -4,7 +4,7 @@ import SwiftUI
 /// monitor de último tren e historial. La otra mitad es Tarifas y ventana de 90 minutos.
 struct BilleteraView: View {
     enum Part: String, CaseIterable { case cards, fares }
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
     @State private var section: Part = .cards
     @State private var showTopUp = false
     @State private var showAddCard = false
@@ -40,14 +40,14 @@ struct BilleteraView: View {
 
     @ViewBuilder private var cardsSection: some View {
         if app.cards.isEmpty {
-            ContentUnavailableView {
+            EmptyStateView {
                 Label(app.t("Agrega tu tarjeta", "Add your card"), systemImage: "creditcard")
             } description: {
                 Text(app.t("Anota tu tarjeta Metro, SIT o bancaria con el saldo que tienes para llevar la cuenta de tus viajes. La app no lee ni cobra tarjetas reales.",
                            "Add your Metro, SIT or bank card with your current balance to keep track of your trips. The app doesn't read or charge real cards."))
             } actions: {
                 Button(app.t("Agregar tarjeta", "Add card"), systemImage: "plus") { showAddCard = true }
-                    .buttonStyle(.glassProminent)
+                    .adaptiveGlassButton(prominent: true)
             }
         } else {
             deck
@@ -58,7 +58,6 @@ struct BilleteraView: View {
     }
 
     private var deck: some View {
-        @Bindable var app = app
         return TabView(selection: Binding(get: { app.selectedCard?.id ?? "" }, set: { app.selectedCardId = $0 })) {
             ForEach(app.cards) { card in
                 CardFace(card: card)
@@ -74,18 +73,18 @@ struct BilleteraView: View {
     }
 
     private var cardActions: some View {
-        GlassEffectContainer(spacing: 8) {
+        GlassGroup(spacing: 8) {
             HStack(spacing: 8) {
                 Button { app.sheet = .nfc } label: {
                     Label(app.t("Pagar NFC", "Pay NFC"), systemImage: "wave.3.right").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glassProminent)
+                .adaptiveGlassButton(prominent: true)
                 Button { showTopUp = true } label: {
                     Label(app.t("Recargar", "Top up"), systemImage: "plus.circle").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glass)
+                .adaptiveGlassButton()
                 Button { showAddCard = true } label: { Image(systemName: "plus") }
-                    .buttonStyle(.glass)
+                    .adaptiveGlassButton()
                     .accessibilityLabel(app.t("Agregar tarjeta", "Add card"))
             }
             .controlSize(.large)
@@ -102,7 +101,7 @@ struct BilleteraView: View {
                 HStack(spacing: Space.s) {
                     Image(systemName: icon(a.kind))
                         .frame(width: 36, height: 36)
-                        .background((a.amountDOP >= 0 ? Brand.ok : Color.accentColor).opacity(0.15), in: .circle)
+                        .background((a.amountDOP >= 0 ? Brand.ok : Color.accentColor).opacity(0.15), in: Circle())
                         .foregroundStyle(a.amountDOP >= 0 ? Brand.ok : Color.accentColor)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(a.title).font(.subheadline.weight(.semibold))
@@ -130,7 +129,7 @@ struct BilleteraView: View {
 /// Cara de la tarjeta con su degradado y un brillo especular
 struct CardFace: View {
     let card: WalletCard
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
 
     var body: some View {
         let c = card.theme.colors
@@ -156,7 +155,7 @@ struct CardFace: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 0) {
                     Text(app.t("\(Int(card.balanceDOP / 35)) viajes", "\(Int(card.balanceDOP / 35)) trips")).font(.caption.bold())
-                    Text(card.maskedSerial).font(.caption).monospaced().opacity(0.85)
+                    Text(card.maskedSerial).font(.caption).monoCompat().opacity(0.85)
                 }
             }
         }
@@ -175,7 +174,7 @@ struct CardFace: View {
 
 /// Monitor de último tren (hora de Santo Domingo)
 struct LastTrainMonitor: View {
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { ctx in
@@ -212,7 +211,7 @@ struct LastTrainMonitor: View {
 }
 
 struct TopUpSheet: View {
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -249,7 +248,7 @@ struct TopUpSheet: View {
 }
 
 struct AddCardSheet: View {
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
     @State private var title = ""
     @State private var last4 = ""

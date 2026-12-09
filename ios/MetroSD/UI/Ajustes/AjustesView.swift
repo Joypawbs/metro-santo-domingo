@@ -1,11 +1,10 @@
 import SwiftUI
 
 struct AjustesView: View {
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        @Bindable var app = app
         Form {
             Section {
                 VStack(spacing: Space.m) {
@@ -15,7 +14,7 @@ struct AjustesView: View {
                             .foregroundStyle(.white)
                             .padding(14)
                             .frame(width: 64, height: 64)
-                            .glassEffect(.regular.tint(Brand.telefericoBlue.opacity(0.85)), in: .circle)
+                            .adaptiveGlass(.regular.tint(Brand.telefericoBlue.opacity(0.85)), in: Circle())
                             .accessibilityLabel(app.t("Teleférico", "Cable Car"))
                     }
                     Text("Metro SD").font(.title2.bold())
@@ -71,7 +70,7 @@ struct AjustesView: View {
 
 /// Transparencia: de dónde sale cada dato y qué falta por verificar
 struct TransparenciaView: View {
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
 
     private var pending: [Station] { app.red.stations.filter { $0.verificationStatus == .toVerify } }
@@ -117,7 +116,7 @@ struct TransparenciaView: View {
 }
 
 struct PrivacidadView: View {
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
     @State private var confirmErase = false
 

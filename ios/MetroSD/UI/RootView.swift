@@ -1,26 +1,29 @@
 import SwiftUI
 
 struct RootView: View {
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
+
+    /// wallet.bifold es de iOS 17
+    private static var walletSymbol: String {
+        if #available(iOS 17, *) { return "wallet.bifold.fill" }
+        return "creditcard.fill"
+    }
 
     var body: some View {
-        @Bindable var app = app
+        // tabItem funciona de iOS 16 a 27 (Tab es de iOS 18); en iOS 26 la barra sale igual en vidrio
         TabView(selection: $app.tab) {
-            Tab(app.t("Mapa", "Map"), systemImage: "map.fill", value: AppTab.mapa) { MapaView() }
-            Tab(app.t("Ruta", "Route"), systemImage: "point.topleft.down.to.point.bottomright.curvepath.fill", value: AppTab.ruta) {
-                NavigationStack { RutaView() }
-            }
-            Tab(app.t("Billetera", "Wallet"), systemImage: "wallet.bifold.fill", value: AppTab.billetera) {
-                NavigationStack { BilleteraView() }
-            }
-            Tab(app.t("Estaciones", "Stations"), systemImage: "list.bullet.rectangle.fill", value: AppTab.estaciones) {
-                NavigationStack { EstacionesView() }
-            }
-            Tab(app.t("Asistente", "Assistant"), systemImage: "sparkles", value: AppTab.asistente) {
-                NavigationStack { AsistenteView() }
-            }
+            MapaView()
+                .tabItem { Label(app.t("Mapa", "Map"), systemImage: "map.fill") }.tag(AppTab.mapa)
+            NavigationStack { RutaView() }
+                .tabItem { Label(app.t("Ruta", "Route"), systemImage: "point.topleft.down.to.point.bottomright.curvepath.fill") }.tag(AppTab.ruta)
+            NavigationStack { BilleteraView() }
+                .tabItem { Label(app.t("Billetera", "Wallet"), systemImage: Self.walletSymbol) }.tag(AppTab.billetera)
+            NavigationStack { EstacionesView() }
+                .tabItem { Label(app.t("Estaciones", "Stations"), systemImage: "list.bullet.rectangle.fill") }.tag(AppTab.estaciones)
+            NavigationStack { AsistenteView() }
+                .tabItem { Label(app.t("Asistente", "Assistant"), systemImage: "sparkles") }.tag(AppTab.asistente)
         }
-        .tabBarMinimizeBehavior(.onScrollDown)
+        .tabBarMinimizeCompat()
         // La ventana SIT de 90 minutos queda a mano en todas las pestañas mientras corre
         .modifier(WindowAccessoryModifier(active: app.timerStartedAt != nil))
         .sheet(item: $app.sheet) { sheet in
@@ -46,8 +49,9 @@ struct RootView: View {
 
 /// Accesorio de la barra de pestañas: cuenta regresiva de la tarifa integrada
 struct WindowAccessory: View {
-    @Environment(AppState.self) private var app
-    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+    @EnvironmentObject private var app: AppState
+    /// En línea (barra encogida) solo se ve el tiempo
+    var compact = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
@@ -61,8 +65,8 @@ struct WindowAccessory: View {
                 HStack(spacing: Space.s) {
                     Image(systemName: s.isActive ? "timer" : "timer.circle")
                         .foregroundStyle(color)
-                        .symbolEffect(.pulse, isActive: s.urgency == .critical5)
-                    if placement == .inline {
+                        .pulseCompat(s.urgency == .critical5)
+                    if compact {
                         Text(s.isActive ? s.remainingFormatted : app.t("Vencida", "Expired")).monospacedDigit().font(.subheadline.bold())
                     } else {
                         VStack(alignment: .leading, spacing: 0) {
@@ -86,7 +90,7 @@ struct WindowAccessory: View {
 }
 
 struct ToastView: View {
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
 
     var body: some View {
         if let msg = app.toast {
@@ -94,7 +98,7 @@ struct ToastView: View {
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, Space.m)
                 .padding(.vertical, Space.s)
-                .glassEffect(.regular, in: .capsule)
+                .adaptiveGlass(.regular, in: Capsule())
                 .padding(.top, 6)
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .id(msg)
@@ -105,15 +109,15 @@ struct ToastView: View {
 
 /// Botón de ajustes de la barra de navegación (todas las pestañas)
 struct SettingsToolbarButton: ToolbarContent {
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .navigationBarTrailing) {
             Button { app.sheet = .settings } label: { Image(systemName: "gearshape") }
                 .accessibilityLabel(app.t("Ajustes", "Settings"))
         }
         // La barra ya pone el vidrio: aquí solo va la M en el color de acento
-        ToolbarItem(placement: .topBarLeading) {
+        ToolbarItem(placement: .navigationBarLeading) {
             Image("MetroM").resizable().renderingMode(.template).scaledToFit()
                 .frame(width: 22, height: 22).foregroundStyle(.tint)
                 .accessibilityLabel("Metro SD")
@@ -121,17 +125,38 @@ struct SettingsToolbarButton: ToolbarContent {
     }
 }
 
-/// iOS 26.1 permite ocultar el accesorio con isEnabled; en 26.0 solo se agrega mientras corre
+/// Ventana SIT encima de la barra de pestañas:
+/// - iOS 26.1 o más: accesorio de la barra, que se oculta con isEnabled
+/// - iOS 26.0: accesorio, agregado solo mientras corre
+/// - antes de iOS 26: tarjeta flotante sobre la barra (no hay accesorio)
 private struct WindowAccessoryModifier: ViewModifier {
     let active: Bool
 
     func body(content: Content) -> some View {
         if #available(iOS 26.1, *) {
-            content.tabViewBottomAccessory(isEnabled: active) { WindowAccessory() }
-        } else if active {
-            content.tabViewBottomAccessory { WindowAccessory() }
+            content.tabViewBottomAccessory(isEnabled: active) { PlacedWindowAccessory() }
+        } else if #available(iOS 26, *) {
+            if active { content.tabViewBottomAccessory { PlacedWindowAccessory() } } else { content }
         } else {
-            content
+            content.overlay(alignment: .bottom) {
+                if active {
+                    WindowAccessory()
+                        .frame(height: 48)
+                        .adaptiveGlass(in: Capsule())
+                        .padding(.horizontal, Space.m)
+                        // Alto de la barra de pestañas clásica (49) más aire
+                        .padding(.bottom, 58)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
         }
     }
+}
+
+/// Lee si el accesorio está en línea (barra encogida) o expandido; ese dato es de iOS 26
+@available(iOS 26, *)
+private struct PlacedWindowAccessory: View {
+    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+
+    var body: some View { WindowAccessory(compact: placement == .inline) }
 }

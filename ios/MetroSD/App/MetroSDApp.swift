@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct MetroSDApp: App {
-    @State private var app: AppState
+    @StateObject private var app: AppState
 
     init() {
         // Argumentos de arranque para las capturas del CI (simctl launch … -tab ruta)
@@ -23,13 +23,13 @@ struct MetroSDApp: App {
             state.toast = nil
         }
         state.launchSheet = args.value("-abrir")
-        _app = State(initialValue: state)
+        _app = StateObject(wrappedValue: state)
     }
 
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environment(app)
+                .environmentObject(app)
                 .preferredColorScheme(app.theme.scheme)
                 .dynamicTypeSize(app.textScale.dynamicType)
                 .environment(\.locale, Locale(identifier: app.lang == .es ? "es_DO" : "en_US"))

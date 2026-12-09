@@ -3,11 +3,11 @@ import SwiftUI
 /// Asistente: Gemini con búsqueda o Maps cuando hay clave, y el motor local sin conexión siempre
 /// como respaldo. Dictado en español dominicano y lectura en voz.
 struct AsistenteView: View {
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
     @State private var input = ""
     @State private var thinking = false
-    @State private var speaker = Speaker()
-    @State private var dictation = Dictation()
+    @StateObject private var speaker = Speaker()
+    @StateObject private var dictation = Dictation()
     @FocusState private var focused: Bool
 
     private var quick: [String] {
@@ -36,17 +36,17 @@ struct AsistenteView: View {
                 .padding(Space.m)
             }
             .scrollDismissesKeyboard(.interactively)
-            .onChange(of: app.chat.count) { _, _ in
+            .onChangeCompat(of: app.chat.count) { _ in
                 if let last = app.chat.last { Motion.run { proxy.scrollTo(last.id, anchor: .top) } }
             }
-            .onChange(of: thinking) { _, now in if now { Motion.run { proxy.scrollTo("thinking", anchor: .bottom) } } }
+            .onChangeCompat(of: thinking) { now in if now { Motion.run { proxy.scrollTo("thinking", anchor: .bottom) } } }
         }
         .safeAreaInset(edge: .bottom) { composer }
         .navigationTitle(app.t("Asistente", "Assistant"))
         .toolbar {
             SettingsToolbarButton()
             if !app.chat.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button(app.t("Borrar chat", "Clear chat"), systemImage: "trash") { Motion.run { app.chat = [] } }
                 }
             }
@@ -57,13 +57,12 @@ struct AsistenteView: View {
                 await send(q)
             }
         }
-        .onChange(of: dictation.text) { _, t in if !t.isEmpty { input = t } }
+        .onChangeCompat(of: dictation.text) { t in if !t.isEmpty { input = t } }
     }
 
     // MARK: Encabezado: modos y preguntas rápidas
 
     private var intro: some View {
-        @Bindable var app = app
         return VStack(alignment: .leading, spacing: Space.m) {
             HStack(spacing: Space.s) {
                 MetroGlassBadge(size: 44)
@@ -75,7 +74,7 @@ struct AsistenteView: View {
                 }
             }
             ScrollView(.horizontal) {
-                GlassEffectContainer(spacing: 8) {
+                GlassGroup(spacing: 8) {
                     HStack(spacing: 8) {
                         ForEach(AssistantMode.allCases, id: \.self) { m in
                             GlassChip(title: m.label(app.lang), systemImage: m.symbol, selected: app.assistantMode == m) {
@@ -86,7 +85,7 @@ struct AsistenteView: View {
                 }
             }
             .scrollIndicators(.hidden)
-            .scrollClipDisabled()
+            .scrollClipDisabledCompat()
             if app.chat.isEmpty {
                 VStack(alignment: .leading, spacing: Space.s) {
                     ForEach(quick, id: \.self) { q in
@@ -110,16 +109,16 @@ struct AsistenteView: View {
     // MARK: Caja de texto
 
     private var composer: some View {
-        GlassEffectContainer(spacing: 10) {
+        GlassGroup(spacing: 10) {
             HStack(spacing: 10) {
                 Button { Task { await dictation.toggle() } } label: {
                     Image(systemName: dictation.isRecording ? "stop.fill" : "mic.fill")
                         .font(.body.weight(.semibold))
                         .frame(width: 44, height: 44)
-                        .symbolEffect(.pulse, isActive: dictation.isRecording)
+                        .pulseCompat(dictation.isRecording)
                 }
                 .buttonStyle(.plain)
-                .glassEffect(dictation.isRecording ? .regular.tint(.red).interactive() : .regular.interactive(), in: .circle)
+                .adaptiveGlass(dictation.isRecording ? .regular.tint(.red).interactive() : .regular.interactive(), in: Circle())
                 .accessibilityLabel(dictation.isRecording ? app.t("Detener dictado", "Stop dictation") : app.t("Dictar", "Dictate"))
 
                 TextField(app.t("Pregunta sobre rutas, tarifas, horarios…", "Ask about routes, fares, hours…"), text: $input, axis: .vertical)
@@ -129,14 +128,14 @@ struct AsistenteView: View {
                     .onSubmit { Task { await send(input) } }
                     .padding(.horizontal, Space.m)
                     .padding(.vertical, 12)
-                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22, style: .continuous))
+                    .adaptiveGlass(.regular.interactive(), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
 
                 Button { Task { await send(input) } } label: {
                     Image(systemName: "arrow.up").font(.body.weight(.bold)).frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.white)
-                .glassEffect(.regular.tint(.accentColor).interactive(), in: .circle)
+                .adaptiveGlass(.regular.tint(.accentColor).interactive(), in: Circle())
                 .disabled(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || thinking)
                 .accessibilityLabel(app.t("Enviar", "Send"))
             }
@@ -168,8 +167,8 @@ struct AsistenteView: View {
 /// Burbuja del chat. Las respuestas traen enlaces de fuentes, la ruta que se detectó y audio.
 private struct Bubble: View {
     let message: ChatMessage
-    let speaker: Speaker
-    @Environment(AppState.self) private var app
+    @ObservedObject var speaker: Speaker
+    @EnvironmentObject private var app: AppState
 
     var body: some View {
         if message.fromUser {
@@ -178,7 +177,7 @@ private struct Bubble: View {
                 Text(message.text)
                     .padding(.horizontal, Space.m).padding(.vertical, Space.s)
                     .foregroundStyle(.white)
-                    .background(Color.accentColor.gradient, in: .rect(cornerRadius: Radius.card, style: .continuous))
+                    .background(Color.accentColor.gradient, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
             }
         } else {
             VStack(alignment: .leading, spacing: Space.s) {
@@ -209,7 +208,7 @@ private struct Bubble: View {
                                     Link(destination: url) {
                                         Label(l.title, systemImage: "link").font(.caption).lineLimit(1)
                                     }
-                                    .buttonStyle(.glass)
+                                    .adaptiveGlassButton()
                                 }
                             }
                         }

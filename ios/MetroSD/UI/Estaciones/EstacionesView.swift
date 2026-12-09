@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Directorio de estaciones: búsqueda sin tildes, filtro por línea y por acceso sin escalones
 struct EstacionesView: View {
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
     @State private var query = ""
     @State private var onlyStepFree = false
 
@@ -19,7 +19,7 @@ struct EstacionesView: View {
         List {
             Section {
                 ScrollView(.horizontal) {
-                    GlassEffectContainer(spacing: 8) {
+                    GlassGroup(spacing: 8) {
                         HStack(spacing: 8) {
                             GlassChip(title: app.t("Todas", "All"), selected: app.lineFilter == nil) { Motion.run { app.lineFilter = nil } }
                             ForEach(app.red.lines.filter { l in app.red.stations.contains { $0.lineId == l.id } }) { line in
@@ -36,7 +36,7 @@ struct EstacionesView: View {
                     .padding(.vertical, 4)
                 }
                 .scrollIndicators(.hidden)
-                .scrollClipDisabled()
+                .scrollClipDisabledCompat()
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 0, leading: Space.m, bottom: 0, trailing: Space.m))
             }
@@ -67,7 +67,7 @@ struct EstacionesView: View {
         }
         .overlay {
             if results.isEmpty {
-                ContentUnavailableView.search(text: query)
+                SearchEmptyView(text: query)
             }
         }
         .searchable(text: $query, prompt: app.t("Estación o sector", "Station or area"))

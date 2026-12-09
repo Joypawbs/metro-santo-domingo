@@ -4,7 +4,7 @@ import SwiftUI
 /// tarjeta de la app. No lee ni cobra tarjetas reales.
 struct NfcSheet: View {
     enum Phase: Equatable { case ready, reading, done(Double), failed(String) }
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
     @State private var scenario: NfcScenario = .metro
     @State private var phase: Phase = .ready
@@ -16,7 +16,7 @@ struct NfcSheet: View {
                 Label(app.t("Simulación: no se cobra nada real", "Simulation: nothing real is charged"), systemImage: "exclamationmark.shield")
                     .font(.footnote.bold())
                     .padding(.horizontal, Space.m).padding(.vertical, Space.s)
-                    .glassEffect(.regular.tint(.orange.opacity(0.35)), in: .capsule)
+                    .adaptiveGlass(.regular.tint(.orange.opacity(0.35)), in: Capsule())
 
                 if let card = app.selectedCard {
                     CardFace(card: card).frame(height: 190)
@@ -33,15 +33,15 @@ struct NfcSheet: View {
                     } label: {
                         Label(app.t("Acercar al lector", "Tap the reader"), systemImage: "wave.3.right").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.glassProminent)
+                    .adaptiveGlassButton(prominent: true)
                     .controlSize(.large)
                     .disabled(phase == .reading)
                 } else {
-                    ContentUnavailableView(app.t("Sin tarjetas", "No cards"), systemImage: "creditcard",
+                    EmptyStateView(app.t("Sin tarjetas", "No cards"), systemImage: "creditcard",
                                            description: Text(app.t("Agrega una tarjeta en la Billetera para probar la simulación.",
                                                                    "Add a card in the Wallet to try the simulation.")))
                     Button(app.t("Ir a la Billetera", "Go to Wallet")) { app.tab = .billetera; dismiss() }
-                        .buttonStyle(.glassProminent)
+                        .adaptiveGlassButton(prominent: true)
                 }
                 Spacer(minLength: 0)
             }
@@ -49,8 +49,10 @@ struct NfcSheet: View {
             .navigationTitle(app.t("Pagar con NFC", "Pay with NFC"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(app.t("Cerrar", "Close")) { dismiss() } } }
-            .sensoryFeedback(.success, trigger: phase) { _, new in if case .done = new { return true } else { return false } }
-            .sensoryFeedback(.error, trigger: phase) { _, new in if case .failed = new { return true } else { return false } }
+            .onChangeCompat(of: phase) { p in
+                if case .done = p { Haptics.success() }
+                if case .failed = p { Haptics.error() }
+            }
         }
         .presentationDetents([.large])
     }
@@ -74,7 +76,7 @@ struct NfcSheet: View {
             }
             .font(.system(size: 36))
             .frame(width: 70, height: 70)
-            .glassEffect(.regular, in: .circle)
+            .adaptiveGlass(.regular, in: Circle())
         }
         .frame(height: 150)
         .overlay(alignment: .bottom) {
@@ -104,7 +106,7 @@ struct NfcSheet: View {
 /// Estación del torniquete simulado (por nombre)
 private struct StationPickerMenu: View {
     @Binding var selection: String
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
 
     var body: some View {
         Picker(app.t("Estación", "Station"), selection: $selection) {

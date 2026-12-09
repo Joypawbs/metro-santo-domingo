@@ -3,7 +3,7 @@ import SwiftUI
 /// Planificador sin conexión: destinos frecuentes, origen y destino, opciones (sin escalones,
 /// corredor SIT), tarifa con su regla, comparación, línea de tiempo con transbordos y favoritas.
 struct RutaView: View {
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
     @State private var editingShortcuts = false
     @State private var label = ""
 
@@ -23,7 +23,6 @@ struct RutaView: View {
     ]
 
     var body: some View {
-        @Bindable var app = app
         let route = app.currentRoute
         ScrollView {
             VStack(alignment: .leading, spacing: Space.l) {
@@ -34,7 +33,7 @@ struct RutaView: View {
                     timeline(route)
                     saveBox
                 } else {
-                    ContentUnavailableView(app.t("Sin ruta posible", "No route found"), systemImage: "point.topleft.down.to.point.bottomright.curvepath",
+                    EmptyStateView(app.t("Sin ruta posible", "No route found"), systemImage: "point.topleft.down.to.point.bottomright.curvepath",
                                            description: Text(app.t("Prueba sin la opción «sin escalones» o con otras estaciones.",
                                                                    "Try without the step-free option or with other stations.")))
                 }
@@ -56,7 +55,7 @@ struct RutaView: View {
                 Button(editingShortcuts ? app.t("Listo", "Done") : app.t("Editar", "Edit")) {
                     Motion.run(Motion.snappy) { editingShortcuts.toggle() }
                 }
-                .buttonStyle(.glass)
+                .adaptiveGlassButton()
             }
             HStack(spacing: Space.s) {
                 ForEach(app.shortcuts) { s in
@@ -89,7 +88,6 @@ struct RutaView: View {
     // MARK: Origen y destino
 
     private var selector: some View {
-        @Bindable var app = app
         return VStack(alignment: .leading, spacing: Space.m) {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
@@ -101,13 +99,13 @@ struct RutaView: View {
                                 app.includeBusCorridor = p.bus
                             }
                         }
-                        .buttonStyle(.glass)
+                        .adaptiveGlassButton()
                         .font(.subheadline)
                     }
                 }
             }
             .scrollIndicators(.hidden)
-            .scrollClipDisabled()
+            .scrollClipDisabledCompat()
 
             VStack(spacing: 0) {
                 HStack {
@@ -119,7 +117,7 @@ struct RutaView: View {
                     Button {
                         Motion.run(Motion.snappy) { (app.originId, app.destinationId) = (app.destinationId, app.originId) }
                     } label: { Image(systemName: "arrow.up.arrow.down").font(.body.weight(.semibold)) }
-                    .buttonStyle(.glass)
+                    .adaptiveGlassButton()
                     .accessibilityLabel(app.t("Invertir origen y destino", "Swap origin and destination"))
                 }
                 Divider().padding(.vertical, Space.s)
@@ -189,19 +187,19 @@ struct RutaView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             }
-            GlassEffectContainer(spacing: 8) {
+            GlassGroup(spacing: 8) {
                 HStack(spacing: 8) {
                     Button { app.showOnMap(r) } label: { Label(app.t("Ver en el mapa", "View map"), systemImage: "map") }
-                        .buttonStyle(.glassProminent)
+                        .adaptiveGlassButton(prominent: true)
                     if r.requires90MinTimer {
                         Button { app.startWindow() } label: { Label("90 min", systemImage: "timer") }
-                            .buttonStyle(.glass)
+                            .adaptiveGlassButton()
                     }
                     Button {
                         app.ask(app.t("Explícame la ruta de \(r.origin.officialName) a \(r.destination.officialName): transbordos, tarifa y consejos.",
                                       "Explain the route from \(r.origin.officialName) to \(r.destination.officialName): transfers, fare and tips."))
                     } label: { Label(app.t("Explicar IA", "Explain"), systemImage: "sparkles") }
-                        .buttonStyle(.glass)
+                        .adaptiveGlassButton()
                 }
             }
         }
@@ -222,7 +220,7 @@ struct RutaView: View {
                         Rectangle().fill(i == 0 ? .clear : app.color(forLine: st.lineId)).frame(width: 4, height: 10)
                         Circle()
                             .fill(i == 0 || i == r.orderedStations.count - 1 ? app.color(forLine: st.lineId) : Color(.systemBackground))
-                            .stroke(app.color(forLine: st.lineId), lineWidth: 3)
+                            .overlay { Circle().stroke(app.color(forLine: st.lineId), lineWidth: 3) }
                             .frame(width: 14, height: 14)
                         Rectangle().fill(i == r.orderedStations.count - 1 ? .clear : app.color(forLine: st.lineId)).frame(width: 4)
                             .frame(minHeight: 18)
@@ -250,7 +248,7 @@ struct RutaView: View {
                 .submitLabel(.done)
                 .onSubmit(save)
             Button(app.t("Guardar", "Save"), systemImage: "bookmark", action: save)
-                .buttonStyle(.glassProminent)
+                .adaptiveGlassButton(prominent: true)
         }
     }
 
@@ -293,7 +291,7 @@ private struct TransferCallout: View {
     let from: Station
     let to: Station
     let segment: RouteSegment
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
 
     var body: some View {
         let info = Self.info(from: from, to: to, lang: app.lang)

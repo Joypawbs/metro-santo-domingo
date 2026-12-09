@@ -5,7 +5,7 @@ import MapKit
 /// conexiones SIT, compartir llegada por WhatsApp, ruta a pie y validar con el GPS.
 struct StationSheet: View {
     let station: Station
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var validating = false
@@ -27,13 +27,13 @@ struct StationSheet: View {
             .navigationTitle(station.officialName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button(app.t("Cerrar", "Close"), systemImage: "xmark") { dismiss() }
                 }
             }
         }
         .presentationDetents([.medium, .large])
-        .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+        .backgroundInteractionCompat()
     }
 
     private var line: Line? { app.red.line(station.lineId) }
@@ -92,7 +92,7 @@ struct StationSheet: View {
                     Label(app.t("Reportaste un problema con el ascensor", "You reported an elevator problem"), systemImage: "exclamationmark.triangle.fill")
                         .font(.subheadline).foregroundStyle(Brand.warn)
                 }
-                GlassEffectContainer(spacing: 8) {
+                GlassGroup(spacing: 8) {
                     HStack(spacing: 8) {
                         Button(app.t("Fila fluida", "Smooth"), systemImage: "hand.thumbsup") { app.report(station.id, crowd: .fluido) }
                         Button(app.t("Fila larga", "Long queue"), systemImage: "person.3") { app.report(station.id, crowd: .horaPico) }
@@ -101,7 +101,7 @@ struct StationSheet: View {
                             app.report(station.id, elevatorIssue: !info.elevatorIssue)
                         }
                     }
-                    .buttonStyle(.glass)
+                    .adaptiveGlassButton()
                     .font(.subheadline)
                 }
                 Text(app.t("Tus reportes se guardan solo en este teléfono y valen 45 minutos.",
@@ -124,7 +124,7 @@ struct StationSheet: View {
                 Label(app.t("Avisar llegada por WhatsApp", "Share arrival on WhatsApp"), systemImage: "message.fill")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.glassProminent)
+            .adaptiveGlassButton(prominent: true)
             .tint(.green)
             .controlSize(.large)
 
@@ -140,7 +140,7 @@ struct StationSheet: View {
                     Label(app.t("Ruta a pie", "Walk route"), systemImage: "figure.walk").frame(maxWidth: .infinity)
                 }
             }
-            .buttonStyle(.glass)
+            .adaptiveGlassButton()
 
             HStack(spacing: Space.s) {
                 Button {
@@ -154,7 +154,7 @@ struct StationSheet: View {
                     dismiss()
                 } label: { Label(app.t("Ir aquí", "Go here"), systemImage: "mappin.circle").frame(maxWidth: .infinity) }
             }
-            .buttonStyle(.glass)
+            .adaptiveGlassButton()
 
             HStack(spacing: Space.s) {
                 Button {
@@ -171,7 +171,7 @@ struct StationSheet: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            .buttonStyle(.glass)
+            .adaptiveGlassButton()
         }
     }
 
@@ -252,7 +252,7 @@ struct StationSheet: View {
 
     private var dataSource: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(String(format: "%.5f, %.5f", station.coordinates.lat, station.coordinates.lng)).monospaced()
+            Text(String(format: "%.5f, %.5f", station.coordinates.lat, station.coordinates.lng)).monoCompat()
             Text(app.t("A \(String(format: "%.1f", station.distanceToTrackMeters)) m de la vía · ", "\(String(format: "%.1f", station.distanceToTrackMeters)) m from track · ") + station.coordinateSource)
             if let v = app.validations.first(where: { $0.stationId == station.id }) {
                 Label(app.t("Tu validación: \(v.distanceMeters) m de la coordenada publicada", "Your check: \(v.distanceMeters) m from published point"),

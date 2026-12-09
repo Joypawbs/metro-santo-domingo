@@ -2,13 +2,11 @@ import Foundation
 import AVFoundation
 import CoreLocation
 import UserNotifications
-import Observation
 
 /// Lectura en voz: Gemini TTS (voz "Kore") y, si no hay clave o falla, la voz del sistema.
 @MainActor
-@Observable
-final class Speaker: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
-    private(set) var isSpeaking = false
+final class Speaker: NSObject, ObservableObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
+    @Published private(set) var isSpeaking = false
     private var player: AVAudioPlayer?
     private let synth = AVSpeechSynthesizer()
 

@@ -27,7 +27,7 @@ struct MetroGlassBadge: View {
             .foregroundStyle(.white)
             .padding(size * 0.2)
             .frame(width: size, height: size)
-            .glassEffect(.regular.tint(Brand.metro.opacity(0.85)), in: .circle)
+            .adaptiveGlass(.regular.tint(Brand.metro.opacity(0.85)), in: Circle())
             .accessibilityLabel("Metro SD")
     }
 }
@@ -36,18 +36,18 @@ struct MetroGlassBadge: View {
 struct LineBadge: View {
     let lineId: String
     var compact = false
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
 
     var body: some View {
         let color = app.color(forLine: lineId)
         HStack(spacing: 4) {
             LineGlyph(lineId: lineId, size: compact ? 11 : 13)
-            Text(lineId).font((compact ? Font.caption2 : .caption).weight(.bold)).monospaced()
+            Text(lineId).font((compact ? Font.caption2 : .caption).weight(.bold)).monoCompat()
         }
         .foregroundStyle(.white)
         .padding(.horizontal, compact ? 6 : 8)
         .padding(.vertical, compact ? 2 : 4)
-        .background(color.gradient, in: .capsule)
+        .background(color.gradient, in: Capsule())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(lineId.hasPrefix("T") ? "Teleférico \(lineId)" : "Metro \(lineId)")
     }
@@ -56,7 +56,7 @@ struct LineBadge: View {
 /// Estado de verificación del dato (VERIFIED / TODO_VERIFICAR / validar)
 struct VerificationTag: View {
     let status: VerificationStatus
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
 
     var body: some View {
         let (text, icon, color): (String, String, Color) = switch status {
@@ -92,7 +92,7 @@ struct GlassChip: View {
             .padding(.vertical, 8)
         }
         .buttonStyle(.plain)
-        .glassEffect(selected ? .regular.tint(tint).interactive() : .regular.interactive(), in: .capsule)
+        .adaptiveGlass(selected ? .regular.tint(tint).interactive() : .regular.interactive(), in: Capsule())
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -101,7 +101,7 @@ struct GlassChip: View {
 struct StationRow: View {
     let station: Station
     var trailing: String? = nil
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
 
     var body: some View {
         HStack(spacing: Space.s) {
@@ -117,7 +117,7 @@ struct StationRow: View {
             Spacer(minLength: 0)
             if let trailing { Text(trailing).font(.caption).foregroundStyle(.secondary).monospacedDigit() }
         }
-        .contentShape(.rect)
+        .contentShape(Rectangle())
     }
 }
 
@@ -125,7 +125,7 @@ struct StationRow: View {
 struct StationPicker: View {
     let title: String
     @Binding var selection: String
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
 
     var body: some View {
         Picker(title, selection: $selection) {

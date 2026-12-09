@@ -69,53 +69,52 @@ struct ChatMessage: Codable, Hashable, Identifiable {
 }
 
 @MainActor
-@Observable
-final class AppState {
+final class AppState: ObservableObject {
     let red: TransitNetwork
 
     // Interfaz
-    var tab: AppTab = .mapa
-    var lang: Lang { didSet { LocalStore.save(lang, "lang") } }
-    var theme: ThemeChoice { didSet { LocalStore.save(theme, "theme") } }
-    var textScale: TextScale { didSet { LocalStore.save(textScale, "textScale") } }
-    var toast: String?
+    @Published var tab: AppTab = .mapa
+    @Published var lang: Lang { didSet { LocalStore.save(lang, "lang") } }
+    @Published var theme: ThemeChoice { didSet { LocalStore.save(theme, "theme") } }
+    @Published var textScale: TextScale { didSet { LocalStore.save(textScale, "textScale") } }
+    @Published var toast: String?
     /// Hoja abierta sobre cualquier pestaña
-    var sheet: AppSheet?
+    @Published var sheet: AppSheet?
     /// Hoja pedida por el argumento -abrir (se abre cuando la vista ya está en pantalla)
-    var launchSheet: String?
+    @Published var launchSheet: String?
 
     // Mapa y estaciones
-    var lineFilter: String? = nil
-    var selectedStationId: String?
-    var walkingTarget: Station?
+    @Published var lineFilter: String? = nil
+    @Published var selectedStationId: String?
+    @Published var walkingTarget: Station?
 
     // Planificador
-    var originId: String { didSet { LocalStore.save(originId, "originId") } }
-    var destinationId: String { didSet { LocalStore.save(destinationId, "destinationId") } }
-    var requireStepFree: Bool { didSet { LocalStore.save(requireStepFree, "stepFree") } }
-    var includeBusCorridor: Bool { didSet { LocalStore.save(includeBusCorridor, "busCorridor") } }
-    var savedRoutes: [SavedRoute] { didSet { LocalStore.save(savedRoutes, "savedRoutes") } }
-    var shortcuts: [FrequentShortcut] { didSet { LocalStore.save(shortcuts, "shortcuts") } }
+    @Published var originId: String { didSet { LocalStore.save(originId, "originId") } }
+    @Published var destinationId: String { didSet { LocalStore.save(destinationId, "destinationId") } }
+    @Published var requireStepFree: Bool { didSet { LocalStore.save(requireStepFree, "stepFree") } }
+    @Published var includeBusCorridor: Bool { didSet { LocalStore.save(includeBusCorridor, "busCorridor") } }
+    @Published var savedRoutes: [SavedRoute] { didSet { LocalStore.save(savedRoutes, "savedRoutes") } }
+    @Published var shortcuts: [FrequentShortcut] { didSet { LocalStore.save(shortcuts, "shortcuts") } }
     /// Ruta que el mapa debe dibujar ("Ver en el mapa")
-    var mapRoute: TransitRoute?
+    @Published var mapRoute: TransitRoute?
 
     // Ventana SIT de 90 minutos
-    var timerStartedAt: Date? { didSet { LocalStore.save(timerStartedAt, "timerStartedAt") } }
+    @Published var timerStartedAt: Date? { didSet { LocalStore.save(timerStartedAt, "timerStartedAt") } }
 
     // Billetera
-    var cards: [WalletCard] { didSet { LocalStore.save(cards, "cards") } }
-    var selectedCardId: String? { didSet { LocalStore.save(selectedCardId, "selectedCardId") } }
-    var activity: [WalletActivity] { didSet { LocalStore.save(activity, "activity") } }
+    @Published var cards: [WalletCard] { didSet { LocalStore.save(cards, "cards") } }
+    @Published var selectedCardId: String? { didSet { LocalStore.save(selectedCardId, "selectedCardId") } }
+    @Published var activity: [WalletActivity] { didSet { LocalStore.save(activity, "activity") } }
 
     // Comunidad (solo en este teléfono)
-    var reports: [String: CommunityReport] { didSet { LocalStore.save(reports, "reports") } }
-    var validations: [StationValidation] { didSet { LocalStore.save(validations, "validations") } }
+    @Published var reports: [String: CommunityReport] { didSet { LocalStore.save(reports, "reports") } }
+    @Published var validations: [StationValidation] { didSet { LocalStore.save(validations, "validations") } }
 
     // Asistente
-    var chat: [ChatMessage] { didSet { LocalStore.save(Array(chat.suffix(20)), "chat") } }
-    var assistantMode: AssistantMode = .fast
+    @Published var chat: [ChatMessage] { didSet { LocalStore.save(Array(chat.suffix(20)), "chat") } }
+    @Published var assistantMode: AssistantMode = .fast
     /// Pregunta que otra pantalla manda al asistente ("Explicar con IA", "Preguntar a la IA")
-    var pendingQuestion: String?
+    @Published var pendingQuestion: String?
 
     init(red: TransitNetwork = .bundled) {
         self.red = red

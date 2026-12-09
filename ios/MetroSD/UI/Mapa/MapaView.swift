@@ -4,9 +4,9 @@ import MapKit
 /// Mapa a pantalla completa: líneas y estaciones de la red oficial, búsqueda, filtro por línea,
 /// estación más cercana, ruta del planificador y ruta a pie. Los controles flotan en Liquid Glass.
 struct MapaView: View {
-    @Environment(AppState.self) private var app
-    @State private var position: MapCameraPosition = .region(MapaView.santoDomingo)
-    @State private var selection: String?
+    @EnvironmentObject private var app: AppState
+    /// Cámara compartida por las dos capas de mapa: cada pedido sube el contador
+    @State private var camera = MapFocus(region: MapaView.santoDomingo, tick: 0)
     @State private var query = ""
     @State private var walking: MKRoute?
     @State private var locating = false
@@ -29,46 +29,11 @@ struct MapaView: View {
     }
 
     var body: some View {
-        Map(position: $position, selection: $selection) {
-            UserAnnotation()
-            ForEach(app.red.lines) { line in
-                let coords = app.red.stations.filter { $0.lineId == line.id }.sorted { $0.order < $1.order }.map(\.clCoordinate)
-                if coords.count > 1, app.lineFilter == nil || app.lineFilter == line.id {
-                    MapPolyline(coordinates: coords)
-                        .stroke(Color(hex: line.colorHex).opacity(app.mapRoute == nil ? 0.9 : 0.35),
-                                style: StrokeStyle(lineWidth: line.mode == .teleferico ? 4 : 6, lineCap: .round,
-                                                   dash: line.operationalStatus == .operational ? [] : [8, 6]))
-                }
-            }
-            if let r = app.mapRoute {
-                MapPolyline(coordinates: r.orderedStations.map(\.clCoordinate))
-                    .stroke(.tint, style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
-            }
-            if let walking {
-                MapPolyline(walking.polyline).stroke(.blue, style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [2, 7]))
-            }
-            ForEach(visibleStations) { st in
-                Annotation(st.officialName, coordinate: st.clCoordinate, anchor: .center) {
-                    StationPin(station: st, highlighted: app.mapRoute?.orderedStations.contains(st) ?? false)
-                }
-                .tag(st.id)
-                .annotationTitles(.hidden)
-            }
-        }
-        .mapStyle(.standard(pointsOfInterest: .excludingAll))
-        .mapControls {
-            MapCompass()
-            MapScaleView()
-        }
-        .onChange(of: selection) { _, id in
-            guard let id else { return }
-            app.sheet = .station(id)
-            selection = nil
-        }
-        .onChange(of: app.mapRoute) { _, route in
+        mapLayer
+        .onChangeCompat(of: app.mapRoute) { route in
             if let route { focus(on: route.orderedStations) }
         }
-        .onChange(of: app.walkingTarget) { _, target in
+        .onChangeCompat(of: app.walkingTarget) { target in
             Task { await traceWalking(to: target) }
         }
         .safeAreaInset(edge: .top) { topBar }
@@ -76,6 +41,17 @@ struct MapaView: View {
         .overlay(alignment: .bottom) { routeBanner }
         .task {
             if let r = app.mapRoute { focus(on: r.orderedStations) }
+        }
+    }
+
+    /// MapKit de SwiftUI desde iOS 17; en iOS 16, MKMapView (UIKit) con las mismas capas
+    @ViewBuilder private var mapLayer: some View {
+        let select: (String) -> Void = { app.sheet = .station($0) }
+        if #available(iOS 17, *) {
+            ModernMapLayer(focus: camera, walking: walking, onSelect: select)
+        } else {
+            LegacyMapLayer(app: app, focus: camera, walking: walking, onSelect: select)
+                .ignoresSafeArea()
         }
     }
 
@@ -98,12 +74,12 @@ struct MapaView: View {
                 }
                 .padding(.horizontal, Space.m)
                 .frame(height: 44)
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .adaptiveGlass(.regular.interactive(), in: Capsule())
                 Button { app.sheet = .settings } label: {
                     Image(systemName: "gearshape").font(.body.weight(.semibold)).frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
+                .adaptiveGlass(.regular.interactive(), in: Circle())
                 .accessibilityLabel(app.t("Ajustes", "Settings"))
             }
             if !suggestions.isEmpty && searchFocused {
@@ -116,10 +92,10 @@ struct MapaView: View {
                 }
                 .padding(.horizontal, Space.m)
                 .padding(.vertical, Space.xs)
-                .glassEffect(.regular, in: .rect(cornerRadius: Radius.card, style: .continuous))
+                .adaptiveGlass(.regular, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
             }
             ScrollView(.horizontal) {
-                GlassEffectContainer(spacing: 8) {
+                GlassGroup(spacing: 8) {
                     HStack(spacing: 8) {
                         GlassChip(title: app.t("Todas (\(app.red.stations.count))", "All (\(app.red.stations.count))"),
                                   selected: app.lineFilter == nil) { Motion.run { app.lineFilter = nil } }
@@ -134,7 +110,7 @@ struct MapaView: View {
                 .padding(.horizontal, Space.m)
             }
             .scrollIndicators(.hidden)
-            .scrollClipDisabled()
+            .scrollClipDisabledCompat()
             .padding(.horizontal, -Space.m)
         }
         .padding(.horizontal, Space.m)
@@ -144,7 +120,7 @@ struct MapaView: View {
     // MARK: Botones flotantes
 
     private var fabs: some View {
-        GlassEffectContainer(spacing: 12) {
+        GlassGroup(spacing: 12) {
             VStack(spacing: 12) {
                 fab("sparkles", app.t("Preguntar al asistente", "Ask the assistant")) { app.tab = .asistente }
                 fab("wave.3.right", app.t("Pago NFC (simulación)", "NFC payment (simulation)")) { app.sheet = .nfc }
@@ -156,7 +132,7 @@ struct MapaView: View {
                     .frame(width: 56, height: 56)
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.tint(.accentColor).interactive(), in: .circle)
+                .adaptiveGlass(.regular.tint(.accentColor).interactive(), in: Circle())
                 .foregroundStyle(.white)
                 .accessibilityLabel(app.t("Estación más cercana", "Nearest station"))
             }
@@ -170,7 +146,7 @@ struct MapaView: View {
             Image(systemName: symbol).font(.body.weight(.semibold)).frame(width: 46, height: 46)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
+        .adaptiveGlass(.regular.interactive(), in: Circle())
         .accessibilityLabel(label)
     }
 
@@ -186,11 +162,11 @@ struct MapaView: View {
                 }
                 Spacer(minLength: 0)
                 Button { Motion.run { app.mapRoute = nil } } label: { Image(systemName: "xmark") }
-                    .buttonStyle(.glass)
+                    .adaptiveGlassButton()
                     .accessibilityLabel(app.t("Quitar ruta del mapa", "Clear route from map"))
             }
             .padding(Space.m)
-            .glassEffect(.regular, in: .rect(cornerRadius: Radius.panel, style: .continuous))
+            .adaptiveGlass(.regular, in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
             .padding(.horizontal, Space.m)
             .padding(.bottom, Space.s)
             .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -202,7 +178,7 @@ struct MapaView: View {
     private func open(_ st: Station) {
         query = ""
         searchFocused = false
-        Motion.run { position = .region(MKCoordinateRegion(center: st.clCoordinate, latitudinalMeters: 1500, longitudinalMeters: 1500)) }
+        move(to: MKCoordinateRegion(center: st.clCoordinate, latitudinalMeters: 1500, longitudinalMeters: 1500))
         app.sheet = .station(st.id)
     }
 
@@ -212,7 +188,11 @@ struct MapaView: View {
         let center = CLLocationCoordinate2D(latitude: (lats.min()! + lats.max()!) / 2, longitude: (lngs.min()! + lngs.max()!) / 2)
         let span = MKCoordinateSpan(latitudeDelta: max(0.02, (lats.max()! - lats.min()!) * 1.6),
                                     longitudeDelta: max(0.02, (lngs.max()! - lngs.min()!) * 1.6))
-        Motion.run { position = .region(MKCoordinateRegion(center: center, span: span)) }
+        move(to: MKCoordinateRegion(center: center, span: span))
+    }
+
+    private func move(to region: MKCoordinateRegion) {
+        camera = MapFocus(region: region, tick: camera.tick + 1)
     }
 
     private func nearest() async {
@@ -250,10 +230,10 @@ struct MapaView: View {
     }
 }
 
-private struct StationPin: View {
+struct StationPin: View {
     let station: Station
     let highlighted: Bool
-    @Environment(AppState.self) private var app
+    @EnvironmentObject private var app: AppState
 
     var body: some View {
         ZStack {
@@ -266,6 +246,13 @@ private struct StationPin: View {
         .opacity(station.operationalStatus == .operational ? 1 : 0.7)
         .accessibilityLabel("\(station.officialName), \(station.lineId)")
     }
+}
+
+/// Pedido de cámara: región y un contador para que pedir la misma región dos veces también mueva el mapa
+struct MapFocus: Equatable {
+    var region: MKCoordinateRegion
+    var tick: Int
+    static func == (a: MapFocus, b: MapFocus) -> Bool { a.tick == b.tick }
 }
 
 extension Station {
