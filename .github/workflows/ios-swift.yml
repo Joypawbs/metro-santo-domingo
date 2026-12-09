@@ -20,18 +20,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  compilar:
-    runs-on: xcode-27
-    timeout-minutes: 50
+  # Revisión de la clave en Linux: arranca al instante aunque no haya Mac libre
+  clave:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      BUNDLE: com.joypawbs.metrosd
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
       - name: Revisar la clave de Gemini (sin mostrarla)
         run: |
           K="$GEMINI_API_KEY"
@@ -46,6 +41,19 @@ jobs:
           curl -s -o /tmp/r.json -w "Google: HTTP %{http_code}\n" -H "x-goog-api-key: $K" \
             "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1"
           python3 -c 'import json;d=json.load(open("/tmp/r.json"));e=d.get("error",{});print("motivo:",e.get("status"),"|",(e.get("message") or "ok")[:160])' || true
+
+  compilar:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      BUNDLE: com.joypawbs.metrosd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
       - name: Datos y casos de referencia desde el motor web
         run: |
           npm ci
