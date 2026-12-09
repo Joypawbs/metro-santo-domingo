@@ -117,9 +117,16 @@ enum Gemini {
 
         // Modelo del modo y, si falla, el rápido; si ambos fallan, el motor local
         for model in Array([mode.model, fastModel].uniqued()) {
-            if let res = try? await generate(model: model, body: body), !res.0.isEmpty {
-                print("ASISTENTE_FUENTE=\(model)")
-                return AssistantReply(text: res.0, links: res.1, route: local.matchedRoute, source: model)
+            do {
+                let res = try await generate(model: model, body: body)
+                if !res.0.isEmpty {
+                    print("ASISTENTE_FUENTE=\(model)")
+                    return AssistantReply(text: res.0, links: res.1, route: local.matchedRoute, source: model)
+                }
+                print("GEMINI_VACIO model=\(model)")
+            } catch {
+                // Solo el tipo de error (nunca la clave) para el registro del CI
+                print("GEMINI_ERROR model=\(model) \((error as NSError).domain) \((error as NSError).code)")
             }
         }
         print("ASISTENTE_FUENTE=local")

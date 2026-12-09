@@ -41,6 +41,14 @@ jobs:
           curl -s -o /tmp/r.json -w "Google: HTTP %{http_code}\n" -H "x-goog-api-key: $K" \
             "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1"
           python3 -c 'import json;d=json.load(open("/tmp/r.json"));e=d.get("error",{});print("motivo:",e.get("status"),"|",(e.get("message") or "ok")[:160])' || true
+          # Los mismos modelos y endpoint que usa la app: código HTTP y cuánto tarda cada uno
+          for MODEL in gemini-3.1-flash-lite gemini-4-hydrogen; do
+            curl -s -o /tmp/g.json -w "modelo $MODEL: HTTP %{http_code} en %{time_total}s\n" --max-time 60 \
+              -H "x-goog-api-key: $K" -H "Content-Type: application/json" \
+              -d '{"contents":[{"role":"user","parts":[{"text":"Di hola en una palabra."}]}]}' \
+              "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent"
+            python3 -c 'import json;d=json.load(open("/tmp/g.json"));e=d.get("error",{});print("  motivo:",e.get("status") or "ok","|",(e.get("message") or "")[:160])' || true
+          done
 
   compilar:
     runs-on: xcode-27
