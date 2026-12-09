@@ -1,0 +1,119 @@
+name: iOS Swift (compilar, pruebas y capturas)
+
+# App de iOS en Swift nativo (ios/). Genera los casos de referencia con el motor web, compila,
+# corre las pruebas de paridad y saca una captura de cada pestaña (artefacto "capturas-swift").
+
+on:
+  push:
+    branches: [swift-nativo]
+    paths: ["ios/**", "src/**", "tools/**", ".github/workflows/ios-swift.yml"]
+  pull_request:
+    paths: ["ios/**", "src/**", "tools/**", ".github/workflows/ios-swift.yml"]
+  workflow_dispatch:
+    inputs:
+      apariencia:
+        description: "light o dark"
+        default: light
+
+concurrency:
+  group: ios-swift-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      BUNDLE: com.joypawbs.metrosd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Revisar la clave de Gemini (sin mostrarla)
+        run: |
+          K="$GEMINI_API_KEY"
+          echo "largo=${#K}"
+          [[ "$K" == AIza* ]] && echo "empieza con AIza: sí" || echo "empieza con AIza: no"
+          [[ "$K" =~ [[:space:]] ]] && echo "tiene espacios: sí" || echo "tiene espacios: no"
+      - name: Datos y casos de referencia desde el motor web
+        run: |
+          npm ci
+          npx tsx tools/exportar-datos.ts
+          git diff --stat -- ios/MetroSD/Resources/red.json
+      - name: Generar el proyecto
+        working-directory: ios
+        run: |
+          brew install xcodegen >/dev/null
+          xcodegen generate
+          # XcodeGen aún no marca el ícono por capas (Icon Composer) con su tipo de archivo
+          perl -0pi -e 's/(isa = PBXFileReference;)[^}]*?(path = AppIcon\.icon;)/$1 lastKnownFileType = folder.iconcomposer.icon; $2/g' MetroSD.xcodeproj/project.pbxproj
+      - name: Elegir simulador
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          c=[x for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")]
+          c.sort(key=lambda x: ("Pro" in x["name"], x["name"]))
+          print(c[0]["udid"])')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Compilar y probar
+        working-directory: ios
+        run: |
+          set +e
+          xcodebuild -project MetroSD.xcodeproj -scheme MetroSD -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO test > build.log 2>&1
+          CODE=$?
+          echo "== Errores =="; grep -E "error:" build.log | sed 's|.*/ios/||' | sort -u | head -120
+          echo "== Avisos (código propio) =="; grep -E "warning:" build.log | sed 's|.*/ios/||' | sort -u | head -40
+          echo "== Pruebas =="; grep -E "GOLDEN|Test Suite|Executed|failed \(|XCTAssert" build.log | head -60
+          [ $CODE -eq 0 ] || { tail -n 40 build.log; exit 1; }
+          APP=$(find build/dd/Build/Products -name MetroSD.app -maxdepth 3 | head -1)
+          echo "APP=$PWD/$APP" >> "$GITHUB_ENV"
+          LEN=$(/usr/libexec/PlistBuddy -c "Print :MetroGeminiKey" "$APP/Info.plist" 2>/dev/null | tr -d '\n' | wc -c | tr -d ' ')
+          echo "Asistente: clave de Gemini en la app: $LEN caracteres"
+      - name: Capturas de cada pestaña
+        run: |
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl ui "$UDID" appearance "${{ inputs.apariencia || 'light' }}"
+          xcrun simctl install "$UDID" "$APP"
+          # Sin diálogos de permisos en las capturas
+          xcrun simctl privacy "$UDID" grant location "$BUNDLE" || true
+          xcrun simctl location "$UDID" set 18.4735,-69.9116 || true
+          mkdir -p capturas
+          xcrun simctl launch "$UDID" "$BUNDLE" -reiniciar -tab mapa >/dev/null; sleep 12
+          shot() { xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+                   xcrun simctl launch "$UDID" "$BUNDLE" "${@:2}" >/dev/null; sleep 9
+                   xcrun simctl io "$UDID" screenshot "capturas/$1.png"; }
+          shot mapa -tab mapa
+          shot ruta -tab ruta
+          shot billetera_vacia -reiniciar -tab billetera
+          shot billetera -tab billetera -tarjetaPrueba -ventana
+          shot estaciones -tab estaciones
+          shot asistente -reiniciar -tab asistente
+          shot hoja_estacion -tab mapa -estacion L1_JUAN_PABLO_DUARTE -abrir estacion
+          shot hoja_nfc -tab billetera -tarjetaPrueba -abrir nfc
+          shot ajustes -tab mapa -abrir ajustes
+          shot transparencia -tab mapa -abrir transparencia
+          shot ingles -tab ruta -idioma en
+          # Asistente de verdad: una consulta y la línea ASISTENTE_FUENTE que imprime la app
+          xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+          xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -reiniciar -tab asistente \
+            -pregunta "¿Cómo voy de Los Alcarrizos a la UASD?" > ia.log 2>&1 &
+          for i in $(seq 1 45); do grep -q ASISTENTE_FUENTE ia.log && break; sleep 2; done
+          sleep 3
+          xcrun simctl io "$UDID" screenshot capturas/asistente_respuesta.png
+          grep -o "ASISTENTE_FUENTE=.*" ia.log | head -3 || echo "ASISTENTE_FUENTE=sin_respuesta"
+          grep -o "GEMINI_HTTP.*" ia.log | head -3 || true
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i metrosd && echo "::warning::La app se cerró (ver .ips)" || echo "Sin cierres"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-swift
+          # El registro completo no se sube: nada que pueda contener la clave
+          path: capturas/*.png
+          retention-days: 7

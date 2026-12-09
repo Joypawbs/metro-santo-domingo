@@ -16,6 +16,27 @@ enum TextScale: Int, CaseIterable, Codable {
     var dynamicType: DynamicTypeSize { self == .normal ? .large : (self == .large ? .xLarge : .xxLarge) }
 }
 
+enum AppSheet: Identifiable, Hashable {
+    case settings, transparency, privacy, nfc, station(String)
+    var id: String {
+        switch self {
+        case .settings: "settings"; case .transparency: "transparency"; case .privacy: "privacy"; case .nfc: "nfc"
+        case .station(let s): "station-\(s)"
+        }
+    }
+
+    init?(launchName: String, station: String?) {
+        switch launchName {
+        case "ajustes": self = .settings
+        case "transparencia": self = .transparency
+        case "privacidad": self = .privacy
+        case "nfc": self = .nfc
+        case "estacion": self = .station(station ?? "L1_JUAN_PABLO_DUARTE")
+        default: return nil
+        }
+    }
+}
+
 struct SavedRoute: Codable, Hashable, Identifiable {
     var id = UUID()
     var label: String
@@ -58,6 +79,10 @@ final class AppState {
     var theme: ThemeChoice { didSet { LocalStore.save(theme, "theme") } }
     var textScale: TextScale { didSet { LocalStore.save(textScale, "textScale") } }
     var toast: String?
+    /// Hoja abierta sobre cualquier pestaña
+    var sheet: AppSheet?
+    /// Hoja pedida por el argumento -abrir (se abre cuando la vista ya está en pantalla)
+    var launchSheet: String?
 
     // Mapa y estaciones
     var lineFilter: String? = nil
@@ -225,6 +250,20 @@ final class AppState {
         r.reportedAt = .now
         reports[stationId] = r
         showToast(t("Reporte guardado en este teléfono", "Report saved on this phone"))
+    }
+
+    /// Privacidad: borra lo que la persona guardó (las preferencias de idioma y tema se quedan)
+    func eraseAll() {
+        cards = []
+        selectedCardId = nil
+        activity = []
+        savedRoutes = []
+        shortcuts = FrequentShortcut.defaults
+        reports = [:]
+        validations = []
+        chat = []
+        resetWindow()
+        showToast(t("Datos borrados", "Data erased"))
     }
 
     /// Los reportes valen 45 minutos (después vuelve la estimación por hora)

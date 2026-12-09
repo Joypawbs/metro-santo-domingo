@@ -1,0 +1,75 @@
+name: MetroSD
+# App de iOS 100 % Swift (SwiftUI + Liquid Glass) del Metro y Teleférico de Santo Domingo.
+# Proyecto independiente: no es una app oficial de OPRET ni de FITRAM.
+options:
+  bundleIdPrefix: com.joypawbs.metrosd
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "10000"
+    SWIFT_VERSION: "5.0"
+    # La clave de Gemini NO se define aquí: Xcode toma la variable de entorno GEMINI_API_KEY
+    # (secreto del CI) para $(GEMINI_API_KEY) del Info.plist. Sin clave, el asistente usa el
+    # motor local.
+targets:
+  MetroSD:
+    type: application
+    platform: iOS
+    sources:
+      - path: MetroSD
+        excludes:
+          - "AppIcon.icon/**"
+      - path: MetroSD/AppIcon.icon
+        type: file
+        buildPhase: resources
+    info:
+      path: MetroSD/Info.plist
+      properties:
+        CFBundleDisplayName: Metro SD
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations: [es, en]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        MetroGeminiKey: $(GEMINI_API_KEY)
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        NSLocationWhenInUseUsageDescription: "Metro SD usa tu ubicación para encontrar la estación más cercana, trazar la ruta a pie y validar coordenadas."
+        NSMicrophoneUsageDescription: "Metro SD usa el micrófono solo mientras dictas una pregunta al asistente."
+        NSSpeechRecognitionUsageDescription: "Metro SD convierte tu voz en texto para preguntarle al asistente."
+        LSApplicationQueriesSchemes: [whatsapp]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.joypawbs.metrosd
+        PRODUCT_NAME: MetroSD
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+  # Pruebas de paridad: comparan el motor Swift con los casos que genera el motor web (golden.json)
+  MetroSDTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: MetroSDTests
+    dependencies:
+      - target: MetroSD
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.joypawbs.metrosd.tests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/MetroSD.app/MetroSD"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  MetroSD:
+    build:
+      targets:
+        MetroSD: all
+        MetroSDTests: [test]
+    test:
+      targets:
+        - MetroSDTests

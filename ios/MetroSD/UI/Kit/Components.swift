@@ -1,0 +1,176 @@
+import SwiftUI
+
+/// Símbolo de la línea: la M del Metro o la góndola del Teleférico, como plantilla teñible
+struct LineGlyph: View {
+    let lineId: String
+    var size: CGFloat = 18
+
+    var body: some View {
+        Image(lineId.hasPrefix("T") ? "TelefericoT" : "MetroM")
+            .resizable()
+            .renderingMode(.template)
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
+
+/// La M del Metro dentro de un disco de Liquid Glass teñido de azul Metro (la marca "en vidrio")
+struct MetroGlassBadge: View {
+    var size: CGFloat = 40
+
+    var body: some View {
+        Image("MetroM")
+            .resizable()
+            .renderingMode(.template)
+            .scaledToFit()
+            .foregroundStyle(.white)
+            .padding(size * 0.2)
+            .frame(width: size, height: size)
+            .glassEffect(.regular.tint(Brand.metro.opacity(0.85)), in: .circle)
+            .accessibilityLabel("Metro SD")
+    }
+}
+
+/// Distintivo de línea: símbolo + código (L1, L2, T1…) en su color
+struct LineBadge: View {
+    let lineId: String
+    var compact = false
+    @Environment(AppState.self) private var app
+
+    var body: some View {
+        let color = app.color(forLine: lineId)
+        HStack(spacing: 4) {
+            LineGlyph(lineId: lineId, size: compact ? 11 : 13)
+            Text(lineId).font((compact ? Font.caption2 : .caption).weight(.bold)).monospaced()
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, compact ? 6 : 8)
+        .padding(.vertical, compact ? 2 : 4)
+        .background(color.gradient, in: .capsule)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(lineId.hasPrefix("T") ? "Teleférico \(lineId)" : "Metro \(lineId)")
+    }
+}
+
+/// Estado de verificación del dato (VERIFIED / TODO_VERIFICAR / validar)
+struct VerificationTag: View {
+    let status: VerificationStatus
+    @Environment(AppState.self) private var app
+
+    var body: some View {
+        let (text, icon, color): (String, String, Color) = switch status {
+        case .verified: (app.t("Verificado", "Verified"), "checkmark.seal.fill", Brand.ok)
+        case .highlighted: (app.t("Validar", "To validate"), "scope", .blue)
+        case .toVerify: (app.t("Por verificar", "To verify"), "questionmark.circle.fill", Brand.warn)
+        }
+        Label(text, systemImage: icon)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(color)
+            .labelStyle(.titleAndIcon)
+    }
+}
+
+/// Chip seleccionable de vidrio (filtros de línea, modos del asistente)
+struct GlassChip: View {
+    let title: String
+    var systemImage: String? = nil
+    var lineId: String? = nil
+    let selected: Bool
+    var tint: Color = .accentColor
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                if let lineId { LineGlyph(lineId: lineId, size: 13) }
+                else if let systemImage { Image(systemName: systemImage).font(.caption) }
+                Text(title).font(.subheadline.weight(selected ? .semibold : .regular))
+            }
+            .foregroundStyle(selected ? .white : .primary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(selected ? .regular.tint(tint).interactive() : .regular.interactive(), in: .capsule)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Fila de estación para listas y buscadores
+struct StationRow: View {
+    let station: Station
+    var trailing: String? = nil
+    @Environment(AppState.self) private var app
+
+    var body: some View {
+        HStack(spacing: Space.s) {
+            ZStack {
+                Circle().fill(app.color(forLine: station.lineId).gradient)
+                LineGlyph(lineId: station.lineId, size: 16).foregroundStyle(.white)
+            }
+            .frame(width: 34, height: 34)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(station.officialName).font(.body.weight(.semibold)).foregroundStyle(.primary)
+                Text("\(station.lineId) · \(station.sector)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            if let trailing { Text(trailing).font(.caption).foregroundStyle(.secondary).monospacedDigit() }
+        }
+        .contentShape(.rect)
+    }
+}
+
+/// Selector de estación (origen/destino, atajos)
+struct StationPicker: View {
+    let title: String
+    @Binding var selection: String
+    @Environment(AppState.self) private var app
+
+    var body: some View {
+        Picker(title, selection: $selection) {
+            ForEach(app.red.lines) { line in
+                let stations = app.red.stations.filter { $0.lineId == line.id }
+                if !stations.isEmpty {
+                    Section(app.t(line.nameEs, line.nameEn)) {
+                        ForEach(stations) { Text($0.officialName).tag($0.id) }
+                    }
+                }
+            }
+        }
+        .pickerStyle(.navigationLink)
+    }
+}
+
+/// Párrafos del chat con negritas y enlaces (ChatMarkdown)
+struct MarkdownText: View {
+    let text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            ForEach(Array(ChatMarkdown.parse(text).enumerated()), id: \.offset) { _, tokens in
+                Text(attributed(tokens))
+            }
+        }
+        .textSelection(.enabled)
+    }
+
+    private func attributed(_ tokens: [ChatToken]) -> AttributedString {
+        var out = AttributedString()
+        for t in tokens {
+            switch t {
+            case .text(let s): out += AttributedString(s)
+            case .bold(let s):
+                var a = AttributedString(s)
+                a.inlinePresentationIntent = .stronglyEmphasized
+                out += a
+            case .link(let label, let url):
+                var a = AttributedString(label)
+                a.link = URL(string: url)
+                a.underlineStyle = .single
+                out += a
+            }
+        }
+        return out
+    }
+}

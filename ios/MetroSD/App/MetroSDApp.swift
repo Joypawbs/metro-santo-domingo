@@ -1,0 +1,47 @@
+import SwiftUI
+
+@main
+struct MetroSDApp: App {
+    @State private var app: AppState
+
+    init() {
+        // Argumentos de arranque para las capturas del CI (simctl launch … -tab ruta)
+        let args = LaunchArgs()
+        if args.has("-reiniciar"), let id = Bundle.main.bundleIdentifier {
+            UserDefaults.standard.removePersistentDomain(forName: id)
+        }
+        let state = AppState()
+        if let tab = args.value("-tab").flatMap(AppTab.init(rawValue:)) { state.tab = tab }
+        if let lang = args.value("-idioma").flatMap(Lang.init(rawValue:)) { state.lang = lang }
+        if let q = args.value("-pregunta") { state.pendingQuestion = q }
+        if let st = args.value("-estacion") { state.selectedStationId = st }
+        if args.has("-ventana") { state.timerStartedAt = Date().addingTimeInterval(-25 * 60) }
+        if args.has("-tarjetaPrueba"), state.cards.isEmpty {
+            // Solo para la captura del CI: una tarjeta con nombre que deja claro que es de prueba
+            state.addCard(WalletLogic.newCard(title: "Tarjeta de prueba (CI)", last4: "0000", type: .metro,
+                                              theme: .blue, balance: 105))
+            state.toast = nil
+        }
+        state.launchSheet = args.value("-abrir")
+        _app = State(initialValue: state)
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(app)
+                .preferredColorScheme(app.theme.scheme)
+                .dynamicTypeSize(app.textScale.dynamicType)
+                .environment(\.locale, Locale(identifier: app.lang == .es ? "es_DO" : "en_US"))
+        }
+    }
+}
+
+struct LaunchArgs {
+    let all = ProcessInfo.processInfo.arguments
+    func has(_ flag: String) -> Bool { all.contains(flag) }
+    func value(_ flag: String) -> String? {
+        guard let i = all.firstIndex(of: flag), i + 1 < all.count else { return nil }
+        return all[i + 1]
+    }
+}
