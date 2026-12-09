@@ -1,0 +1,13 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Artefactos internos de AI Studio y builds generados
+.aistudio/
+.gmp_cache/
+dev-dist/

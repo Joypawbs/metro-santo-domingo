@@ -1,0 +1,143 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Pillar 3: Reusable Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Pillar 2: Validation Blueprint for SavedRoute
+    function isValidSavedRoute(data) {
+      return data.keys().hasAll([
+        'userId',
+        'label',
+        'originStationId',
+        'destinationStationId',
+        'requireStepFree',
+        'includeBusCorridor',
+        'estimatedFareDOP',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'userId',
+        'label',
+        'originStationId',
+        'destinationStationId',
+        'requireStepFree',
+        'includeBusCorridor',
+        'estimatedFareDOP',
+        'createdAt'
+      ]) &&
+      data.userId is string &&
+      data.userId.size() >= 1 &&
+      data.userId.size() <= 128 &&
+      data.userId.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.userId == request.auth.uid &&
+      data.label is string &&
+      data.label.size() >= 1 &&
+      data.label.size() <= 80 &&
+      data.originStationId is string &&
+      data.originStationId.size() >= 2 &&
+      data.originStationId.size() <= 64 &&
+      data.originStationId.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.destinationStationId is string &&
+      data.destinationStationId.size() >= 2 &&
+      data.destinationStationId.size() <= 64 &&
+      data.destinationStationId.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.requireStepFree is bool &&
+      data.includeBusCorridor is bool &&
+      data.estimatedFareDOP is number &&
+      (data.estimatedFareDOP == 20 || data.estimatedFareDOP == 35) &&
+      data.createdAt == request.time;
+    }
+
+    // Pillar 2: Validation Blueprint for StationValidationReport
+    function isValidStationValidationReport(data) {
+      return data.keys().hasAll([
+        'userId',
+        'stationId',
+        'stationName',
+        'verifiedLat',
+        'verifiedLng',
+        'distanceToTrackMeters',
+        'status',
+        'notes',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'userId',
+        'stationId',
+        'stationName',
+        'verifiedLat',
+        'verifiedLng',
+        'distanceToTrackMeters',
+        'status',
+        'notes',
+        'createdAt'
+      ]) &&
+      data.userId is string &&
+      data.userId.size() >= 1 &&
+      data.userId.size() <= 128 &&
+      data.userId.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.userId == request.auth.uid &&
+      data.stationId is string &&
+      data.stationId.size() >= 2 &&
+      data.stationId.size() <= 64 &&
+      data.stationId.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.stationName is string &&
+      data.stationName.size() >= 2 &&
+      data.stationName.size() <= 120 &&
+      data.verifiedLat is number &&
+      data.verifiedLat >= 17.0 &&
+      data.verifiedLat <= 20.5 &&
+      data.verifiedLng is number &&
+      data.verifiedLng >= -72.5 &&
+      data.verifiedLng <= -68.0 &&
+      data.distanceToTrackMeters is number &&
+      data.distanceToTrackMeters >= 0 &&
+      data.distanceToTrackMeters <= 5000 &&
+      data.status is string &&
+      data.status.size() >= 5 &&
+      data.status.size() <= 32 &&
+      (data.status == 'CONFIRMED' || data.status == 'NEEDS_CORRECTION' || data.status == 'ACCESSIBILITY_ISSUE') &&
+      data.notes is string &&
+      data.notes.size() >= 1 &&
+      data.notes.size() <= 500 &&
+      data.createdAt == request.time;
+    }
+
+    match /saved_routes/{routeId} {
+      allow get: if isSignedIn() && isValidId(routeId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(routeId) && isValidSavedRoute(incoming());
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(routeId) && existing().userId == request.auth.uid;
+    }
+
+    match /station_validations/{validationId} {
+      allow get: if isSignedIn() && isValidId(validationId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(validationId) && isValidStationValidationReport(incoming());
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(validationId) && existing().userId == request.auth.uid;
+    }
+  }
+}

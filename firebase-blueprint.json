@@ -1,0 +1,143 @@
+{
+  "entities": {
+    "SavedRoute": {
+      "title": "SavedRoute",
+      "description": "A user-saved favorite route between two stations in the Santo Domingo Metro and Teleferico network.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "description": "Custom label such as Casa -> Trabajo or UASD",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "originStationId": {
+          "type": "string",
+          "description": "Official station ID of origin",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "destinationStationId": {
+          "type": "string",
+          "description": "Official station ID of destination",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "requireStepFree": {
+          "type": "boolean",
+          "description": "Whether step-free accessibility filter (Ley 5-13) is active"
+        },
+        "includeBusCorridor": {
+          "type": "boolean",
+          "description": "Whether integrated SIT/OMSA corridor transfer is included"
+        },
+        "estimatedFareDOP": {
+          "type": "number",
+          "description": "Calculated official fare in DOP (20 or 35)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation"
+        }
+      },
+      "required": [
+        "userId",
+        "label",
+        "originStationId",
+        "destinationStationId",
+        "requireStepFree",
+        "includeBusCorridor",
+        "estimatedFareDOP",
+        "createdAt"
+      ]
+    },
+    "StationValidationReport": {
+      "title": "StationValidationReport",
+      "description": "Geodesic and accessibility validation report submitted for a Metro or Teleferico station.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the auditor submitting the validation",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stationId": {
+          "type": "string",
+          "description": "Official station ID being validated",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stationName": {
+          "type": "string",
+          "description": "Official station name",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "verifiedLat": {
+          "type": "number",
+          "description": "Validated latitude in Santo Domingo"
+        },
+        "verifiedLng": {
+          "type": "number",
+          "description": "Validated longitude in Santo Domingo"
+        },
+        "distanceToTrackMeters": {
+          "type": "number",
+          "description": "Calculated distance in meters to the official track/alignment"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["CONFIRMED", "NEEDS_CORRECTION", "ACCESSIBILITY_ISSUE"],
+          "description": "Validation outcome status",
+          "minLength": 5,
+          "maxLength": 32
+        },
+        "notes": {
+          "type": "string",
+          "description": "Auditor observations on coordinates, elevators, ramps or turnstiles",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of validation submission"
+        }
+      },
+      "required": [
+        "userId",
+        "stationId",
+        "stationName",
+        "verifiedLat",
+        "verifiedLng",
+        "distanceToTrackMeters",
+        "status",
+        "notes",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/saved_routes/{routeId}": {
+      "schema": { "$ref": "#/entities/SavedRoute" },
+      "description": "Stores user-saved favorite routes isolated by userId."
+    },
+    "/station_validations/{validationId}": {
+      "schema": { "$ref": "#/entities/StationValidationReport" },
+      "description": "Stores geodesic and accessibility validation reports submitted by authenticated auditors."
+    }
+  }
+}

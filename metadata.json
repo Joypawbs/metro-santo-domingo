@@ -1,0 +1,11 @@
+{
+  "name": "Metro y Teleférico SD — Sistema Integrado SIT",
+  "description": "Plataforma de movilidad urbana para el Metro y Teleférico de Santo Domingo (OPRET / FITRAM) con tarifa oficial RD$35 (ventana integrada SIT 90 min), mapa real dual Google Maps + OpenStreetMap, rutas accesibles offline-first y asistente de IA en español dominicano.",
+  "requestFramePermissions": [
+    "geolocation",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

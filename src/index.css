@@ -1,0 +1,373 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Montserrat", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* =========================================================
+   BASE & GLOBAL HIDDEN SCROLLBARS (60 FPS ANDROID PURO)
+   ========================================================= */
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: contain;
+}
+
+/* Ocultar barras de desplazamiento globalmente manteniendo scroll táctil fluido */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   MARCO SIMULADO GOOGLE PIXEL (ESCRITORIO > 500px)
+   ========================================================= */
+.pixel-stage {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background:
+    radial-gradient(circle at 18% 18%, rgba(0, 85, 165, 0.20), transparent 46%),
+    radial-gradient(circle at 82% 82%, rgba(220, 38, 38, 0.14), transparent 48%),
+    linear-gradient(160deg, #040508 0%, #07090E 55%, #030407 100%);
+  overflow: hidden;
+}
+
+.pixel-device-shell {
+  position: relative;
+  width: 412px;
+  height: min(868px, calc(100dvh - 28px));
+  max-height: 892px;
+  border-radius: 44px;
+  padding: 10px;
+  background: linear-gradient(
+    145deg,
+    #2b303c 0%,
+    #14171f 28%,
+    #0c0f15 68%,
+    #222733 100%
+  );
+  box-shadow:
+    0 34px 96px rgba(0, 0, 0, 0.85),
+    0 12px 32px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.14),
+    inset 0 0 0 3px rgba(0, 0, 0, 0.72);
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+.pixel-hw-btn-power {
+  position: absolute;
+  right: -3.5px;
+  top: 158px;
+  width: 3.5px;
+  height: 44px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #3e4554, #1e222b, #353b48);
+  box-shadow: 1px 0 3px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+.pixel-hw-btn-vol {
+  position: absolute;
+  right: -3.5px;
+  top: 222px;
+  width: 3.5px;
+  height: 82px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #3a404f, #1b1f27, #323744);
+  box-shadow: 1px 0 3px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+/* Rigid Flex-Column Screen Architecture: Zero bottom-bar clipping */
+.pixel-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 34px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  transform: translateZ(0);
+}
+
+.pixel-punch-hole {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 38% 38%, #1e2638 0%, #050609 55%, #000 100%);
+  box-shadow:
+    inset 0 0 2px rgba(255, 255, 255, 0.18),
+    0 0 0 1.5px rgba(0, 0, 0, 0.85);
+  z-index: 900;
+  pointer-events: none;
+}
+
+/* =========================================================
+   VISTA NATIVA EN TELÉFONOS REALES (<= 500px)
+   ========================================================= */
+@media (max-width: 500px) {
+  .pixel-stage {
+    padding: 0;
+    background: #07090E;
+    display: block;
+  }
+
+  .pixel-device-shell {
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .pixel-hw-btn-power,
+  .pixel-hw-btn-vol,
+  .pixel-punch-hole {
+    display: none !important;
+  }
+
+  .pixel-screen {
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* =========================================================
+   OBSIDIAN GLASS OLED + FLOATING PILL DOCK + MOTION
+   ========================================================= */
+.m3-glass,
+.liquid-glass {
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  will-change: transform;
+  transform: translateZ(0);
+}
+
+.dark .m3-glass-surface {
+  background: rgba(16, 20, 30, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.m3-glass-surface {
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+}
+
+.m3-floating-dock {
+  border-radius: 9999px;
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  will-change: transform;
+  transform: translateZ(0);
+}
+
+.dark .m3-floating-dock {
+  background: rgba(18, 22, 32, 0.80);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.m3-floating-dock {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow:
+    0 12px 32px rgba(15, 23, 42, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* Obsidian Glass Circular Map FABs */
+.obsidian-fab {
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  background: rgba(16, 20, 30, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  will-change: transform;
+  transform: translateZ(0);
+}
+
+/* Smooth Edge Fade Mask for Horizontal Scroll Chips */
+.mask-fade-x {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0px,
+    black 10px,
+    black calc(100% - 22px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0px,
+    black 10px,
+    black calc(100% - 22px),
+    transparent 100%
+  );
+}
+
+/* Section Heading Accent Bar */
+.obsidian-heading-accent {
+  width: 34px;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #0055A5 0%, #38BDF8 55%, #16A34A 100%);
+}
+
+/* Fluid Material 3 Spring Transitions */
+.m3-motion,
+.spring-transition {
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes m3SheetUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 30px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.m3-sheet-enter {
+  animation: m3SheetUp 0.30s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes m3FadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.m3-tab-enter {
+  animation: m3FadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* =========================================================
+   3D WALLET STACK & NFC RIPPLE ANIMATIONS (60 FPS GPU)
+   ========================================================= */
+.wallet-stack-perspective {
+  perspective: 1100px;
+}
+
+.wallet-card-spring {
+  transition:
+    transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+  transform-style: preserve-3d;
+}
+
+@keyframes nfcRippleWave {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.78;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+.nfc-ripple-1 {
+  animation: nfcRippleWave 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.nfc-ripple-2 {
+  animation: nfcRippleWave 1.9s cubic-bezier(0.22, 1, 0.36, 1) 0.62s infinite;
+  will-change: transform, opacity;
+}
+
+.nfc-ripple-3 {
+  animation: nfcRippleWave 1.9s cubic-bezier(0.22, 1, 0.36, 1) 1.24s infinite;
+  will-change: transform, opacity;
+}
+
+/* Custom Leaflet Dark Mode & GPU Compositing */
+.dark .osm-tiles-dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(86%) contrast(96%) saturate(85%);
+}
+
+.leaflet-container {
+  font-family: var(--font-sans) !important;
+  background: #07090E !important;
+  z-index: 10;
+}
+
+.leaflet-control-attribution {
+  display: none !important;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.pb-safe {
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+}
