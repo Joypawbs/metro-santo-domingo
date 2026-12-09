@@ -1,0 +1,70 @@
+name: Publicar versión
+
+# Al subir una etiqueta vX.Y.Z se compila la app Swift (ios/) y se crea el release con
+# MetroSD-vX.Y.Z-ios-sin-firmar.ipa (para AltStore o Sideloadly).
+# Las notas salen de docs/notas-de-version/vX.Y.Z.md
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: El asistente debe funcionar antes de publicar (sin mostrar la clave)
+        run: |
+          [ -n "$GEMINI_API_KEY" ] || { echo "::error::Falta el secreto GEMINI_API_KEY"; exit 1; }
+          CODE=$(curl -s -o /dev/null -w "%{http_code}" -H "x-goog-api-key: $GEMINI_API_KEY" \
+            "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1")
+          echo "Gemini respondió HTTP $CODE"
+          [ "$CODE" = "200" ] || { echo "::error::La clave de Gemini no es válida: no se publica"; exit 1; }
+      - name: Datos de la red desde el motor web
+        run: |
+          npm ci
+          npx tsx tools/exportar-datos.ts
+      - name: Compilar IPA sin firmar
+        working-directory: ios
+        run: |
+          set -o pipefail
+          brew install xcodegen >/dev/null
+          xcodegen generate
+          # XcodeGen aún no marca el ícono por capas (Icon Composer) con su tipo de archivo
+          perl -0pi -e 's/(isa = PBXFileReference;)[^}]*?(path = AppIcon\.icon;)/$1 lastKnownFileType = folder.iconcomposer.icon; $2/g' MetroSD.xcodeproj/project.pbxproj
+          # vX.Y.Z → versión X.Y.Z y compilación X*10000 + Y*100 + Z
+          V="${TAG#v}"; BASE="${V%%-*}"; IFS=. read -r MA MI PA <<< "$BASE"
+          CODE=$((MA*10000 + MI*100 + ${PA:-0}))
+          # La clave llega por la variable de entorno (no en la línea de comandos, que se imprime)
+          xcodebuild -project MetroSD.xcodeproj -scheme MetroSD -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/device \
+            MARKETING_VERSION="$BASE" CURRENT_PROJECT_VERSION="$CODE" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 \
+            || { grep -E "error:" build.log | sed 's|.*/ios/||' | sort -u | head -60; exit 1; }
+          APP=build/device/Build/Products/Release-iphoneos/MetroSD.app
+          LEN=$(/usr/libexec/PlistBuddy -c "Print :MetroGeminiKey" "$APP/Info.plist" 2>/dev/null | tr -d '\n' | wc -c | tr -d ' ')
+          [ "$LEN" -gt 20 ] || { echo "::error::La app no lleva la clave de Gemini"; exit 1; }
+          MIN=$(/usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP/Info.plist")
+          echo "Versión mínima de iOS en la app: $MIN"
+          python3 -c "import json,sys; d=json.load(open('$APP/red.json')); print('Estaciones en la app:', len(d['stations'])); sys.exit(0 if len(d['stations'])>=40 else 1)"
+          mkdir -p Payload && cp -R "$APP" Payload/
+          mkdir -p ../dist && zip -qry "../dist/MetroSD-$TAG-ios-sin-firmar.ipa" Payload
+      - name: Crear el release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTAS="docs/notas-de-version/$TAG.md"
+          [ -f "$NOTAS" ] || { echo "::error::Faltan las notas $NOTAS"; exit 1; }
+          gh release create "$TAG" dist/*.ipa --title "Metro SD $TAG" --notes-file "$NOTAS" --verify-tag

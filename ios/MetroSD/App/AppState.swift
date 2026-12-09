@@ -1,0 +1,273 @@
+import SwiftUI
+import Observation
+
+enum AppTab: String, CaseIterable, Codable, Hashable {
+    case mapa, ruta, billetera, estaciones, asistente
+}
+
+enum ThemeChoice: String, CaseIterable, Codable {
+    case system, light, dark
+    var scheme: ColorScheme? { self == .light ? .light : (self == .dark ? .dark : nil) }
+}
+
+/// Tamaño de letra de la web (100 / 115 / 130 %) llevado a Dynamic Type
+enum TextScale: Int, CaseIterable, Codable {
+    case normal = 100, large = 115, xlarge = 130
+    var dynamicType: DynamicTypeSize { self == .normal ? .large : (self == .large ? .xLarge : .xxLarge) }
+}
+
+enum AppSheet: Identifiable, Hashable {
+    case settings, transparency, privacy, nfc, station(String)
+    var id: String {
+        switch self {
+        case .settings: "settings"; case .transparency: "transparency"; case .privacy: "privacy"; case .nfc: "nfc"
+        case .station(let s): "station-\(s)"
+        }
+    }
+
+    init?(launchName: String, station: String?) {
+        switch launchName {
+        case "ajustes": self = .settings
+        case "transparencia": self = .transparency
+        case "privacidad": self = .privacy
+        case "nfc": self = .nfc
+        case "estacion": self = .station(station ?? "L1_JUAN_PABLO_DUARTE")
+        default: return nil
+        }
+    }
+}
+
+struct SavedRoute: Codable, Hashable, Identifiable {
+    var id = UUID()
+    var label: String
+    var originId: String
+    var destinationId: String
+    var stepFree: Bool
+    var busCorridor: Bool
+    var savedAt = Date()
+}
+
+/// Validación de una estación con el GPS del teléfono (se guarda solo aquí)
+struct StationValidation: Codable, Hashable, Identifiable {
+    var id = UUID()
+    var stationId: String
+    var distanceMeters: Int
+    var notes: String
+    var date = Date()
+    /// Dentro de 150 m de la coordenada publicada
+    var isConsistent: Bool { distanceMeters <= 150 }
+}
+
+struct ChatMessage: Codable, Hashable, Identifiable {
+    var id = UUID()
+    var fromUser: Bool
+    var text: String
+    var links: [GroundingLink] = []
+    var routeStationIds: [String]? = nil
+    var source: String? = nil
+    var date = Date()
+}
+
+@MainActor
+final class AppState: ObservableObject {
+    let red: TransitNetwork
+
+    // Interfaz
+    @Published var tab: AppTab = .mapa
+    @Published var lang: Lang { didSet { LocalStore.save(lang, "lang") } }
+    @Published var theme: ThemeChoice { didSet { LocalStore.save(theme, "theme") } }
+    @Published var textScale: TextScale { didSet { LocalStore.save(textScale, "textScale") } }
+    @Published var toast: String?
+    /// Hoja abierta sobre cualquier pestaña
+    @Published var sheet: AppSheet?
+    /// Hoja pedida por el argumento -abrir (se abre cuando la vista ya está en pantalla)
+    @Published var launchSheet: String?
+
+    // Mapa y estaciones
+    @Published var lineFilter: String? = nil
+    @Published var selectedStationId: String?
+    @Published var walkingTarget: Station?
+
+    // Planificador
+    @Published var originId: String { didSet { LocalStore.save(originId, "originId") } }
+    @Published var destinationId: String { didSet { LocalStore.save(destinationId, "destinationId") } }
+    @Published var requireStepFree: Bool { didSet { LocalStore.save(requireStepFree, "stepFree") } }
+    @Published var includeBusCorridor: Bool { didSet { LocalStore.save(includeBusCorridor, "busCorridor") } }
+    @Published var savedRoutes: [SavedRoute] { didSet { LocalStore.save(savedRoutes, "savedRoutes") } }
+    @Published var shortcuts: [FrequentShortcut] { didSet { LocalStore.save(shortcuts, "shortcuts") } }
+    /// Ruta que el mapa debe dibujar ("Ver en el mapa")
+    @Published var mapRoute: TransitRoute?
+
+    // Ventana SIT de 90 minutos
+    @Published var timerStartedAt: Date? { didSet { LocalStore.save(timerStartedAt, "timerStartedAt") } }
+
+    // Billetera
+    @Published var cards: [WalletCard] { didSet { LocalStore.save(cards, "cards") } }
+    @Published var selectedCardId: String? { didSet { LocalStore.save(selectedCardId, "selectedCardId") } }
+    @Published var activity: [WalletActivity] { didSet { LocalStore.save(activity, "activity") } }
+
+    // Comunidad (solo en este teléfono)
+    @Published var reports: [String: CommunityReport] { didSet { LocalStore.save(reports, "reports") } }
+    @Published var validations: [StationValidation] { didSet { LocalStore.save(validations, "validations") } }
+
+    // Asistente
+    @Published var chat: [ChatMessage] { didSet { LocalStore.save(Array(chat.suffix(20)), "chat") } }
+    @Published var assistantMode: AssistantMode = .fast
+    /// Pregunta que otra pantalla manda al asistente ("Explicar con IA", "Preguntar a la IA")
+    @Published var pendingQuestion: String?
+
+    init(red: TransitNetwork = .bundled) {
+        self.red = red
+        lang = LocalStore.load(Lang.self, "lang") ?? .es
+        theme = LocalStore.load(ThemeChoice.self, "theme") ?? .system
+        textScale = LocalStore.load(TextScale.self, "textScale") ?? .normal
+        originId = LocalStore.load(String.self, "originId") ?? "T2_LOS_ALCARRIZOS"
+        destinationId = LocalStore.load(String.self, "destinationId") ?? "L1_AMIN_ABEL"
+        requireStepFree = LocalStore.load(Bool.self, "stepFree") ?? false
+        includeBusCorridor = LocalStore.load(Bool.self, "busCorridor") ?? false
+        savedRoutes = LocalStore.load([SavedRoute].self, "savedRoutes") ?? []
+        shortcuts = LocalStore.load([FrequentShortcut].self, "shortcuts") ?? FrequentShortcut.defaults
+        timerStartedAt = LocalStore.load(Date.self, "timerStartedAt")
+        cards = LocalStore.load([WalletCard].self, "cards") ?? []
+        selectedCardId = LocalStore.load(String.self, "selectedCardId")
+        activity = LocalStore.load([WalletActivity].self, "activity") ?? []
+        reports = LocalStore.load([String: CommunityReport].self, "reports") ?? [:]
+        validations = LocalStore.load([StationValidation].self, "validations") ?? []
+        chat = LocalStore.load([ChatMessage].self, "chat") ?? []
+        // Una ruta guardada que ya no existe en la red no debe romper el planificador
+        if red.station(originId) == nil { originId = "T2_LOS_ALCARRIZOS" }
+        if red.station(destinationId) == nil { destinationId = "L1_AMIN_ABEL" }
+    }
+
+    func t(_ es: String, _ en: String) -> String { lang.pick(es, en) }
+
+    func showToast(_ message: String) {
+        toast = message
+        Task {
+            try? await Task.sleep(for: .seconds(2.6))
+            if toast == message { toast = nil }
+        }
+    }
+
+    func color(forLine id: String) -> Color { Color(hex: red.line(id)?.colorHex ?? "#64748B") }
+
+    var currentRoute: TransitRoute? {
+        TransitEngine.route(from: originId, to: destinationId,
+                            options: RouteOptions(requireStepFree: requireStepFree, includeBusCorridor: includeBusCorridor),
+                            in: red)
+    }
+
+    // MARK: Ventana de 90 minutos
+
+    var windowMinutes: Int { red.fareRules.integratedSit.transferWindowMinutes }
+
+    func startWindow() {
+        let now = Date()
+        timerStartedAt = now
+        showToast(t("Ventana SIT de 90 min iniciada", "90-min SIT window started"))
+        Task { await WindowAlerts.schedule(start: now, windowMinutes: windowMinutes, lang: lang) }
+    }
+
+    func resetWindow() {
+        timerStartedAt = nil
+        WindowAlerts.cancel()
+    }
+
+    func windowStatus(at now: Date) -> TransferWindowStatus {
+        TransitEngine.transferWindow(startedAt: timerStartedAt, now: now, windowMinutes: windowMinutes)
+    }
+
+    // MARK: Billetera
+
+    var selectedCard: WalletCard? { cards.first { $0.id == selectedCardId } ?? cards.first }
+
+    func addCard(_ card: WalletCard) {
+        cards.append(card)
+        selectedCardId = card.id
+        showToast(t("Tarjeta agregada", "Card added"))
+    }
+
+    func deleteCard(_ id: String) {
+        cards.removeAll { $0.id == id }
+        if selectedCardId == id { selectedCardId = cards.first?.id }
+    }
+
+    @discardableResult
+    func simulateTap(_ scenario: NfcScenario, stationName: String) -> WalletLogic.TapResult? {
+        guard let card = selectedCard else { return nil }
+        let r = WalletLogic.tap(cards: cards, cardId: card.id, scenario: scenario, stationName: stationName)
+        if r.success {
+            cards = r.cards
+            if let a = r.activity { activity.insert(a, at: 0); activity = Array(activity.prefix(30)) }
+            if r.startsTimer { startWindow() }
+        }
+        return r
+    }
+
+    func topUp(_ option: TopUpOption) {
+        guard let card = selectedCard else { return }
+        let r = WalletLogic.topUp(cards: cards, cardId: card.id, option: option)
+        cards = r.cards
+        if let a = r.activity { activity.insert(a, at: 0); activity = Array(activity.prefix(30)) }
+        showToast(t("Recarga anotada: \(option.label)", "Top-up recorded: \(option.label)"))
+    }
+
+    // MARK: Rutas
+
+    func saveCurrentRoute(label: String) {
+        let name = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let r = currentRoute else { return }
+        savedRoutes.insert(SavedRoute(label: name.isEmpty ? "\(r.origin.officialName) → \(r.destination.officialName)" : name,
+                                      originId: originId, destinationId: destinationId,
+                                      stepFree: requireStepFree, busCorridor: includeBusCorridor), at: 0)
+        showToast(t("Ruta guardada en este teléfono", "Route saved on this phone"))
+    }
+
+    func apply(_ saved: SavedRoute) {
+        originId = saved.originId
+        destinationId = saved.destinationId
+        requireStepFree = saved.stepFree
+        includeBusCorridor = saved.busCorridor
+    }
+
+    func showOnMap(_ route: TransitRoute) {
+        mapRoute = route
+        tab = .mapa
+    }
+
+    func ask(_ question: String) {
+        pendingQuestion = question
+        tab = .asistente
+    }
+
+    // MARK: Comunidad
+
+    func report(_ stationId: String, crowd: CrowdLevel? = nil, elevatorIssue: Bool? = nil) {
+        var r = reports[stationId] ?? CommunityReport(crowdOverride: nil, elevatorIssue: false, reportedAt: .now)
+        if let crowd { r.crowdOverride = crowd }
+        if let elevatorIssue { r.elevatorIssue = elevatorIssue }
+        r.reportedAt = .now
+        reports[stationId] = r
+        showToast(t("Reporte guardado en este teléfono", "Report saved on this phone"))
+    }
+
+    /// Privacidad: borra lo que la persona guardó (las preferencias de idioma y tema se quedan)
+    func eraseAll() {
+        cards = []
+        selectedCardId = nil
+        activity = []
+        savedRoutes = []
+        shortcuts = FrequentShortcut.defaults
+        reports = [:]
+        validations = []
+        chat = []
+        resetWindow()
+        showToast(t("Datos borrados", "Data erased"))
+    }
+
+    /// Los reportes valen 45 minutos (después vuelve la estimación por hora)
+    func activeReport(_ stationId: String, now: Date = .now) -> CommunityReport? {
+        guard let r = reports[stationId], now.timeIntervalSince(r.reportedAt) < 45 * 60 else { return nil }
+        return r
+    }
+}

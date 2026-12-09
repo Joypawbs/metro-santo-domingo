@@ -11,3 +11,9 @@ coverage/
 .aistudio/
 .gmp_cache/
 dev-dist/
+
+# Casos de referencia: los genera tools/exportar-datos.ts en CI
+ios/MetroSDTests/golden.json
+# Proyecto que genera XcodeGen
+ios/*.xcodeproj/
+ios/build/

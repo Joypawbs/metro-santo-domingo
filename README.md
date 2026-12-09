@@ -53,6 +53,20 @@ Variables de entorno (en `.env.example`):
 - `VITE_GOOGLE_MAPS_API_KEY`: opcional; clave de Maps restringida por referrer.
 - `APP_URL`: URL donde se publica la app.
 
+## App de iOS (Swift nativo)
+
+`ios/` tiene la versión nativa en SwiftUI, con el diseño Liquid Glass y la M del Metro como ícono. Está en la rama `swift-nativo`.
+
+- **Versiones:** se compila con el SDK de iOS 27 y se instala desde **iOS 16** (iPhone 8 y X en adelante). En iOS 26 o más se ve con Liquid Glass; en versiones anteriores, con material translúcido. Esa compatibilidad vive en `ios/MetroSD/UI/Kit/Compat.swift`, y en iOS 16 el mapa usa `MKMapView`. El CI solo tiene simuladores de iOS 27, así que iOS 16, 17 y 18 están revisados por el compilador pero no probados en pantalla (después de iOS 18 viene iOS 26).
+
+- **Pestañas:** Mapa (MapKit), Ruta, Billetera (con Tarifas y la ventana de 90 min), Estaciones y Asistente. El temporizador SIT queda fijo encima de la barra de pestañas mientras corre.
+- **Sin conexión:** el motor de rutas y tarifas es un port exacto de `src/utils/transitEngine.ts`. El CI genera `golden.json` con el motor web (`tools/exportar-datos.ts`) y las pruebas de Swift comparan cada ruta contra él.
+- **Asistente:** llama a Gemini directamente con la clave del secreto `GEMINI_API_KEY`, que se inyecta al compilar. Sin clave, responde el motor local.
+- **Datos locales:** tarjetas, rutas guardadas, reportes y chat se guardan solo en el teléfono. La billetera empieza vacía y el pago NFC es una simulación.
+- **Compilar:** no hace falta tener una Mac. El workflow `iOS Swift` usa XcodeGen (`ios/project.yml`), corre las pruebas y sube capturas de cada pantalla.
+
+Diferencias con la web: [docs/swift-nativo.md](docs/swift-nativo.md).
+
 ## Origen
 
 Creada en [Google AI Studio](https://ai.studio/apps/ab946084-b56c-4087-910b-9b926287050a) y migrada a este repositorio para seguir desarrollándola.

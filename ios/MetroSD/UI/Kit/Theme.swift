@@ -1,0 +1,163 @@
+import SwiftUI
+
+// Identidad visual en un solo lugar. Mismos escalones que BravoVa (movimiento, esquinas,
+// espacios y superficies). Regla de Liquid Glass: el contenido va en superficies; el vidrio es
+// para lo que flota encima (controles, chips, barra de pestañas, accesorios).
+
+enum Motion {
+    // Los muelles con nombre (.snappy, .smooth, .bouncy) son de iOS 17; antes, el muelle equivalente
+    static let snappy: Animation = {
+        if #available(iOS 17, *) { return .snappy(duration: 0.28, extraBounce: 0.04) }
+        return .spring(response: 0.28, dampingFraction: 0.86)
+    }()
+    static let smooth: Animation = {
+        if #available(iOS 17, *) { return .smooth(duration: 0.42) }
+        return .spring(response: 0.42, dampingFraction: 1)
+    }()
+    static let bouncy: Animation = {
+        if #available(iOS 17, *) { return .bouncy(duration: 0.5, extraBounce: 0.12) }
+        return .spring(response: 0.5, dampingFraction: 0.62)
+    }()
+    static let fade = Animation.easeOut(duration: 0.2)
+
+    @MainActor
+    static func run(_ animation: Animation = smooth, _ body: () -> Void) {
+        withAnimation(UIAccessibility.isReduceMotionEnabled ? fade : animation, body)
+    }
+}
+
+enum Radius {
+    static let small: CGFloat = 14
+    static let card: CGFloat = 20
+    static let panel: CGFloat = 26
+}
+
+enum Space {
+    static let xs: CGFloat = 6
+    static let s: CGFloat = 10
+    static let m: CGFloat = 16
+    static let l: CGFloat = 20
+    static let xl: CGFloat = 28
+    static let section: CGFloat = 36
+}
+
+/// Colores de marca tomados de los logos originales
+enum Brand {
+    /// Azul de la M del Metro
+    static let metro = Color(hex: "#0B166F")
+    /// Extremos del degradado del Teleférico
+    static let telefericoRed = Color(hex: "#EB1B25")
+    static let telefericoBlue = Color(hex: "#244098")
+    static let teleferico = LinearGradient(colors: [telefericoRed, telefericoBlue], startPoint: .leading, endPoint: .trailing)
+    static let ok = Color.green
+    static let warn = Color.orange
+    static let danger = Color.red
+}
+
+extension Color {
+    init(hex: String) {
+        let s = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+        let v = UInt64(s, radix: 16) ?? 0x64748B
+        self.init(.sRGB, red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255,
+                  blue: Double(v & 0xFF) / 255, opacity: 1)
+    }
+}
+
+/// Montos en pesos dominicanos: RD$1,500 (y RD$35.50 si hay centavos)
+enum Money {
+    private static func formatter(_ decimals: Int) -> NumberFormatter {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        f.groupingSeparator = ","
+        f.decimalSeparator = "."
+        f.minimumFractionDigits = decimals
+        f.maximumFractionDigits = decimals
+        return f
+    }
+    private static let whole = formatter(0)
+    private static let cents = formatter(2)
+
+    static func rd(_ value: Double) -> String {
+        let f = value.rounded() == value ? whole : cents
+        let sign = value < 0 ? "−" : ""
+        return sign + "RD$" + (f.string(from: NSNumber(value: abs(value))) ?? "\(abs(value))")
+    }
+    static func rd(_ value: Int) -> String { rd(Double(value)) }
+}
+
+extension View {
+    /// Superficie de tarjeta (gris del sistema elevado, esquina continua y filo de luz)
+    func surface(_ radius: CGFloat = Radius.card, tint: Color? = nil) -> some View {
+        modifier(Surface(radius: radius, tint: tint))
+    }
+
+    /// Botón que se hunde un poco al tocarlo (tarjetas y filas)
+    func pressable() -> some View { buttonStyle(PressableStyle()) }
+}
+
+private struct Surface: ViewModifier {
+    let radius: CGFloat
+    let tint: Color?
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        content
+            .background {
+                shape.fill(Color(.secondarySystemBackground))
+                    .overlay { if let tint { shape.fill(tint.opacity(0.08)) } }
+            }
+            .overlay {
+                shape.strokeBorder(
+                    LinearGradient(colors: [.white.opacity(0.35), .white.opacity(0)], startPoint: .top, endPoint: .center),
+                    lineWidth: 0.75)
+                    .blendMode(.plusLighter)
+                    .allowsHitTesting(false)
+            }
+    }
+}
+
+struct PressableStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduce
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduce ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.9 : 1)
+            .animation(Motion.snappy, value: configuration.isPressed)
+    }
+}
+
+/// Encabezado de sección: barra de color, título y subtítulo opcional
+struct SectionHeader<Trailing: View>: View {
+    let title: String
+    var subtitle: String? = nil
+    var color: Color = .accentColor
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                    Capsule()
+                        .fill(color.gradient)
+                        .frame(width: 4, height: 18)
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                    Text(title).font(.title3.bold())
+                }
+                if let subtitle {
+                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary).padding(.leading, 14)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            trailing()
+        }
+    }
+}
+
+extension SectionHeader where Trailing == EmptyView {
+    init(_ title: String, subtitle: String? = nil, color: Color = .accentColor) {
+        self.init(title: title, subtitle: subtitle, color: color) { EmptyView() }
+    }
+}

@@ -1,0 +1,236 @@
+import SwiftUI
+
+/// Asistente: Gemini con búsqueda o Maps cuando hay clave, y el motor local sin conexión siempre
+/// como respaldo. Dictado en español dominicano y lectura en voz.
+struct AsistenteView: View {
+    @EnvironmentObject private var app: AppState
+    @State private var input = ""
+    @State private var thinking = false
+    @StateObject private var speaker = Speaker()
+    @StateObject private var dictation = Dictation()
+    @FocusState private var focused: Bool
+
+    private var quick: [String] {
+        [app.t("¿Cuánto cuesta el pasaje integrado?", "How much is the integrated fare?"),
+         app.t("¿Cómo voy de Los Alcarrizos a la UASD?", "How do I get from Los Alcarrizos to UASD?"),
+         app.t("¿A qué hora cierra el Metro?", "When does the Metro close?"),
+         app.t("¿Qué estaciones tienen ascensor?", "Which stations have elevators?")]
+    }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: Space.m) {
+                    intro
+                    ForEach(app.chat) { msg in
+                        Bubble(message: msg, speaker: speaker).id(msg.id)
+                    }
+                    if thinking {
+                        HStack(spacing: Space.s) {
+                            ProgressView()
+                            Text(app.t("Consultando…", "Thinking…")).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        .id("thinking")
+                    }
+                }
+                .padding(Space.m)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .onChangeCompat(of: app.chat.count) { _ in
+                if let last = app.chat.last { Motion.run { proxy.scrollTo(last.id, anchor: .top) } }
+            }
+            .onChangeCompat(of: thinking) { now in if now { Motion.run { proxy.scrollTo("thinking", anchor: .bottom) } } }
+        }
+        .safeAreaInset(edge: .bottom) { composer }
+        .navigationTitle(app.t("Asistente", "Assistant"))
+        .toolbar {
+            SettingsToolbarButton()
+            if !app.chat.isEmpty {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(app.t("Borrar chat", "Clear chat"), systemImage: "trash") { Motion.run { app.chat = [] } }
+                }
+            }
+        }
+        .task(id: app.pendingQuestion) {
+            if let q = app.pendingQuestion {
+                // Borrar la pregunta cambia el id de este .task y SwiftUI lo cancela (y con él la
+                // petición a Gemini: NSURLErrorDomain -999). Por eso se envía en una tarea aparte.
+                app.pendingQuestion = nil
+                Task { await send(q) }
+            }
+        }
+        .onChangeCompat(of: dictation.text) { t in if !t.isEmpty { input = t } }
+    }
+
+    // MARK: Encabezado: modos y preguntas rápidas
+
+    private var intro: some View {
+        return VStack(alignment: .leading, spacing: Space.m) {
+            HStack(spacing: Space.s) {
+                MetroGlassBadge(size: 44)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(app.t("Asistente independiente", "Independent assistant")).font(.headline)
+                    Text(Gemini.isAvailable ? app.t("Con Gemini · responde con datos de OPRET y FITRAM", "With Gemini · answers from OPRET and FITRAM data")
+                                            : app.t("Sin conexión · motor local de rutas y tarifas", "Offline · local route and fare engine"))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            ScrollView(.horizontal) {
+                GlassGroup(spacing: 8) {
+                    HStack(spacing: 8) {
+                        ForEach(AssistantMode.allCases, id: \.self) { m in
+                            GlassChip(title: m.label(app.lang), systemImage: m.symbol, selected: app.assistantMode == m) {
+                                Motion.run(Motion.snappy) { app.assistantMode = m }
+                            }
+                        }
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            .scrollClipDisabledCompat()
+            if app.chat.isEmpty {
+                VStack(alignment: .leading, spacing: Space.s) {
+                    ForEach(quick, id: \.self) { q in
+                        Button { Task { await send(q) } } label: {
+                            HStack {
+                                Text(q).font(.subheadline).multilineTextAlignment(.leading)
+                                Spacer()
+                                Image(systemName: "arrow.up.circle").foregroundStyle(.tint)
+                            }
+                            .padding(Space.m)
+                            .surface(Radius.small)
+                        }
+                        .pressable()
+                        .foregroundStyle(.primary)
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: Caja de texto
+
+    private var composer: some View {
+        GlassGroup(spacing: 10) {
+            HStack(spacing: 10) {
+                Button { Task { await dictation.toggle() } } label: {
+                    Image(systemName: dictation.isRecording ? "stop.fill" : "mic.fill")
+                        .font(.body.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                        .pulseCompat(dictation.isRecording)
+                }
+                .buttonStyle(.plain)
+                .adaptiveGlass(dictation.isRecording ? .regular.tint(.red).interactive() : .regular.interactive(), in: Circle())
+                .accessibilityLabel(dictation.isRecording ? app.t("Detener dictado", "Stop dictation") : app.t("Dictar", "Dictate"))
+
+                TextField(app.t("Pregunta sobre rutas, tarifas, horarios…", "Ask about routes, fares, hours…"), text: $input, axis: .vertical)
+                    .lineLimit(1...4)
+                    .focused($focused)
+                    .submitLabel(.send)
+                    .onSubmit { Task { await send(input) } }
+                    .padding(.horizontal, Space.m)
+                    .padding(.vertical, 12)
+                    .adaptiveGlass(.regular.interactive(), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+
+                Button { Task { await send(input) } } label: {
+                    Image(systemName: "arrow.up").font(.body.weight(.bold)).frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.white)
+                .adaptiveGlass(.regular.tint(.accentColor).interactive(), in: Circle())
+                .disabled(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || thinking)
+                .accessibilityLabel(app.t("Enviar", "Send"))
+            }
+        }
+        .padding(.horizontal, Space.m)
+        .padding(.vertical, Space.s)
+    }
+
+    private func send(_ raw: String) async {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !thinking else { return }
+        if dictation.isRecording { await dictation.toggle() }
+        input = ""
+        focused = false
+        let history = app.chat.map { Gemini.Turn(fromUser: $0.fromUser, text: $0.text) }
+        app.chat.append(ChatMessage(fromUser: true, text: text))
+        thinking = true
+        var coords: Coordinates?
+        if app.assistantMode == .maps, let loc = await LocationProvider.shared.current() {
+            coords = Coordinates(lat: loc.coordinate.latitude, lng: loc.coordinate.longitude)
+        }
+        let reply = await Gemini.chat(text, history: history, mode: app.assistantMode, location: coords, red: app.red)
+        thinking = false
+        app.chat.append(ChatMessage(fromUser: false, text: reply.text, links: reply.links,
+                                    routeStationIds: reply.route.map { [$0.origin.id, $0.destination.id] }, source: reply.source))
+    }
+}
+
+/// Burbuja del chat. Las respuestas traen enlaces de fuentes, la ruta que se detectó y audio.
+private struct Bubble: View {
+    let message: ChatMessage
+    @ObservedObject var speaker: Speaker
+    @EnvironmentObject private var app: AppState
+
+    var body: some View {
+        if message.fromUser {
+            HStack {
+                Spacer(minLength: 48)
+                Text(message.text)
+                    .padding(.horizontal, Space.m).padding(.vertical, Space.s)
+                    .foregroundStyle(.white)
+                    .background(Color.accentColor.gradient, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            }
+        } else {
+            VStack(alignment: .leading, spacing: Space.s) {
+                MarkdownText(text: message.text)
+                if let ids = message.routeStationIds, ids.count == 2,
+                   let r = TransitEngine.route(from: ids[0], to: ids[1], options: RouteOptions(includeBusCorridor: true), in: app.red) {
+                    Button { app.showOnMap(r) } label: {
+                        HStack(spacing: Space.s) {
+                            Image(systemName: "map")
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text("\(r.origin.officialName) → \(r.destination.officialName)").font(.subheadline.bold()).lineLimit(1)
+                                Text("\(Money.rd(r.fareDOP)) · ~\(r.totalMinutes) min").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption)
+                        }
+                        .padding(Space.s)
+                        .surface(Radius.small, tint: .accentColor)
+                    }
+                    .pressable()
+                    .foregroundStyle(.primary)
+                }
+                if !message.links.isEmpty {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 6) {
+                            ForEach(message.links, id: \.self) { l in
+                                if let url = URL(string: l.uri) {
+                                    Link(destination: url) {
+                                        Label(l.title, systemImage: "link").font(.caption).lineLimit(1)
+                                    }
+                                    .adaptiveGlassButton()
+                                }
+                            }
+                        }
+                    }
+                    .scrollIndicators(.hidden)
+                }
+                HStack {
+                    Text(message.source == "local" ? app.t("Motor sin conexión", "Offline engine") : "Gemini")
+                        .font(.caption2).foregroundStyle(.secondary)
+                    Spacer()
+                    Button { Task { await speaker.toggle(message.text, lang: app.lang) } } label: {
+                        Image(systemName: speaker.isSpeaking ? "stop.circle" : "speaker.wave.2")
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(app.t("Escuchar respuesta", "Listen to answer"))
+                }
+            }
+            .padding(Space.m)
+            .surface()
+            .padding(.trailing, Space.l)
+        }
+    }
+}
