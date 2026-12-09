@@ -63,6 +63,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.joypawbs.metrosd.tests
+        # XCTest pide iOS 17; las pruebas no se instalan en teléfonos
+        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/MetroSD.app/MetroSD"
         BUNDLE_LOADER: "$(TEST_HOST)"
         GENERATE_INFOPLIST_FILE: YES

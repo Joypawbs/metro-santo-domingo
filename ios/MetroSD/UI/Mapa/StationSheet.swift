@@ -103,6 +103,8 @@ struct StationSheet: View {
                     }
                     .adaptiveGlassButton()
                     .font(.subheadline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 }
                 Text(app.t("Tus reportes se guardan solo en este teléfono y valen 45 minutos.",
                            "Your reports stay on this phone and last 45 minutes."))
