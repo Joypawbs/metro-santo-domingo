@@ -22,7 +22,7 @@ struct RootView: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         // La ventana SIT de 90 minutos queda a mano en todas las pestañas mientras corre
-        .tabViewBottomAccessory(isEnabled: app.timerStartedAt != nil) { WindowAccessory() }
+        .modifier(WindowAccessoryModifier(active: app.timerStartedAt != nil))
         .sheet(item: $app.sheet) { sheet in
             switch sheet {
             case .settings: NavigationStack { AjustesView() }
@@ -117,6 +117,21 @@ struct SettingsToolbarButton: ToolbarContent {
             Image("MetroM").resizable().renderingMode(.template).scaledToFit()
                 .frame(width: 22, height: 22).foregroundStyle(.tint)
                 .accessibilityLabel("Metro SD")
+        }
+    }
+}
+
+/// iOS 26.1 permite ocultar el accesorio con isEnabled; en 26.0 solo se agrega mientras corre
+private struct WindowAccessoryModifier: ViewModifier {
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.1, *) {
+            content.tabViewBottomAccessory(isEnabled: active) { WindowAccessory() }
+        } else if active {
+            content.tabViewBottomAccessory { WindowAccessory() }
+        } else {
+            content
         }
     }
 }
