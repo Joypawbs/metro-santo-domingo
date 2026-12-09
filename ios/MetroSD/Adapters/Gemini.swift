@@ -178,7 +178,8 @@ enum Gemini {
         let (data, response) = try await session.data(for: req)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code), let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            print("GEMINI_HTTP model=\(model) code=\(code)")
+            let motivo = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any]).flatMap { $0["error"] as? [String: Any] }?["message"] as? String ?? ""
+            print("GEMINI_HTTP model=\(model) code=\(code) \(motivo.prefix(140))")
             throw URLError(.badServerResponse)
         }
         return root
