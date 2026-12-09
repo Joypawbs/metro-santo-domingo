@@ -37,7 +37,15 @@ jobs:
           K="$GEMINI_API_KEY"
           echo "largo=${#K}"
           [[ "$K" == AIza* ]] && echo "empieza con AIza: sí" || echo "empieza con AIza: no"
-          [[ "$K" =~ [[:space:]] ]] && echo "tiene espacios: sí" || echo "tiene espacios: no"
+          [[ "$K" =~ [[:space:]] ]] && echo "tiene espacios o saltos de línea: sí" || echo "tiene espacios o saltos de línea: no"
+          [[ "$K" == *'"'* || "$K" == *"'"* ]] && echo "tiene comillas: sí" || echo "tiene comillas: no"
+          [[ "$K" == *=* ]] && echo "tiene '=': sí" || echo "tiene '=': no"
+          M=$(printf '%s' "$K" | grep -oE 'AIza[0-9A-Za-z_-]{35}' | head -1)
+          echo "contiene una clave con forma de Gemini: $([ -n "$M" ] && echo sí || echo no)"
+          # Qué dice Google de la clave tal cual (solo el estado y el motivo, nunca la clave)
+          curl -s -o /tmp/r.json -w "Google: HTTP %{http_code}\n" -H "x-goog-api-key: $K" \
+            "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1"
+          python3 -c 'import json;d=json.load(open("/tmp/r.json"));e=d.get("error",{});print("motivo:",e.get("status"),"|",(e.get("message") or "ok")[:160])' || true
       - name: Datos y casos de referencia desde el motor web
         run: |
           npm ci
