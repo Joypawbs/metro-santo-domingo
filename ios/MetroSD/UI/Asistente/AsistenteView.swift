@@ -53,8 +53,10 @@ struct AsistenteView: View {
         }
         .task(id: app.pendingQuestion) {
             if let q = app.pendingQuestion {
+                // Borrar la pregunta cambia el id de este .task y SwiftUI lo cancela (y con él la
+                // petición a Gemini: NSURLErrorDomain -999). Por eso se envía en una tarea aparte.
                 app.pendingQuestion = nil
-                await send(q)
+                Task { await send(q) }
             }
         }
         .onChangeCompat(of: dictation.text) { t in if !t.isEmpty { input = t } }
