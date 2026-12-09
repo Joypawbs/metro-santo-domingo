@@ -1,0 +1,63 @@
+# Metro SD en Swift nativo
+
+La app de iOS vive en `ios/`: es 100 % SwiftUI, usa Liquid Glass (iOS 26) y se genera con XcodeGen.
+La web (`src/`, `server.ts`) se queda como referencia. Su motor TypeScript es la **especificación**:
+`tools/exportar-datos.ts` exporta los datos oficiales a `ios/MetroSD/Resources/red.json` y genera en CI
+los casos de referencia (`golden.json`) que los tests de Swift deben reproducir exactamente.
+
+## Decisiones
+
+| Tema | Decisión |
+|---|---|
+| Mapa | **MapKit**: sin API key, y sus controles ya traen Liquid Glass. Se elimina el modo dual Google Maps / OpenStreetMap. |
+| Asistente | **Gemini por REST** desde la app. La clave es el secreto `GEMINI_API_KEY` de GitHub y se inyecta al compilar; nunca está en el repo. Mismos modelos y la misma instrucción de sistema que `server.ts`. |
+| Logo | Logos del Metro (la M, sin la palabra METRO) y del Teleférico (la góndola), que dio el dueño del proyecto, vectorizados en `ios/marca/`. La app dice en Ajustes que **no es oficial** y no está afiliada a OPRET ni a FITRAM. |
+| Datos inventados | No se inventan. La billetera empieza **vacía**: tú agregas tus tarjetas con el saldo que conoces. El pago NFC se marca como **simulación**, porque una app sin firmar no puede leer tarjetas reales. |
+| Nube | Se elimina Firebase (inicio de sesión con Google y Firestore). Las rutas guardadas, los reportes y el historial se guardan solo en el teléfono. |
+| Identificador | `com.joypawbs.metrosd`, que no se presenta como del gobierno. |
+
+## Paridad con la web
+
+| Función web | En Swift | Estado |
+|---|---|---|
+| Mapa a pantalla completa con estaciones y líneas | `Map` de MapKit con polilíneas por línea y marcadores con los logos | Hecho |
+| Buscador de estaciones con autocompletado | `.searchable` en la pestaña Estaciones; buscador flotante en el mapa | Hecho |
+| Filtro por línea (L1, L2, L2C, T1, T2) | Chips de vidrio | Hecho |
+| Conmutador Google Maps / OSM | — | Eliminado (MapKit) |
+| GPS: estación más cercana | `CLLocationManager` + `findNearestStation` | Hecho |
+| Ficha de estación (hoja inferior) | `.sheet` con detents | Hecho |
+| ¿Cómo está la fila? + reporte comunitario | Estimación por hora y reporte guardado en el teléfono | Hecho |
+| Reportar ascensor | Igual, guardado en el teléfono | Hecho |
+| Puntos de referencia y corredores | `getStationUrbanContext` portado | Hecho |
+| Avisar llegada por WhatsApp | `ShareLink` y enlace `wa.me` | Hecho |
+| Ruta a pie hasta la estación | `MKDirections` (a pie) dibujada en el mapa | Hecho |
+| Accesibilidad (Ley 5-13) y conexiones SIT | Secciones de la ficha | Hecho |
+| Validar estación (GPS) | Compara tu ubicación con la coordenada oficial; se guarda en el teléfono | Hecho |
+| Planificador de rutas (Dijkstra) | Port exacto, comprobado contra `golden.json` | Hecho |
+| Rutas rápidas predefinidas | Iguales | Hecho |
+| Destinos frecuentes (Casa, Trabajo, Universidad) | Iguales, editables | Hecho |
+| Ruta sin escalones y Corredor SIT/OMSA | Interruptores | Hecho |
+| Comparativa con y sin corredor | Igual | Hecho |
+| Línea de tiempo con transbordos gratuitos | Igual | Hecho |
+| Guardar y borrar rutas favoritas | Guardadas en el teléfono | Hecho |
+| Explicar ruta con IA | Abre el asistente con la ruta | Hecho |
+| Temporizador SIT de 90 minutos | Accesorio de la barra de pestañas (Liquid Glass) y avisos locales a los 15 y 5 minutos | Hecho |
+| Aclaración oficial de tarifa con audio | Igual | Hecho |
+| Calculadora de presupuesto mensual | Igual | Hecho |
+| Medios de pago y exenciones | Igual | Hecho |
+| Avisos oficiales con resumen IA | `gemini-3.1-flash-lite` | Hecho |
+| Billetera: tarjetas, saldo, recarga, vincular tarjeta | Sin tarjetas inventadas: empieza vacía | Cambiado |
+| Pago NFC | Simulación claramente marcada | Cambiado |
+| Monitor de último tren (hora AST) | Igual | Hecho |
+| Historial de actividad | Igual | Hecho |
+| Asistente: modos Rápido, Search, Maps y General | Iguales, por REST | Hecho |
+| Respaldo sin conexión (motor local) | `resolveOfflineAssistantQuery` portado | Hecho |
+| Enlaces de fuentes (grounding) | Chips | Hecho |
+| Lectura en voz (Gemini TTS) | Gemini TTS, y `AVSpeechSynthesizer` si falla | Hecho |
+| Voz Live (WebSocket `gemini-3.8-live`) | Dictado (`SFSpeechRecognizer`) y lectura en voz | Cambiado |
+| Dossier técnico para OPRET (claves, CI, Android) | **Transparencia de datos**: fuentes, fecha de verificación y lista de `TODO_VERIFICAR` | Cambiado |
+| Validación de las 5 estaciones destacadas | Dentro de Transparencia | Hecho |
+| Ajustes: idioma, tema, tamaño de letra | Iguales (tamaño de letra = Dynamic Type) | Hecho |
+| Aviso de privacidad (Ley 172-13) | Igual, adaptado: los datos no salen del teléfono salvo las consultas a Gemini | Hecho |
+| Sincronizar con la nube (Firebase) | — | Eliminado |
+| Instalar PWA y barra de estado Android simulada | — | Eliminado (app nativa) |
