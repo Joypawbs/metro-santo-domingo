@@ -577,7 +577,7 @@ export function resolveOfflineAssistantQuery(
 
   return {
     replyText:
-      'Soy el Asistente del Sistema Integrado de Transporte (Metro y Teleférico de Santo Domingo). Solo respondo con base en los datos oficiales verificados de OPRET y FITRAM.\n\n' +
+      'Soy un asistente independiente (no oficial) para el Metro y Teleférico de Santo Domingo. Solo respondo con base en los datos publicados por OPRET y FITRAM.\n\n' +
       'Puedes preguntarme:\n' +
       '• *"¿Cómo llego de Los Alcarrizos a la Plaza de la Bandera?"*\n' +
       '• *"¿Cuánto cuesta ir de Mamá Tingó a la UASD?"*\n' +
