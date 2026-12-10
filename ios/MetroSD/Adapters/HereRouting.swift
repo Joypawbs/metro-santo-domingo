@@ -35,7 +35,9 @@ enum HereRouting {
     }
 
     /// Respuesta local cuando la consulta pide salir "desde aquí". nil si la consulta no lo pide.
-    static func answer(_ query: String, nearest: NearestStation?, red: TransitNetwork, lang: Lang) -> OfflineAnswer? {
+    /// - requireStepFree: «Ruta sin escalones (Ley 5-13)»; la estación cercana ya viene filtrada así y la ruta también lo respeta
+    static func answer(_ query: String, nearest: NearestStation?, red: TransitNetwork, lang: Lang,
+                       requireStepFree: Bool = false) -> OfflineAnswer? {
         guard mentionsHere(query) else { return nil }
         guard let nearest else {
             return OfflineAnswer(replyText: lang.pick(
@@ -53,7 +55,7 @@ enum HereRouting {
         }
         let q = foldForSearch(query)
         let includeBus = q.contains("corredor") || q.contains("omsa") || q.contains("integrada")
-        guard let r = TransitEngine.route(from: near.id, to: dest.id, options: RouteOptions(includeBusCorridor: includeBus), in: red) else {
+        guard let r = TransitEngine.route(from: near.id, to: dest.id, options: RouteOptions(requireStepFree: requireStepFree, includeBusCorridor: includeBus), in: red) else {
             return OfflineAnswer(replyText: walk + lang.pick("\n\nNo encontré una ruta hasta **\(dest.officialName)** en la red.",
                                                              "\n\nI couldn't find a route to **\(dest.officialName)** in the network."),
                                  matchedRoute: nil)

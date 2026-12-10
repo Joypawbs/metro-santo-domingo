@@ -132,9 +132,10 @@ enum Gemini {
 
     /// Chat del asistente. Nunca lanza error: si Gemini falla, responde el motor local.
     static func chat(_ message: String, history: [Turn], mode: AssistantMode, location: Coordinates?,
-                     nearest: NearestStation? = nil, lang: Lang = .es, red: TransitNetwork) async -> AssistantReply {
+                     nearest: NearestStation? = nil, lang: Lang = .es, requireStepFree: Bool = false,
+                     red: TransitNetwork) async -> AssistantReply {
         // "Desde donde estoy…" sale de la estación más cercana; si no, el motor local de siempre
-        let local = HereRouting.answer(message, nearest: nearest, red: red, lang: lang)
+        let local = HereRouting.answer(message, nearest: nearest, red: red, lang: lang, requireStepFree: requireStepFree)
             ?? TransitEngine.offlineAnswer(message, in: red)
         guard isAvailable else {
             print("ASISTENTE_FUENTE=local motivo=noKey")

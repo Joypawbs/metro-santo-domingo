@@ -187,7 +187,7 @@ struct AsistenteView: View {
                                                    in: app.red, onlyStepFree: app.requireStepFree)
         }
         let reply = await Gemini.chat(text, history: history, mode: app.assistantMode, location: coords,
-                                      nearest: nearest, lang: app.lang, red: app.red)
+                                      nearest: nearest, lang: app.lang, requireStepFree: app.requireStepFree, red: app.red)
         thinking = false
         app.chat.append(ChatMessage(fromUser: false, text: reply.text, links: reply.links,
                                     routeStationIds: reply.route.map { [$0.origin.id, $0.destination.id] },
