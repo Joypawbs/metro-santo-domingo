@@ -20,7 +20,7 @@ struct AjustesView: View {
                     Text("Metro SD").font(.title2.bold())
                     Text(app.t("Proyecto independiente. No es una app oficial de OPRET, FITRAM ni del Gobierno dominicano. Los logos se usan solo para identificar el sistema de transporte.",
                                "Independent project. Not an official app of OPRET, FITRAM or the Dominican Government. Logos are used only to identify the transit system."))
-                        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        .font(.footnote).foregroundStyle(Brand.subtle).multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, Space.s)
@@ -59,7 +59,7 @@ struct AjustesView: View {
             Section {
                 Text(app.t("Horarios, tarifas y coordenadas vienen de publicaciones de OPRET y FITRAM. Si algo no coincide con lo que ves en la estación, manda la información oficial.",
                            "Hours, fares and coordinates come from OPRET and FITRAM publications. If something differs from what you see at the station, the official information wins."))
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(Brand.subtle)
             }
         }
         .navigationTitle(app.t("Ajustes", "Settings"))
@@ -102,7 +102,7 @@ struct TransparenciaView: View {
             }
             Section(app.t("Por verificar (\(pending.count))", "To verify (\(pending.count))")) {
                 if pending.isEmpty {
-                    Text(app.t("Todo verificado.", "Everything verified.")).foregroundStyle(.secondary)
+                    Text(app.t("Todo verificado.", "Everything verified.")).foregroundStyle(Brand.subtle)
                 }
                 ForEach(pending) { st in
                     StationRow(station: st)
@@ -157,7 +157,7 @@ struct PrivacidadView: View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline.bold())
-                Text(body).font(.caption).foregroundStyle(.secondary)
+                Text(body).font(.caption).foregroundStyle(Brand.subtle)
             }
         } icon: { Image(systemName: symbol).foregroundStyle(.tint) }
     }

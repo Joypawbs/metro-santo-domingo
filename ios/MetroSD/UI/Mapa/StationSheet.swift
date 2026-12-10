@@ -26,29 +26,28 @@ struct StationSheet: View {
             }
             // Fijo al pie de la hoja: siempre completo, también con la hoja a media altura
             .safeAreaInset(edge: .bottom, spacing: 0) { whatsAppButton }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(app.t("Cerrar", "Close"), systemImage: "xmark") { dismiss() }
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
         }
+        // A media altura caben el encabezado, la fila y sus tres reportes encima del pie fijo
         .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
         .backgroundInteractionCompat()
     }
 
     private var line: Line? { app.red.line(station.lineId) }
 
     private var header: some View {
-        HStack(alignment: .top, spacing: Space.m) {
+        HStack(alignment: .top, spacing: Space.s) {
             ZStack {
                 Circle().fill(app.color(forLine: station.lineId).gradient)
-                LineGlyph(lineId: station.lineId, size: 26).foregroundStyle(.white)
+                LineGlyph(lineId: station.lineId, size: 22).foregroundStyle(.white)
             }
-            .frame(width: 54, height: 54)
+            .frame(width: 44, height: 44)
+            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text(station.officialName).font(.title2.bold())
-                Text(station.sector).font(.subheadline).foregroundStyle(.secondary)
+                Text(station.officialName).font(.title3.bold()).fixedSize(horizontal: false, vertical: true)
+                Text(line.map { "\(station.sector) · \(app.t($0.nameEs, $0.nameEn))" } ?? station.sector)
+                    .font(.subheadline).foregroundStyle(Brand.subtle)
                 HStack(spacing: Space.s) {
                     LineBadge(lineId: station.lineId)
                     VerificationTag(status: station.verificationStatus)
@@ -57,8 +56,14 @@ struct StationSheet: View {
                     Label(app.t("En pruebas o por fases", "In testing or phased"), systemImage: "exclamationmark.triangle.fill")
                         .font(.caption.weight(.semibold)).foregroundStyle(Brand.warn)
                 }
-                if let line { Text(app.t(line.nameEs, line.nameEn)).font(.caption).foregroundStyle(.secondary) }
             }
+            Spacer(minLength: 0)
+            Button { dismiss() } label: {
+                Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: 36, height: 36)
+            }
+            .buttonStyle(.plain)
+            .adaptiveGlass(.regular.interactive(), in: Circle())
+            .accessibilityLabel(app.t("Cerrar", "Close"))
         }
     }
 
@@ -70,11 +75,7 @@ struct StationSheet: View {
             let info = Commuter.crowd(at: station, now: ctx.date, report: report)
             let color: Color = switch info.level { case .fluido: Brand.ok; case .moderado: Brand.warn; case .horaPico: Brand.danger }
             VStack(alignment: .leading, spacing: Space.s) {
-                SectionHeader(app.t("¿Cómo está la fila?", "Queue status"),
-                              subtitle: info.isCommunityReported ? app.t("Según tu reporte", "From your report")
-                                                                 : app.t("Estimación por hora (no es en vivo)", "Hourly estimate (not live)"),
-                              color: color)
-                HStack {
+                HStack(spacing: Space.s) {
                     Gauge(value: Double(CrowdLevel.allCases.firstIndex(of: info.level)! + 1), in: 0...3) {
                         EmptyView()
                     } currentValueLabel: {
@@ -82,10 +83,11 @@ struct StationSheet: View {
                     }
                     .gaugeStyle(.accessoryCircularCapacity)
                     .tint(color)
-                    VStack(alignment: .leading) {
-                        Text(app.t(info.labelEs, info.labelEn)).font(.headline)
+                    .scaleEffect(0.85)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(app.t("Fila: \(info.labelEs)", "Queue: \(info.labelEn)")).font(.headline)
                         Text(app.t("Espera aprox. \(info.waitMinutesEst)", "Approx. wait \(info.waitMinutesEst)"))
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .font(.subheadline).foregroundStyle(Brand.subtle)
                     }
                     Spacer()
                 }
@@ -103,9 +105,12 @@ struct StationSheet: View {
                         }
                     }
                 }
-                Text(app.t("Tus reportes se guardan solo en este teléfono y valen 45 minutos.",
-                           "Your reports stay on this phone and last 45 minutes."))
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(info.isCommunityReported
+                     ? app.t("Según tu reporte. Se guarda solo en este teléfono y vale 45 minutos.",
+                             "From your report. Stored only on this phone for 45 minutes.")
+                     : app.t("Estimación por hora, no es en vivo. Tus reportes se guardan solo en este teléfono y valen 45 minutos.",
+                             "Hourly estimate, not live. Your reports stay on this phone for 45 minutes."))
+                    .font(.caption).foregroundStyle(Brand.subtle)
             }
             .padding(Space.m)
             .surface()
@@ -120,7 +125,7 @@ struct StationSheet: View {
                 Text(title).font(.footnote.weight(.medium)).multilineTextAlignment(.center).lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .frame(maxWidth: .infinity, minHeight: 48)
         }
         .adaptiveGlassButton()
         .buttonBorderShape(.roundedRectangle(radius: Radius.small))
@@ -223,8 +228,8 @@ struct StationSheet: View {
             Label(a.stepFreeVerified ? app.t("Acceso sin escalones verificado", "Step-free access verified")
                                      : app.t("Acceso sin escalones no verificado", "Step-free access not verified"),
                   systemImage: a.stepFreeVerified ? "checkmark.circle.fill" : "xmark.circle")
-                .foregroundStyle(a.stepFreeVerified ? Brand.ok : .secondary)
-            Text(app.t(a.statusNoteEs, a.statusNoteEn)).font(.caption).foregroundStyle(.secondary)
+                .foregroundStyle(a.stepFreeVerified ? Brand.ok : Brand.subtle)
+            Text(app.t(a.statusNoteEs, a.statusNoteEn)).font(.caption).foregroundStyle(Brand.subtle)
             VerificationTag(status: a.verificationStatus)
         }
         .font(.subheadline)
@@ -255,8 +260,8 @@ struct StationSheet: View {
                             .font(.subheadline.weight(.semibold))
                     }
                     Text("\(transferLabel(c.transferType)) · \(Int(c.walkingMinutes)) min \(app.t("a pie", "walk"))")
-                        .font(.caption).foregroundStyle(.secondary)
-                    Text(app.t(c.notesEs, c.notesEn)).font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(Brand.subtle)
+                    Text(app.t(c.notesEs, c.notesEn)).font(.caption).foregroundStyle(Brand.subtle)
                 }
             }
         }
@@ -284,7 +289,7 @@ struct StationSheet: View {
             }
         }
         .font(.caption)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Brand.subtle)
     }
 
     // MARK: Validar con GPS

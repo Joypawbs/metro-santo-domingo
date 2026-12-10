@@ -15,7 +15,10 @@ struct EstacionesView: View {
         }
     }
 
+    private static let endMarker = "fin-de-lista"
+
     var body: some View {
+        ScrollViewReader { proxy in
         List {
             Section {
                 ScrollView(.horizontal) {
@@ -65,6 +68,20 @@ struct EstacionesView: View {
                     }
                 }
             }
+            // Marca invisible después de la última nota de horario: el final real de la lista
+            Color.clear.frame(height: 1)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+                .listRowSeparator(.hidden)
+                .accessibilityHidden(true)
+                .id(Self.endMarker)
+        }
+        // Solo CI (-alFinal): un List es perezoso y no respeta defaultScrollAnchor; se baja a la última fila
+        .task {
+            guard ScrolledToEndForCI.on else { return }
+            try? await Task.sleep(for: .milliseconds(300))
+            proxy.scrollTo(Self.endMarker, anchor: .bottom)
+        }
         }
         .overlay {
             if results.isEmpty {

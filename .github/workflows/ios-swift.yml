@@ -130,7 +130,7 @@ jobs:
           shot fin_estaciones -tab estaciones -ventana -alFinal
           # Asistente de verdad: una consulta y la línea ASISTENTE_FUENTE que imprime la app
           xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
-          xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -reiniciar -tab asistente \
+          xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -reiniciar -tab asistente -ventana -alFinal \
             -pregunta "¿Cómo voy de Los Alcarrizos a la UASD?" > ia.log 2>&1 &
           for i in $(seq 1 45); do grep -q ASISTENTE_FUENTE ia.log && break; sleep 2; done
           sleep 3

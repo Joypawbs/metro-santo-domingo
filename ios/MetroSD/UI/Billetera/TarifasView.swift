@@ -48,7 +48,7 @@ struct TarifasView: View {
                 .accessibilityLabel(speaker.isSpeaking ? app.t("Detener audio", "Stop audio") : app.t("Escuchar", "Listen"))
             }
             if clarificationOpen {
-                Text(text).font(.footnote).foregroundStyle(.secondary).transition(.opacity)
+                Text(text).font(.footnote).foregroundStyle(Brand.subtle).transition(.opacity)
             }
         }
         .padding(Space.m)
@@ -80,7 +80,7 @@ struct TarifasView: View {
                         Text(s.remainingFormatted)
                             .font(.system(size: 44, weight: .bold, design: .rounded)).monospacedDigit()
                             .contentTransition(.numericText(countsDown: true))
-                        Text(urgencyText(s)).font(.caption).foregroundStyle(.secondary)
+                        Text(urgencyText(s)).font(.caption).foregroundStyle(Brand.subtle)
                     }
                 }
                 .frame(width: 190, height: 190)
@@ -96,7 +96,7 @@ struct TarifasView: View {
                 }
                 .controlSize(.large)
                 Text(app.t("Te avisamos a los 15 y a los 5 minutos del final.", "We'll alert you 15 and 5 minutes before the end."))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Brand.subtle)
             }
             .padding(Space.m)
             .surface(Radius.panel)
@@ -151,7 +151,7 @@ struct TarifasView: View {
 
     private func stat(_ title: String, _ value: String, color: Color = .primary) -> some View {
         VStack(spacing: 2) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(title).font(.caption).foregroundStyle(Brand.subtle)
             Text(value).font(.headline).monospacedDigit().foregroundStyle(color).contentTransition(.numericText())
         }
         .frame(maxWidth: .infinity)
@@ -169,7 +169,7 @@ struct TarifasView: View {
                         Spacer()
                         if let cost = p.issuanceCostDOP { Text(cost == 0 ? app.t("Sin costo", "Free") : Money.rd(cost)).font(.caption.bold()) }
                     }
-                    Text(app.t(p.notesEs, p.notesEn)).font(.caption).foregroundStyle(.secondary)
+                    Text(app.t(p.notesEs, p.notesEn)).font(.caption).foregroundStyle(Brand.subtle)
                     HStack {
                         if p.supportsIntegratedWindow {
                             Label(app.t("Ventana 90 min", "90-min window"), systemImage: "timer").font(.caption2).foregroundStyle(Brand.ok)
@@ -194,7 +194,7 @@ struct TarifasView: View {
                         Spacer()
                         Text("−\(e.discountPercent)%").font(.caption.bold()).foregroundStyle(Brand.ok)
                     }
-                    Text(app.t(e.conditionEs, e.conditionEn)).font(.caption).foregroundStyle(.secondary)
+                    Text(app.t(e.conditionEs, e.conditionEn)).font(.caption).foregroundStyle(Brand.subtle)
                     VerificationTag(status: e.verificationStatus)
                 }
                 .padding(Space.m)
@@ -215,10 +215,10 @@ struct TarifasView: View {
                         Text(n.sourceEntity).font(.caption.bold()).padding(.horizontal, 8).padding(.vertical, 3)
                             .background(.tint.opacity(0.15), in: Capsule())
                         Spacer()
-                        Text(n.publishedDate).font(.caption).foregroundStyle(.secondary)
+                        Text(n.publishedDate).font(.caption).foregroundStyle(Brand.subtle)
                     }
                     Text(app.t(n.titleEs, n.titleEn)).font(.subheadline.bold())
-                    Text(app.t(n.bodyEs, n.bodyEn)).font(.caption).foregroundStyle(.secondary)
+                    Text(app.t(n.bodyEs, n.bodyEn)).font(.caption).foregroundStyle(Brand.subtle)
                     if let s = summaries[n.id] {
                         VStack(alignment: .leading, spacing: 4) {
                             Label(app.t("Resumen IA", "AI summary"), systemImage: "sparkles").font(.caption.bold())
