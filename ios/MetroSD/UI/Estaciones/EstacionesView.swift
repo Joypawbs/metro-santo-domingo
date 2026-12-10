@@ -16,6 +16,7 @@ struct EstacionesView: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
         List {
             Section {
                 ScrollView(.horizontal) {
@@ -65,6 +66,14 @@ struct EstacionesView: View {
                     }
                 }
             }
+        }
+        // Solo CI (-alFinal): un List es perezoso y no respeta defaultScrollAnchor; se baja a la última fila
+        .task {
+            guard ScrolledToEndForCI.on,
+                  let last = app.red.lines.flatMap({ l in results.filter { $0.lineId == l.id } }).last else { return }
+            try? await Task.sleep(for: .milliseconds(300))
+            proxy.scrollTo(last.id, anchor: .bottom)
+        }
         }
         .overlay {
             if results.isEmpty {
