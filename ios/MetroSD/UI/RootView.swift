@@ -67,6 +67,8 @@ struct WindowAccessory: View {
                         .foregroundStyle(color)
                         .pulseCompat(s.urgency == .critical5)
                     if compact {
+                        // En línea solo cabe una palabra: "SIT" deja claro qué cuenta el reloj
+                        Text("SIT").font(.caption.weight(.semibold)).foregroundStyle(Brand.subtle)
                         Text(s.isActive ? s.remainingFormatted : app.t("Vencida", "Expired")).monospacedDigit().font(.subheadline.bold())
                     } else {
                         VStack(alignment: .leading, spacing: 0) {
@@ -140,10 +142,12 @@ private struct WindowAccessoryModifier: ViewModifier {
         } else {
             content.overlay(alignment: .bottom) {
                 if active {
-                    WindowAccessory()
-                        .frame(height: 48)
+                    // Píldora compacta a la derecha (no a todo el ancho): tapa mucho menos la lista
+                    WindowAccessory(compact: true)
+                        .frame(height: 40)
                         .adaptiveGlass(in: Capsule())
                         .padding(.horizontal, Space.m)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                         // Alto de la barra de pestañas clásica (49) más aire
                         .padding(.bottom, 58)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
