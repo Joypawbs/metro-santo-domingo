@@ -138,7 +138,8 @@ struct StationSheet: View {
             Button {
                 openURL(share.url)
             } label: {
-                Label(app.t("Avisar por WhatsApp", "WhatsApp arrival"), systemImage: "message.fill")
+                // Etiqueta corta: cabe entera en pantallas estrechas; VoiceOver lee la frase completa
+                Label("WhatsApp", systemImage: "message.fill")
                     .font(.body.weight(.semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
