@@ -23,6 +23,9 @@ struct MetroSDApp: App {
                                               balance: args.value("-saldo").flatMap(Double.init) ?? 105))
             state.toast = nil
         }
+        // Capturas del CI: modo "Más grande y claro" y la ruta actual dibujada en el mapa
+        if args.has("-claro") { state.clearMode = true }
+        if args.has("-rutaEnMapa") { state.mapRoute = state.currentRoute; state.tab = .mapa }
         state.launchSheet = args.value("-abrir")
         _app = StateObject(wrappedValue: state)
     }
