@@ -6,6 +6,8 @@ struct RutaView: View {
     @EnvironmentObject private var app: AppState
     @State private var editingShortcuts = false
     @State private var locating = false
+    @State private var showOptions = false
+    @State private var showTimeline = false
     @State private var label = ""
 
     private struct Preset: Identifiable {
@@ -29,13 +31,25 @@ struct RutaView: View {
             VStack(alignment: .leading, spacing: Space.l) {
                 // Cerrado, cierre en menos de una hora o clima si el viaje usa el Teleférico
                 ServiceBanner(lines: route?.linesUsed ?? [], includeWeather: true)
-                shortcuts
+                // Primer pantallazo: origen → destino → resumen grande → acciones. Atajos y recorrido, debajo.
                 selector
                 if let route {
                     summary(route)
-                    timeline(route)
+                    shortcuts
+                    // En "Más grande y claro" el recorrido largo se abre a pedido
+                    if app.clearMode && !showTimeline {
+                        Button { Motion.run { showTimeline = true } } label: {
+                            Label(app.t("Ver recorrido · \(route.orderedStations.count) paradas",
+                                        "Show itinerary · \(route.orderedStations.count) stops"), systemImage: "list.bullet")
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .adaptiveGlassButton()
+                    } else {
+                        timeline(route)
+                    }
                     saveBox
                 } else {
+                    shortcuts
                     EmptyStateView(app.t("Sin ruta posible", "No route found"), systemImage: "point.topleft.down.to.point.bottomright.curvepath",
                                            description: Text(app.t("Prueba sin la opción «sin escalones» o con otras estaciones.",
                                                                    "Try without the step-free option or with other stations.")))
@@ -45,7 +59,11 @@ struct RutaView: View {
             .padding(Space.m)
         }
         .tabBarClearance()
-        .task { if ProcessInfo.processInfo.arguments.contains("-desdeAqui") { await fromHere() } }
+        .task {
+            // Si hay una opción activa, se ve abierta: nada queda escondido sin querer
+            if app.requireStepFree || app.includeBusCorridor { showOptions = true }
+            if ProcessInfo.processInfo.arguments.contains("-desdeAqui") { await fromHere() }
+        }
         .navigationTitle(app.t("Planificar ruta", "Plan a route"))
         .toolbar { SettingsToolbarButton() }
     }
@@ -97,14 +115,6 @@ struct RutaView: View {
             ScrollView(.horizontal) {
                 GlassGroup(spacing: 8) {
                     HStack(spacing: 8) {
-                        if !editingShortcuts {
-                            // Un toque: origen = estación más cercana
-                            GlassChip(title: locating ? app.t("Buscando…", "Locating…") : app.t("Desde aquí", "From here"),
-                                      systemImage: "location.fill", selected: false) {
-                                Task { await fromHere() }
-                            }
-                            .disabled(locating)
-                        }
                         ForEach(app.shortcuts) { s in
                             GlassChip(title: app.t(s.labelEs, s.labelEn), systemImage: s.symbol,
                                       selected: app.originId == s.originId && app.destinationId == s.destinationId,
@@ -160,7 +170,33 @@ struct RutaView: View {
                     .adaptiveGlassButton()
                     .accessibilityLabel(app.t("Invertir origen y destino", "Swap origin and destination"))
                 }
-                Divider().padding(.vertical, Space.s)
+                // Un toque: origen = estación más cercana (junto al origen, donde se busca)
+                Button { Task { await fromHere() } } label: {
+                    Label(locating ? app.t("Buscando tu estación…", "Finding your station…")
+                                   : app.t("Desde aquí · estación más cercana", "From here · nearest station"),
+                          systemImage: "location.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .disabled(locating)
+                .accessibilityHint(app.t("Usa tu ubicación para poner como origen la estación más cercana",
+                                         "Uses your location to set the nearest station as origin"))
+                Divider().padding(.vertical, Space.xs)
+                // Opciones avanzadas plegadas: siguen a un toque, sin competir con el resumen
+                DisclosureGroup(isExpanded: $showOptions) {
+                    VStack(spacing: Space.s) { routeToggles }.padding(.top, Space.s)
+                } label: {
+                    Label(app.t("Opciones: sin escalones (Ley 5-13), corredor SIT", "Options: step-free (Law 5-13), SIT corridor"),
+                          systemImage: "slider.horizontal.3")
+                        .font(.subheadline).foregroundStyle(.primary)
+                }
+            }
+            .padding(Space.m)
+            .surface(Radius.panel)
+        }
+    }
+
+    @ViewBuilder private var routeToggles: some View {
                 Toggle(isOn: $app.requireStepFree) {
                     Label { VStack(alignment: .leading) {
                         Text(app.t("Ruta sin escalones (Ley 5-13)", "Step-free route (Law 5-13)"))
@@ -173,10 +209,6 @@ struct RutaView: View {
                         Text(app.t("Combina con autobús (tarifa integrada)", "Combine with bus (integrated fare)")).font(.caption).foregroundStyle(Brand.subtle)
                     } } icon: { Image(systemName: "bus.fill") }
                 }
-            }
-            .padding(Space.m)
-            .surface(Radius.panel)
-        }
     }
 
     // MARK: Resultado
@@ -234,6 +266,7 @@ struct RutaView: View {
                     }
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
+                    .controlSize(.large) // objetivos táctiles de 44 pt o más
                 }
             }
             Text(r.fareExplanation(app.lang)).font(.footnote).foregroundStyle(Brand.subtle)
