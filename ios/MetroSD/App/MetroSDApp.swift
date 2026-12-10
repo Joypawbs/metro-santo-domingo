@@ -19,7 +19,8 @@ struct MetroSDApp: App {
         if args.has("-tarjetaPrueba"), state.cards.isEmpty {
             // Solo para la captura del CI: una tarjeta con nombre que deja claro que es de prueba
             state.addCard(WalletLogic.newCard(title: "Tarjeta de prueba (CI)", last4: "0000", type: .metro,
-                                              theme: .blue, balance: 105))
+                                              theme: .blue,
+                                              balance: args.value("-saldo").flatMap(Double.init) ?? 105))
             state.toast = nil
         }
         state.launchSheet = args.value("-abrir")

@@ -141,6 +141,9 @@ jobs:
           xcrun simctl io "$UDID" screenshot capturas/asistente_respuesta.png
           grep -o "ASISTENTE_FUENTE=.*" ia.log | head -3 || echo "ASISTENTE_FUENTE=sin_respuesta"
           grep -oE "GEMINI_[A-Z]+.*" ia.log | head -6 || true
+          # Viaje en la mano (al final: deja el saldo anotado en RD$20): origen = estación más cercana
+          # con la ubicación simulada, aviso de saldo anotado menor que la tarifa y banner de servicio
+          shot ruta_desde_aqui -reiniciar -tab ruta -tarjetaPrueba -saldo 20 -desdeAqui
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i metrosd && echo "::warning::La app se cerró (ver .ips)" || echo "Sin cierres"
       - uses: actions/upload-artifact@v4
         if: always()
