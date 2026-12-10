@@ -72,8 +72,10 @@ struct ServiceBanner: View {
                     Image(systemName: icon).foregroundStyle(color)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(n.title).font(.subheadline.weight(.semibold))
+                        // El aviso de clima es informativo: 2 líneas, para no empujar el resumen del viaje
                         Text(n.detail).font(.footnote).foregroundStyle(Brand.subtle)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .lineLimit(n.kind == .weather ? 2 : nil)
+                            .fixedSize(horizontal: false, vertical: n.kind != .weather)
                     }
                     Spacer(minLength: 0)
                 }
