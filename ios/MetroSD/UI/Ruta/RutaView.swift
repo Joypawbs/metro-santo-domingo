@@ -5,6 +5,7 @@ import SwiftUI
 struct RutaView: View {
     @EnvironmentObject private var app: AppState
     @State private var editingShortcuts = false
+    @State private var locating = false
     @State private var label = ""
 
     private struct Preset: Identifiable {
@@ -26,6 +27,8 @@ struct RutaView: View {
         let route = app.currentRoute
         ScrollView {
             VStack(alignment: .leading, spacing: Space.l) {
+                // Cerrado, cierre en menos de una hora o clima si el viaje usa el Teleférico
+                ServiceBanner(lines: route?.linesUsed ?? [], includeWeather: true)
                 shortcuts
                 selector
                 if let route {
@@ -42,8 +45,39 @@ struct RutaView: View {
             .padding(Space.m)
         }
         .tabBarClearance()
+        .task { if ProcessInfo.processInfo.arguments.contains("-desdeAqui") { await fromHere() } }
         .navigationTitle(app.t("Planificar ruta", "Plan a route"))
         .toolbar { SettingsToolbarButton() }
+    }
+
+    // MARK: Viaje en la mano
+
+    private func fromHere() async {
+        locating = true
+        defer { locating = false }
+        guard let n = await app.nearestToMe() else { return }
+        Motion.run { app.originId = n.station.id }
+        app.showToast(app.t("Origen: \(n.station.officialName) · \(n.walkingMinutes) min a pie",
+                            "Origin: \(n.station.officialName) · \(n.walkingMinutes) min walk"))
+    }
+
+    /// Saldo anotado por debajo de la tarifa: se avisa antes de entrar. Es lo que la persona anotó,
+    /// no el saldo real de la tarjeta, y así se dice.
+    private func balanceWarning(card: WalletCard, fare: Int) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Brand.warn)
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text(app.t("Saldo anotado: \(Money.rd(card.balanceDOP)) · el viaje cuesta \(Money.rd(fare))",
+                           "Noted balance: \(Money.rd(card.balanceDOP)) · this trip costs \(Money.rd(fare))"))
+                    .font(.subheadline.weight(.semibold))
+                Text(app.t("Según lo que anotaste en \(card.title). Recarga antes del torniquete si hace falta.",
+                           "Based on what you noted for \(card.title). Top up before the turnstile if needed."))
+                    .font(.footnote).foregroundStyle(Brand.subtle)
+                Button(app.t("Ir a Billetera", "Go to Wallet")) { app.tab = .billetera }
+                    .font(.footnote.weight(.semibold))
+            }
+        }
+        .accessibilityElement(children: .contain)
     }
 
     // MARK: Destinos frecuentes
@@ -63,6 +97,14 @@ struct RutaView: View {
             ScrollView(.horizontal) {
                 GlassGroup(spacing: 8) {
                     HStack(spacing: 8) {
+                        if !editingShortcuts {
+                            // Un toque: origen = estación más cercana
+                            GlassChip(title: locating ? app.t("Buscando…", "Locating…") : app.t("Desde aquí", "From here"),
+                                      systemImage: "location.fill", selected: false) {
+                                Task { await fromHere() }
+                            }
+                            .disabled(locating)
+                        }
                         ForEach(app.shortcuts) { s in
                             GlassChip(title: app.t(s.labelEs, s.labelEn), systemImage: s.symbol,
                                       selected: app.originId == s.originId && app.destinationId == s.destinationId,
@@ -162,6 +204,9 @@ struct RutaView: View {
                 }
                 Spacer()
                 Text(app.t("\(r.orderedStations.count) paradas", "\(r.orderedStations.count) stops")).font(.caption).foregroundStyle(Brand.subtle)
+            }
+            if let card = app.selectedCard, card.balanceDOP < Double(r.fareDOP) {
+                balanceWarning(card: card, fare: r.fareDOP)
             }
             // Acciones justo después de las líneas: se ven sin bajar (antes quedaban bajo la barra
             // de pestañas, detrás de la explicación de tarifa). Principal a todo el ancho; las otras debajo
