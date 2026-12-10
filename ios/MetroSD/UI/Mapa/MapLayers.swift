@@ -90,7 +90,8 @@ struct LegacyMapLayer: UIViewRepresentable {
         c.onSelect = onSelect
         let signature = [app.lineFilter ?? "*",
                          app.mapRoute.map { $0.orderedStations.map(\.id).joined(separator: ",") } ?? "-",
-                         walking.map { "\($0.distance)" } ?? "-"].joined(separator: "|")
+                         walking.map { "\($0.distance)" } ?? "-",
+                         app.lang.rawValue].joined(separator: "|") // las etiquetas de los pines van en el idioma
         if signature != c.signature {
             c.signature = signature
             redraw(map, coordinator: c)
@@ -134,14 +135,20 @@ struct LegacyMapLayer: UIViewRepresentable {
         let routeIds = Set(app.mapRoute?.orderedStations.map(\.id) ?? [])
         for st in MapGeometry.visibleStations(app) {
             let highlighted = routeIds.contains(st.id)
-            let key = "\(st.lineId)-\(highlighted)-\(st.operationalStatus.rawValue)"
+            // Origen, destino y cambio con su etiqueta, igual que en iOS 17+
+            let role = app.mapRoute?.role(of: st)
+            let roleKey = role.map { "\($0)" } ?? "-"
+            let key = "\(st.lineId)-\(highlighted)-\(st.operationalStatus.rawValue)-\(roleKey)-\(app.lang.rawValue)"
             if c.pinImages[key] == nil {
-                let renderer = ImageRenderer(content: StationPin(station: st, highlighted: highlighted)
-                    .environmentObject(app).padding(4))
+                let renderer = ImageRenderer(content: VStack(spacing: 2) {
+                    StationPin(station: st, highlighted: highlighted)
+                    if let role { PinRoleTag(role: role).fixedSize() }
+                }
+                .environmentObject(app).padding(4))
                 renderer.scale = UIScreen.main.scale
                 c.pinImages[key] = renderer.uiImage
             }
-            map.addAnnotation(StationAnnotation(station: st, imageKey: key))
+            map.addAnnotation(StationAnnotation(station: st, imageKey: key, hasTag: role != nil))
         }
     }
 
@@ -150,6 +157,8 @@ struct LegacyMapLayer: UIViewRepresentable {
         var lastTick = 0
         var pinImages: [String: UIImage] = [:]
         var onSelect: (String) -> Void = { _ in }
+        /// Alto del pin resaltado (30) más el margen de 4 por lado
+        static let pinImageHeight: CGFloat = 38
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
             guard let p = overlay as? StyledPolyline else { return MKOverlayRenderer(overlay: overlay) }
@@ -169,6 +178,12 @@ struct LegacyMapLayer: UIViewRepresentable {
                 ?? MKAnnotationView(annotation: a, reuseIdentifier: "estacion")
             v.annotation = a
             v.image = pinImages[a.imageKey]
+            // Con etiqueta la imagen crece hacia abajo: se baja el centro para que el pin siga sobre la estación
+            if a.hasTag, let img = v.image {
+                v.centerOffset = CGPoint(x: 0, y: (img.size.height - Self.pinImageHeight) / 2)
+            } else {
+                v.centerOffset = .zero
+            }
             v.canShowCallout = false
             v.accessibilityLabel = "\(a.station.officialName), \(a.station.lineId)"
             return v
@@ -193,12 +208,15 @@ final class StyledPolyline: MKPolyline {
 final class StationAnnotation: NSObject, MKAnnotation {
     let station: Station
     let imageKey: String
+    /// Lleva la etiqueta Origen/Destino/Cambio debajo del pin
+    let hasTag: Bool
     var coordinate: CLLocationCoordinate2D { station.clCoordinate }
     var title: String? { station.officialName }
 
-    init(station: Station, imageKey: String) {
+    init(station: Station, imageKey: String, hasTag: Bool = false) {
         self.station = station
         self.imageKey = imageKey
+        self.hasTag = hasTag
     }
 }
 
