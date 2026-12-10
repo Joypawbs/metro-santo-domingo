@@ -33,7 +33,8 @@ struct StationSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        // Un poco más alta que .medium: caben el encabezado, la fila y sus botones encima del pie fijo
+        .presentationDetents([.fraction(0.6), .large])
         .backgroundInteractionCompat()
     }
 
