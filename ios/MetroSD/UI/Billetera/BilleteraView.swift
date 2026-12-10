@@ -23,6 +23,7 @@ struct BilleteraView: View {
             }
             .padding(Space.m)
         }
+        .tabBarClearance()
         .navigationTitle(app.t("Billetera", "Wallet"))
         .toolbar { SettingsToolbarButton() }
         .sheet(isPresented: $showTopUp) { TopUpSheet() }
@@ -146,16 +147,16 @@ struct CardFace: View {
             }
             Spacer()
             Text(card.title).font(.headline)
-            Text(card.type.subtitle).font(.caption).opacity(0.8)
+            Text(card.type.subtitle).font(.caption).opacity(0.92)
             HStack(alignment: .lastTextBaseline) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(app.t("Saldo anotado", "Recorded balance")).font(.caption2).opacity(0.8)
+                    Text(app.t("Saldo anotado", "Recorded balance")).font(.caption2).opacity(0.92)
                     Text(Money.rd(card.balanceDOP)).font(.title.bold()).monospacedDigit().contentTransition(.numericText())
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 0) {
                     Text(app.t("\(Int(card.balanceDOP / 35)) viajes", "\(Int(card.balanceDOP / 35)) trips")).font(.caption.bold())
-                    Text(card.maskedSerial).font(.caption).monoCompat().opacity(0.85)
+                    Text(card.maskedSerial).font(.caption.weight(.semibold)).monoCompat()
                 }
             }
         }
@@ -181,7 +182,7 @@ struct LastTrainMonitor: View {
             let s = Commuter.serviceStatus(now: ctx.date, lang: app.lang)
             VStack(alignment: .leading, spacing: Space.s) {
                 SectionHeader(title: app.t("Último tren", "Last train"), subtitle: app.t("Hora de Santo Domingo", "Santo Domingo time")) {
-                    Text(s.astTimeFormatted).font(.title3.bold()).monospacedDigit()
+                    Text(Clock.display(s.astTimeFormatted)).font(.title3.bold()).monospacedDigit()
                 }
                 row(lineId: "L1", title: "Metro L1 / L2", open: s.metroOpen, closing: s.metroClosingLabel, remaining: s.metroRemainingText)
                 row(lineId: "T1", title: "Teleférico T1 / T2", open: s.telefericoOpen, closing: s.telefericoClosingLabel, remaining: s.telefericoRemainingText)

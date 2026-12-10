@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Identidad visual en un solo lugar. Mismos escalones que BravoVa (movimiento, esquinas,
 // espacios y superficies). Regla de Liquid Glass: el contenido va en superficies; el vidrio es
@@ -52,6 +53,11 @@ enum Brand {
     static let ok = Color.green
     static let warn = Color.orange
     static let danger = Color.red
+    /// Texto secundario legible sobre vidrio: 4.5:1 o más en claro (#5C5C63 sobre blanco ≈ 6.8:1)
+    /// y en oscuro (#B4B4BB sobre negro ≈ 10:1). El .secondary del sistema queda cerca de 3.4:1.
+    static let subtle = Color(UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 0.706, green: 0.706, blue: 0.733, alpha: 1)
+        : UIColor(red: 0.361, green: 0.361, blue: 0.388, alpha: 1) })
 }
 
 extension Color {
@@ -145,7 +151,7 @@ struct SectionHeader<Trailing: View>: View {
                     Text(title).font(.title3.bold())
                 }
                 if let subtitle {
-                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary).padding(.leading, 14)
+                    Text(subtitle).font(.subheadline).foregroundStyle(Brand.subtle).padding(.leading, 14)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -159,5 +165,18 @@ struct SectionHeader<Trailing: View>: View {
 extension SectionHeader where Trailing == EmptyView {
     init(_ title: String, subtitle: String? = nil, color: Color = .accentColor) {
         self.init(title: title, subtitle: subtitle, color: color) { EmptyView() }
+    }
+}
+
+/// Un solo formato de hora en la app: "2:00 PM", como los horarios de cierre oficiales.
+/// El dominio guarda la hora como "14:00" (lo fijan las pruebas de paridad con la web);
+/// aquí solo se cambia cómo se muestra.
+enum Clock {
+    static func display(_ raw: String) -> String {
+        let parts = raw.split(separator: ":")
+        guard parts.count == 2, let h = Int(parts[0]), let m = Int(parts[1].prefix(2)),
+              !raw.uppercased().contains("M") else { return raw } // ya viene con AM/PM
+        let h12 = h % 12 == 0 ? 12 : h % 12
+        return String(format: "%d:%02d %@", h12, m, h < 12 ? "AM" : "PM")
     }
 }

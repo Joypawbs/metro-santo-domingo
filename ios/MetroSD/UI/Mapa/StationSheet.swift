@@ -24,7 +24,8 @@ struct StationSheet: View {
                 }
                 .padding(Space.m)
             }
-            .navigationTitle(station.officialName)
+            // Fijo al pie de la hoja: siempre completo, también con la hoja a media altura
+            .safeAreaInset(edge: .bottom, spacing: 0) { whatsAppButton }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -94,17 +95,13 @@ struct StationSheet: View {
                 }
                 GlassGroup(spacing: 8) {
                     HStack(spacing: 8) {
-                        Button(app.t("Fila fluida", "Smooth"), systemImage: "hand.thumbsup") { app.report(station.id, crowd: .fluido) }
-                        Button(app.t("Fila larga", "Long queue"), systemImage: "person.3") { app.report(station.id, crowd: .horaPico) }
-                        Button(info.elevatorIssue ? app.t("Ascensor bien", "Elevator OK") : app.t("Ascensor", "Elevator"),
-                               systemImage: "arrow.up.arrow.down.square") {
+                        reportButton(app.t("Fila fluida", "Smooth"), "hand.thumbsup") { app.report(station.id, crowd: .fluido) }
+                        reportButton(app.t("Fila larga", "Long queue"), "person.3") { app.report(station.id, crowd: .horaPico) }
+                        reportButton(info.elevatorIssue ? app.t("Ascensor bien", "Elevator OK") : app.t("Ascensor", "Elevator"),
+                                     "arrow.up.arrow.down.square") {
                             app.report(station.id, elevatorIssue: !info.elevatorIssue)
                         }
                     }
-                    .adaptiveGlassButton()
-                    .font(.subheadline)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
                 }
                 Text(app.t("Tus reportes se guardan solo en este teléfono y valen 45 minutos.",
                            "Your reports stay on this phone and last 45 minutes."))
@@ -115,21 +112,42 @@ struct StationSheet: View {
         }
     }
 
+    /// Botón de reporte: el texto va completo bajo el ícono (en una fila de tres no cabe al lado)
+    private func reportButton(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: symbol).font(.body.weight(.semibold))
+                Text(title).font(.footnote.weight(.medium)).multilineTextAlignment(.center).lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 52)
+        }
+        .adaptiveGlassButton()
+        .buttonBorderShape(.roundedRectangle(radius: Radius.small))
+    }
+
+    private var whatsAppButton: some View {
+        let share = Commuter.whatsAppArrival(station, route: app.currentRoute, lang: app.lang)
+        return Button {
+            openURL(share.url)
+        } label: {
+            Label(app.t("Avisar llegada por WhatsApp", "Share arrival on WhatsApp"), systemImage: "message.fill")
+                .font(.body.weight(.semibold))
+                .frame(maxWidth: .infinity)
+        }
+        .adaptiveGlassButton(prominent: true)
+        .tint(Color(hex: "#128C4A")) // verde oscuro: texto blanco a 4.9:1
+        .controlSize(.large)
+        .padding(.horizontal, Space.m)
+        .padding(.top, Space.s)
+        .padding(.bottom, Space.s)
+    }
+
     // MARK: Acciones
 
     private var actions: some View {
         let share = Commuter.whatsAppArrival(station, route: app.currentRoute, lang: app.lang)
         return VStack(spacing: Space.s) {
-            Button {
-                openURL(share.url)
-            } label: {
-                Label(app.t("Avisar llegada por WhatsApp", "Share arrival on WhatsApp"), systemImage: "message.fill")
-                    .frame(maxWidth: .infinity)
-            }
-            .adaptiveGlassButton(prominent: true)
-            .tint(.green)
-            .controlSize(.large)
-
             HStack(spacing: Space.s) {
                 ShareLink(item: share.text) {
                     Label(app.t("Compartir", "Share"), systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)

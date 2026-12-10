@@ -19,8 +19,8 @@ enum AssistantMode: String, CaseIterable, Codable, Sendable {
     func label(_ lang: Lang) -> String {
         switch self {
         case .fast: lang.pick("Rápido", "Fast")
-        case .search: "Search OPRET"
-        case .maps: "Maps SD"
+        case .search: lang.pick("Buscar OPRET", "Search OPRET")
+        case .maps: lang.pick("Mapas SD", "Maps SD")
         case .general: lang.pick("General", "General")
         }
     }

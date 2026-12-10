@@ -41,6 +41,7 @@ struct RutaView: View {
             }
             .padding(Space.m)
         }
+        .tabBarClearance()
         .navigationTitle(app.t("Planificar ruta", "Plan a route"))
         .toolbar { SettingsToolbarButton() }
     }
@@ -103,9 +104,11 @@ struct RutaView: View {
                         .font(.subheadline)
                     }
                 }
+                .padding(.vertical, 4)
+                .padding(.trailing, Space.xl)
             }
             .scrollIndicators(.hidden)
-            .scrollClipDisabledCompat()
+            .chipRowFade()
 
             VStack(spacing: 0) {
                 HStack {

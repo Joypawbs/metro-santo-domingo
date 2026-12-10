@@ -124,6 +124,10 @@ jobs:
           shot ajustes -tab mapa -abrir ajustes
           shot transparencia -tab mapa -abrir transparencia
           shot ingles -tab ruta -idioma en
+          # Final de cada lista con la Ventana SIT activa: nada debe quedar detrás de las barras
+          shot fin_ruta -tab ruta -idioma en -ventana -alFinal
+          shot fin_billetera -tab billetera -tarjetaPrueba -ventana -alFinal
+          shot fin_estaciones -tab estaciones -ventana -alFinal
           # Asistente de verdad: una consulta y la línea ASISTENTE_FUENTE que imprime la app
           xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
           xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -reiniciar -tab asistente \

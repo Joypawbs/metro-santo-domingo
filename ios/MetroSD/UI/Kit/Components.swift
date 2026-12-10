@@ -24,10 +24,10 @@ struct MetroGlassBadge: View {
             .resizable()
             .renderingMode(.template)
             .scaledToFit()
-            .foregroundStyle(.white)
-            .padding(size * 0.2)
+            .foregroundStyle(.tint)
+            .padding(size * 0.22)
             .frame(width: size, height: size)
-            .adaptiveGlass(.regular.tint(Brand.metro.opacity(0.85)), in: Circle())
+            .adaptiveGlass(.regular, in: Circle())
             .accessibilityLabel("Metro SD")
     }
 }
@@ -101,6 +101,8 @@ struct GlassChip: View {
 struct StationRow: View {
     let station: Station
     var trailing: String? = nil
+    /// Accesible sin escalones verificado (Ley 5-13)
+    var stepFree = false
     @EnvironmentObject private var app: AppState
 
     var body: some View {
@@ -112,10 +114,16 @@ struct StationRow: View {
             .frame(width: 34, height: 34)
             VStack(alignment: .leading, spacing: 2) {
                 Text(station.officialName).font(.body.weight(.semibold)).foregroundStyle(.primary)
-                Text("\(station.lineId) · \(station.sector)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text("\(station.lineId) · \(station.sector)").font(.caption).foregroundStyle(Brand.subtle).lineLimit(1)
             }
             Spacer(minLength: 0)
-            if let trailing { Text(trailing).font(.caption).foregroundStyle(.secondary).monospacedDigit() }
+            if let trailing { Text(trailing).font(.caption).foregroundStyle(Brand.subtle).monospacedDigit() }
+            if stepFree {
+                Image(systemName: "figure.roll")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .accessibilityLabel(app.t("Sin escalones", "Step-free"))
+            }
         }
         .contentShape(Rectangle())
     }
