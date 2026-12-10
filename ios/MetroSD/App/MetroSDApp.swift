@@ -32,7 +32,8 @@ struct MetroSDApp: App {
             RootView()
                 .environmentObject(app)
                 .preferredColorScheme(app.theme.scheme)
-                .dynamicTypeSize(app.textScale.dynamicType)
+                // Rango, no tamaño fijo: el ajuste de la app es el mínimo y el texto del sistema puede ir más allá
+                .dynamicTypeSize(app.textScale.dynamicType ... .accessibility3)
                 .environment(\.locale, Locale(identifier: app.lang == .es ? "es_DO" : "en_US"))
         }
     }

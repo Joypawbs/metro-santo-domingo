@@ -36,6 +36,16 @@ struct AjustesView: View {
                     Text(app.t("Claro", "Light")).tag(ThemeChoice.light)
                     Text(app.t("Oscuro", "Dark")).tag(ThemeChoice.dark)
                 }
+                Toggle(isOn: $app.clearMode) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(app.t("Más grande y claro", "Larger and clearer")).font(.body.weight(.semibold))
+                            Text(app.t("Texto al 130 % o más y la ruta con lo esencial primero",
+                                       "Text at 130 % or more and routes with the essentials first"))
+                                .font(.caption).foregroundStyle(Brand.subtle)
+                        }
+                    } icon: { Image(systemName: "textformat.size") }
+                }
                 Picker(app.t("Tamaño del texto", "Text size"), selection: $app.textScale) {
                     Text("100 %").tag(TextScale.normal)
                     Text("115 %").tag(TextScale.large)

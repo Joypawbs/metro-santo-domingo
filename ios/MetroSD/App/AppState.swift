@@ -79,6 +79,13 @@ final class AppState: ObservableObject {
     @Published var lang: Lang { didSet { LocalStore.save(lang, "lang") } }
     @Published var theme: ThemeChoice { didSet { LocalStore.save(theme, "theme") } }
     @Published var textScale: TextScale { didSet { LocalStore.save(textScale, "textScale") } }
+    /// "Más grande y claro": texto al 130 % (o más si el sistema lo pide) y la ruta con lo esencial primero
+    @Published var clearMode: Bool {
+        didSet {
+            LocalStore.save(clearMode, "clearMode")
+            if clearMode { textScale = .xlarge } else if oldValue, textScale == .xlarge { textScale = .normal }
+        }
+    }
     @Published var toast: String?
     /// Hoja abierta sobre cualquier pestaña
     @Published var sheet: AppSheet?
@@ -123,6 +130,7 @@ final class AppState: ObservableObject {
         lang = LocalStore.load(Lang.self, "lang") ?? .es
         theme = LocalStore.load(ThemeChoice.self, "theme") ?? .system
         textScale = LocalStore.load(TextScale.self, "textScale") ?? .normal
+        clearMode = LocalStore.load(Bool.self, "clearMode") ?? false
         originId = LocalStore.load(String.self, "originId") ?? "T2_LOS_ALCARRIZOS"
         destinationId = LocalStore.load(String.self, "destinationId") ?? "L1_AMIN_ABEL"
         requireStepFree = LocalStore.load(Bool.self, "stepFree") ?? false
