@@ -28,7 +28,7 @@ struct AsistenteView: View {
                     if thinking {
                         HStack(spacing: Space.s) {
                             ProgressView()
-                            Text(app.t("Consultando…", "Thinking…")).font(.subheadline).foregroundStyle(.secondary)
+                            Text(app.t("Consultando…", "Thinking…")).font(.subheadline).foregroundStyle(Brand.subtle)
                         }
                         .id("thinking")
                     }
@@ -41,9 +41,10 @@ struct AsistenteView: View {
             }
             .onChangeCompat(of: thinking) { now in if now { Motion.run { proxy.scrollTo("thinking", anchor: .bottom) } } }
         }
-        .safeAreaInset(edge: .bottom) { composer }
-        // Debajo del campo de texto: espacio de la Ventana SIT, para que no se tapen
-        .tabBarClearance()
+        // Un solo margen inferior: el campo de texto (que ya trae su aire) más la Ventana SIT flotante
+        // de iOS 16–18. Sin tabBarClearance aquí: sumaría una segunda banda vacía.
+        .safeAreaInset(edge: .bottom, spacing: 0) { composer }
+        .modifier(ScrolledToEndForCI())
         .navigationTitle(app.t("Asistente", "Assistant"))
         .toolbar {
             SettingsToolbarButton()
@@ -147,7 +148,8 @@ struct AsistenteView: View {
             }
         }
         .padding(.horizontal, Space.m)
-        .padding(.vertical, Space.s)
+        .padding(.top, Space.s)
+        .padding(.bottom, Space.s + BottomBars.floatingSIT(active: app.timerStartedAt != nil))
     }
 
     private func send(_ raw: String) async {
@@ -195,7 +197,7 @@ private struct Bubble: View {
                             Image(systemName: "map")
                             VStack(alignment: .leading, spacing: 0) {
                                 Text("\(r.origin.officialName) → \(r.destination.officialName)").font(.subheadline.bold()).lineLimit(1)
-                                Text("\(Money.rd(r.fareDOP)) · ~\(r.totalMinutes) min").font(.caption).foregroundStyle(.secondary)
+                                Text("\(Money.rd(r.fareDOP)) · ~\(r.totalMinutes) min").font(.caption).foregroundStyle(Brand.subtle)
                             }
                             Spacer()
                             Image(systemName: "chevron.right").font(.caption)
@@ -223,7 +225,7 @@ private struct Bubble: View {
                 }
                 HStack {
                     Text(message.source == "local" ? app.t("Motor sin conexión", "Offline engine") : "Gemini")
-                        .font(.caption2).foregroundStyle(.secondary)
+                        .font(.caption2).foregroundStyle(Brand.subtle)
                     Spacer()
                     Button { Task { await speaker.toggle(message.text, lang: app.lang) } } label: {
                         Image(systemName: speaker.isSpeaking ? "stop.circle" : "speaker.wave.2")

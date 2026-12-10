@@ -171,6 +171,13 @@ enum BottomBars {
     static let sitHeight: CGFloat = 56
     /// Aire extra al final de cada lista para que lo último no quede pegado a la barra
     static let breathing: CGFloat = Space.m
+
+    /// Alto a reservar por la Ventana SIT. En iOS 26+ es accesorio de la barra y el sistema ya la
+    /// descuenta; antes de iOS 26 flota encima (overlay) y hay que reservarla a mano.
+    static func floatingSIT(active: Bool) -> CGFloat {
+        if #available(iOS 26, *) { return 0 }
+        return active ? sitHeight : 0
+    }
 }
 
 /// Margen inferior para ScrollView y List dentro de las pestañas. El sistema ya aparta el
@@ -180,18 +187,11 @@ enum BottomBars {
 private struct TabBarClearance: ViewModifier {
     @EnvironmentObject private var app: AppState
 
-    /// En iOS 26+ la Ventana SIT es accesorio de la barra y el sistema ya la descuenta;
-    /// antes de iOS 26 flota encima (overlay) y hay que reservar su alto aquí.
-    private var sit: CGFloat {
-        if #available(iOS 26, *) { return 0 }
-        return app.timerStartedAt != nil ? BottomBars.sitHeight : 0
-    }
-
     func body(content: Content) -> some View {
         content
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear
-                    .frame(height: sit + BottomBars.breathing)
+                    .frame(height: BottomBars.floatingSIT(active: app.timerStartedAt != nil) + BottomBars.breathing)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -200,7 +200,7 @@ private struct TabBarClearance: ViewModifier {
 }
 
 /// Solo para las capturas del CI (-alFinal): abre la lista ya desplazada hasta el fondo
-private struct ScrolledToEndForCI: ViewModifier {
+struct ScrolledToEndForCI: ViewModifier {
     static let on = ProcessInfo.processInfo.arguments.contains("-alFinal")
 
     func body(content: Content) -> some View {
