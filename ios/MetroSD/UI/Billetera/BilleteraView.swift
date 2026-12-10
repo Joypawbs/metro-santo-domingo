@@ -93,6 +93,9 @@ struct BilleteraView: View {
                 }
                 .adaptiveGlassButton()
             }
+            // Los dos botones a la misma altura: el texto se achica un poco antes de partirse
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
             .controlSize(.large)
         }
     }
