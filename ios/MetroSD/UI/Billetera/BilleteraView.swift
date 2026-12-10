@@ -51,6 +51,14 @@ struct BilleteraView: View {
                     .adaptiveGlassButton(prominent: true)
             }
         } else {
+            // Agregar otra tarjeta queda aparte y con nombre: no se confunde con Recargar
+            HStack {
+                Text(app.t("\(app.cards.count) tarjeta(s) anotada(s)", "\(app.cards.count) card(s) recorded"))
+                    .font(.footnote.weight(.medium)).foregroundStyle(Brand.subtle)
+                Spacer()
+                Button(app.t("Agregar tarjeta", "Add card"), systemImage: "plus.rectangle.on.rectangle") { showAddCard = true }
+                    .font(.footnote.weight(.semibold))
+            }
             deck
             cardActions
         }
@@ -81,12 +89,9 @@ struct BilleteraView: View {
                 }
                 .adaptiveGlassButton(prominent: true)
                 Button { showTopUp = true } label: {
-                    Label(app.t("Recargar", "Top up"), systemImage: "plus.circle").frame(maxWidth: .infinity)
+                    Label(app.t("Anotar recarga", "Record top-up"), systemImage: "banknote").frame(maxWidth: .infinity)
                 }
                 .adaptiveGlassButton()
-                Button { showAddCard = true } label: { Image(systemName: "plus") }
-                    .adaptiveGlassButton()
-                    .accessibilityLabel(app.t("Agregar tarjeta", "Add card"))
             }
             .controlSize(.large)
         }
@@ -96,7 +101,7 @@ struct BilleteraView: View {
         VStack(alignment: .leading, spacing: Space.s) {
             SectionHeader(app.t("Historial", "Activity"), subtitle: app.t("Anotado en este teléfono", "Recorded on this phone"))
             if app.activity.isEmpty {
-                Text(app.t("Todavía no hay movimientos.", "No activity yet.")).font(.subheadline).foregroundStyle(.secondary)
+                Text(app.t("Todavía no hay movimientos.", "No activity yet.")).font(.subheadline).foregroundStyle(Brand.subtle)
             }
             ForEach(app.activity) { a in
                 HStack(spacing: Space.s) {
@@ -106,8 +111,8 @@ struct BilleteraView: View {
                         .foregroundStyle(a.amountDOP >= 0 ? Brand.ok : Color.accentColor)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(a.title).font(.subheadline.weight(.semibold))
-                        Text("\(a.cardTitle) · \(a.subtitle)").font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                        Text(a.date, format: .relative(presentation: .named)).font(.caption2).foregroundStyle(.secondary)
+                        Text("\(a.cardTitle) · \(a.subtitle)").font(.caption).foregroundStyle(Brand.subtle).lineLimit(2)
+                        Text(a.date, format: .relative(presentation: .named)).font(.caption2).foregroundStyle(Brand.subtle)
                     }
                     Spacer()
                     Text(a.amountDOP > 0 ? "+" + Money.rd(a.amountDOP) : Money.rd(a.amountDOP))
@@ -187,7 +192,7 @@ struct LastTrainMonitor: View {
                 row(lineId: "L1", title: "Metro L1 / L2", open: s.metroOpen, closing: s.metroClosingLabel, remaining: s.metroRemainingText)
                 row(lineId: "T1", title: "Teleférico T1 / T2", open: s.telefericoOpen, closing: s.telefericoClosingLabel, remaining: s.telefericoRemainingText)
                 Label(app.lang == .es ? s.telefericoWeatherNoticeEs : s.telefericoWeatherNoticeEn, systemImage: "cloud.bolt")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Brand.subtle)
             }
             .padding(Space.m)
             .surface()
@@ -199,7 +204,7 @@ struct LastTrainMonitor: View {
             LineGlyph(lineId: lineId, size: 20).foregroundStyle(lineId.hasPrefix("T") ? Brand.telefericoRed : Brand.metro)
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).font(.subheadline.weight(.semibold))
-                Text(app.t("Cierra \(closing)", "Closes \(closing)")).font(.caption).foregroundStyle(.secondary)
+                Text(app.t("Cierra \(Clock.display(closing))", "Closes \(Clock.display(closing))")).font(.caption).foregroundStyle(Brand.subtle)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 0) {
@@ -227,7 +232,7 @@ struct TopUpSheet: View {
                             HStack {
                                 VStack(alignment: .leading) {
                                     Text(o.label).font(.headline)
-                                    Text(o.badge).font(.caption).foregroundStyle(.secondary)
+                                    Text(o.badge).font(.caption).foregroundStyle(Brand.subtle)
                                 }
                                 Spacer()
                                 Text("+" + Money.rd(o.creditedDOP)).bold().foregroundStyle(Brand.ok)
