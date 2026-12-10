@@ -143,7 +143,7 @@ struct MapaView: View {
             }
         }
         .padding(.trailing, Space.m)
-        .padding(.bottom, app.mapRoute == nil ? Space.l : 120)
+        .padding(.bottom, app.mapRoute == nil ? Space.l : 220) // encima del panel del itinerario
     }
 
     private func fab(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
@@ -159,19 +159,8 @@ struct MapaView: View {
 
     @ViewBuilder private var routeBanner: some View {
         if let r = app.mapRoute {
-            HStack(spacing: Space.s) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(r.origin.officialName) → \(r.destination.officialName)").font(.subheadline.bold()).lineLimit(1)
-                    Text("\(Money.rd(r.fareDOP)) · ~\(r.totalMinutes) min · \(r.linesUsed.joined(separator: " → "))")
-                        .font(.caption).foregroundStyle(Brand.subtle).lineLimit(1)
-                }
-                Spacer(minLength: 0)
-                Button { Motion.run { app.mapRoute = nil } } label: { Image(systemName: "xmark") }
-                    .adaptiveGlassButton()
-                    .accessibilityLabel(app.t("Quitar ruta del mapa", "Clear route from map"))
-            }
-            .padding(Space.m)
-            .adaptiveGlass(.regular, in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
+            // Itinerario planificado: tramos y aclaración de que no es posición en vivo
+            RouteItineraryPanel(route: r) { Motion.run { app.mapRoute = nil } }
             .padding(.horizontal, Space.m)
             .padding(.bottom, Space.s)
             .transition(.move(edge: .bottom).combined(with: .opacity))

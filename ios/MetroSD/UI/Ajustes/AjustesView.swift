@@ -36,6 +36,16 @@ struct AjustesView: View {
                     Text(app.t("Claro", "Light")).tag(ThemeChoice.light)
                     Text(app.t("Oscuro", "Dark")).tag(ThemeChoice.dark)
                 }
+                Toggle(isOn: $app.clearMode) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(app.t("Más grande y claro", "Larger and clearer")).font(.body.weight(.semibold))
+                            Text(app.t("Texto al 130 % o más y la ruta con lo esencial primero",
+                                       "Text at 130 % or more and routes with the essentials first"))
+                                .font(.caption).foregroundStyle(Brand.subtle)
+                        }
+                    } icon: { Image(systemName: "textformat.size") }
+                }
                 Picker(app.t("Tamaño del texto", "Text size"), selection: $app.textScale) {
                     Text("100 %").tag(TextScale.normal)
                     Text("115 %").tag(TextScale.large)
@@ -127,8 +137,8 @@ struct PrivacidadView: View {
                     app.t("Rutas, tarjetas, reportes y chat viven en el almacenamiento local. No hay cuentas ni nube.",
                           "Routes, cards, reports and chat live in local storage. No accounts, no cloud."))
                 row("location", app.t("Ubicación solo al pedirla", "Location only on request"),
-                    app.t("Se usa para la estación más cercana, la ruta a pie, validar coordenadas y el modo Maps del asistente.",
-                          "Used for nearest station, walking route, validating coordinates and the assistant's Maps mode."))
+                    app.t("Se usa para la estación más cercana, la ruta a pie, validar coordenadas, el modo Mapas del asistente y las preguntas «desde donde estoy». Con Gemini, las coordenadas de esa pregunta se envían a Google.",
+                          "Used for nearest station, walking route, validating coordinates, the assistant's Maps mode and “from where I am” questions. With Gemini, the coordinates for that question are sent to Google."))
                 row("sparkles", app.t("Asistente", "Assistant"),
                     app.t("Tus preguntas se envían a Gemini (Google) para responder. Sin clave, todo se responde en el teléfono.",
                           "Your questions go to Gemini (Google) to be answered. Without a key, everything is answered on the phone."))

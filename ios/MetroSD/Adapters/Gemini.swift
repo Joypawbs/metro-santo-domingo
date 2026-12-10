@@ -40,7 +40,52 @@ struct AssistantReply: Sendable {
     let route: TransitRoute?
     /// Modelo que respondió, o "local" si respondió el motor sin conexión
     let source: String
+    /// Por qué respondió el motor local (nil si respondió Gemini)
+    var fallback: FallbackReason? = nil
 }
+
+/// Motivo corto y honesto de que respondiera el motor local. Nunca incluye la clave.
+enum FallbackReason: String, Codable, Sendable {
+    case noKey, offline, busy, quota, rejected, empty, error
+
+    func label(_ lang: Lang) -> String {
+        switch self {
+        case .noKey: lang.pick("sin clave de Gemini en esta instalación", "no Gemini key in this install")
+        case .offline: lang.pick("sin conexión a internet", "no internet connection")
+        case .busy: lang.pick("Gemini está saturado ahora", "Gemini is overloaded right now")
+        case .quota: lang.pick("se agotó la cuota de Gemini", "Gemini quota exhausted")
+        case .rejected: lang.pick("Gemini rechazó la clave", "Gemini rejected the key")
+        case .empty: lang.pick("Gemini no devolvió texto", "Gemini returned no text")
+        case .error: lang.pick("error de Gemini", "Gemini error")
+        }
+    }
+
+    /// Clasifica el error de una llamada. Los pasajeros (saturación, red lenta) se reintentan.
+    static func classify(_ error: Error) -> FallbackReason {
+        if let h = error as? GeminiHTTPError {
+            switch h.code {
+            case 429: return .quota
+            case 401, 403: return .rejected
+            case 500, 502, 503, 504: return .busy
+            default: return .error
+            }
+        }
+        if let u = error as? URLError {
+            switch u.code {
+            case .notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .cannotConnectToHost,
+                 .dataNotAllowed, .internationalRoamingOff: return .offline
+            case .timedOut: return .busy
+            default: return .error
+            }
+        }
+        return .error
+    }
+
+    var isTransient: Bool { self == .busy }
+}
+
+/// Respuesta HTTP que no es 2xx (el código basta para decidir; el cuerpo no se guarda)
+struct GeminiHTTPError: Error { let code: Int }
 
 /// Cliente REST de Gemini. Port de server.ts: misma instrucción de sistema, mismos modelos y el
 /// mismo respaldo al motor local si no hay clave, conexión o cuota.
@@ -87,9 +132,15 @@ enum Gemini {
 
     /// Chat del asistente. Nunca lanza error: si Gemini falla, responde el motor local.
     static func chat(_ message: String, history: [Turn], mode: AssistantMode, location: Coordinates?,
+                     nearest: NearestStation? = nil, lang: Lang = .es, requireStepFree: Bool = false,
                      red: TransitNetwork) async -> AssistantReply {
-        let local = TransitEngine.offlineAnswer(message, in: red)
-        guard isAvailable else { return AssistantReply(text: local.replyText, links: [], route: local.matchedRoute, source: "local") }
+        // "Desde donde estoy…" sale de la estación más cercana; si no, el motor local de siempre
+        let local = HereRouting.answer(message, nearest: nearest, red: red, lang: lang, requireStepFree: requireStepFree)
+            ?? TransitEngine.offlineAnswer(message, in: red)
+        guard isAvailable else {
+            print("ASISTENTE_FUENTE=local motivo=noKey")
+            return AssistantReply(text: local.replyText, links: [], route: local.matchedRoute, source: "local", fallback: .noKey)
+        }
 
         let routeContext: String
         if let r = local.matchedRoute {
@@ -99,7 +150,16 @@ enum Gemini {
         }
         let sys = systemInstruction(red)
         let recent = history.suffix(4).map { "\($0.fromUser ? "user" : "assistant"): \($0.text)" }.joined(separator: "\n")
-        let prompt = "\(sys)\n\(routeContext)\n\nHISTORIAL RECIENTE:\n\(recent)\n\nCONSULTA DEL USUARIO: \(message)"
+        var locationContext = ""
+        if let location {
+            locationContext = "\nUBICACIÓN ACTUAL DEL USUARIO (compartida para esta consulta): lat \(String(format: "%.5f", location.lat)), lng \(String(format: "%.5f", location.lng))"
+            if let n = nearest {
+                locationContext += "\n- Estación más cercana: \(n.station.officialName) (\(n.station.lineId)), a ~\(n.distanceMeters) m (\(n.walkingMinutes) min a pie). Úsala como origen si pide salir desde donde está."
+            }
+        } else if HereRouting.mentionsHere(message) {
+            locationContext = "\nUBICACIÓN DEL USUARIO: no disponible (sin permiso o sin señal). No inventes una; pídele la estación de salida."
+        }
+        let prompt = "\(sys)\n\(routeContext)\(locationContext)\n\nHISTORIAL RECIENTE:\n\(recent)\n\nCONSULTA DEL USUARIO: \(message)"
 
         var body: [String: Any] = [
             "contents": [["role": "user", "parts": [["text": prompt]]]],
@@ -115,22 +175,36 @@ enum Gemini {
         case .fast, .general: break
         }
 
-        // Modelo del modo y, si falla, el rápido; si ambos fallan, el motor local
-        for model in Array([mode.model, fastModel].uniqued()) {
-            do {
-                let res = try await generate(model: model, body: body)
-                if !res.0.isEmpty {
-                    print("ASISTENTE_FUENTE=\(model)")
-                    return AssistantReply(text: res.0, links: res.1, route: local.matchedRoute, source: model)
+        // Modelo del modo y los otros dos como respaldo (antes el modo Rápido probaba uno solo y un 503
+        // pasajero lo mandaba al motor local). Un error pasajero se reintenta una vez tras una pausa.
+        var reason: FallbackReason = .error
+        for model in Array([mode.model, fastModel, groundedModel].uniqued()) {
+            for attempt in 0..<2 {
+                do {
+                    let res = try await generate(model: model, body: body)
+                    if !res.0.isEmpty {
+                        print("ASISTENTE_FUENTE=\(model)")
+                        return AssistantReply(text: res.0, links: res.1, route: local.matchedRoute, source: model)
+                    }
+                    print("GEMINI_VACIO model=\(model)")
+                    reason = .empty
+                    break
+                } catch {
+                    reason = FallbackReason.classify(error)
+                    // Solo el tipo de error (nunca la clave) para el registro del CI
+                    print("GEMINI_ERROR model=\(model) intento=\(attempt + 1) motivo=\(reason.rawValue)")
+                    // Sin red o clave rechazada: otro modelo no lo arregla
+                    if reason == .offline || reason == .rejected {
+                        print("ASISTENTE_FUENTE=local motivo=\(reason.rawValue)")
+                        return AssistantReply(text: local.replyText, links: [], route: local.matchedRoute, source: "local", fallback: reason)
+                    }
+                    guard reason.isTransient, attempt == 0 else { break }
+                    try? await Task.sleep(for: .milliseconds(1200))
                 }
-                print("GEMINI_VACIO model=\(model)")
-            } catch {
-                // Solo el tipo de error (nunca la clave) para el registro del CI
-                print("GEMINI_ERROR model=\(model) \((error as NSError).domain) \((error as NSError).code)")
             }
         }
-        print("ASISTENTE_FUENTE=local")
-        return AssistantReply(text: local.replyText, links: [], route: local.matchedRoute, source: "local")
+        print("ASISTENTE_FUENTE=local motivo=\(reason.rawValue)")
+        return AssistantReply(text: local.replyText, links: [], route: local.matchedRoute, source: "local", fallback: reason)
     }
 
     /// Resumen de un aviso en 2 puntos (como /api/ai/quick-summary)
@@ -180,7 +254,7 @@ enum Gemini {
         guard (200..<300).contains(code), let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             let motivo = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any]).flatMap { $0["error"] as? [String: Any] }?["message"] as? String ?? ""
             print("GEMINI_HTTP model=\(model) code=\(code) \(motivo.prefix(140))")
-            throw URLError(.badServerResponse)
+            throw GeminiHTTPError(code: code)
         }
         return root
     }

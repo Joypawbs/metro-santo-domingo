@@ -59,6 +59,9 @@ struct ServiceBanner: View {
     var lines: [String] = []
     var includeWeather = false
     @EnvironmentObject private var app: AppState
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// El aviso de clima se abre completo al tocarlo
+    @State private var expanded = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { ctx in
@@ -72,15 +75,27 @@ struct ServiceBanner: View {
                     Image(systemName: icon).foregroundStyle(color)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(n.title).font(.subheadline.weight(.semibold))
+                        // Aviso de seguridad: con letra grande (115 % o más) siempre completo; con letra normal,
+                        // 2 líneas que se abren completas al tocar
+                        let clipped = n.kind == .weather && !expanded && typeSize < .xLarge
                         Text(n.detail).font(.footnote).foregroundStyle(Brand.subtle)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .lineLimit(clipped ? 2 : nil)
+                            .fixedSize(horizontal: false, vertical: !clipped)
+                        if clipped {
+                            Text(app.t("Toca para leer completo", "Tap to read it all"))
+                                .font(.caption2.weight(.semibold)).foregroundStyle(.tint)
+                        }
                     }
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, Space.m)
                 .padding(.vertical, Space.s)
                 .adaptiveGlass(.regular, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-                .accessibilityElement(children: .combine)
+                .contentShape(Rectangle())
+                .onTapGesture { if n.kind == .weather { Motion.run { expanded.toggle() } } }
+                // VoiceOver lee siempre el texto completo (el recorte es solo visual)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(n.title). \(n.detail)")
             }
         }
     }

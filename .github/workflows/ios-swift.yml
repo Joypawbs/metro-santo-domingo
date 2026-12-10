@@ -144,6 +144,20 @@ jobs:
           # Viaje en la mano (al final: deja el saldo anotado en RD$20): origen = estación más cercana
           # con la ubicación simulada, aviso de saldo anotado menor que la tarifa y banner de servicio
           shot ruta_desde_aqui -reiniciar -tab ruta -tarjetaPrueba -saldo 20 -desdeAqui
+          # Más grande y claro: Ajustes y la Ruta con lo esencial primero
+          shot ajustes_claro -reiniciar -claro -tab mapa -abrir ajustes
+          shot ruta_claro -claro -tab ruta
+          # Itinerario planificado en el mapa (tramos, origen/destino/cambio, "no es posición en vivo")
+          shot mapa_ruta -reiniciar -rutaEnMapa
+          # Asistente "desde donde estoy" con la ubicación simulada del simulador
+          xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+          xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -reiniciar -tab asistente -alFinal \
+            -pregunta "Desde donde estoy, ¿cómo llego a la UASD?" > ia2.log 2>&1 &
+          for i in $(seq 1 45); do grep -q ASISTENTE_FUENTE ia2.log && break; sleep 2; done
+          sleep 3
+          xcrun simctl io "$UDID" screenshot capturas/asistente_aqui.png
+          grep -o "ASISTENTE_FUENTE=.*" ia2.log | sed "s/^/AQUI_/" | head -2 || echo "AQUI_ASISTENTE_FUENTE=sin_respuesta"
+          grep -oE "GEMINI_[A-Z]+.*" ia2.log | head -6 || true
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i metrosd && echo "::warning::La app se cerró (ver .ips)" || echo "Sin cierres"
       - uses: actions/upload-artifact@v4
         if: always()
