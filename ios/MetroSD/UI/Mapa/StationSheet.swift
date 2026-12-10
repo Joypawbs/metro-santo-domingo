@@ -139,8 +139,11 @@ struct StationSheet: View {
         .tint(Color(hex: "#128C4A")) // verde oscuro: texto blanco a 4.9:1
         .controlSize(.large)
         .padding(.horizontal, Space.m)
-        .padding(.top, Space.s)
-        .padding(.bottom, Space.s)
+        .padding(.vertical, Space.s)
+        // Fondo de barra: lo que pasa por debajo se ve como desplazamiento, no como algo tapado
+        .frame(maxWidth: .infinity)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
     }
 
     // MARK: Acciones

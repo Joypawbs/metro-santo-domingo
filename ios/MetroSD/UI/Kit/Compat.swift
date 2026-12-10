@@ -174,13 +174,17 @@ enum BottomBars {
 }
 
 /// Margen inferior para ScrollView y List dentro de las pestañas. El sistema ya aparta el
-/// contenido de la barra de pestañas flotante; esto suma la "Ventana SIT" (cuando corre) y aire,
+/// contenido de la barra de pestañas (y en iOS 26+ también de la Ventana SIT); esto suma la Ventana SIT
+/// flotante de iOS 16–18 (cuando corre) y aire,
 /// para que al final del desplazamiento nada quede detrás de las barras.
 private struct TabBarClearance: ViewModifier {
     @EnvironmentObject private var app: AppState
 
     func body(content: Content) -> some View {
-        let sit = app.timerStartedAt != nil ? BottomBars.sitHeight : 0
+        // En iOS 26+ la Ventana SIT es accesorio de la barra y el sistema ya la descuenta;
+        // antes de iOS 26 flota encima (overlay) y hay que reservar su alto aquí.
+        let sit: CGFloat
+        if #available(iOS 26, *) { sit = 0 } else { sit = app.timerStartedAt != nil ? BottomBars.sitHeight : 0 }
         content
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear
