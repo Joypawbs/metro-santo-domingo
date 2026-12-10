@@ -376,7 +376,8 @@ struct RutaView: View {
 }
 
 /// Aviso de transbordo en la línea de tiempo (gratis por túnel/pasarela, SIT o corredor)
-private struct TransferCallout: View {
+/// También lo usa el itinerario del mapa (RouteItinerary) para nombrar los cambios igual que aquí
+struct TransferCallout: View {
     let from: Station
     let to: Station
     let segment: RouteSegment

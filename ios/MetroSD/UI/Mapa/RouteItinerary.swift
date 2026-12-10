@@ -3,6 +3,15 @@ import SwiftUI
 /// Tramos de una ruta planificada, para leerla en el mapa. Sale de route.segments: no hay posición
 /// de trenes ni horarios de paso, solo el orden del viaje.
 struct RouteLeg: Hashable {
+    enum Kind: Hashable {
+        /// En tren o góndola por una línea
+        case ride
+        /// Bus de corredor SIT/OMSA (p. ej. Expreso OMSA Los Alcarrizos ↔ Km 9)
+        case bus(String)
+        /// Cambio de línea a pie (gratuito o integrado)
+        case transfer
+    }
+    let kind: Kind
     let lineId: String
     let from: Station
     let to: Station
@@ -12,14 +21,19 @@ struct RouteLeg: Hashable {
 enum PinRole { case origin, destination, transfer }
 
 extension TransitRoute {
-    /// Tramos seguidos por la misma línea, sin los pasillos de trasbordo
+    /// Pasos del viaje en orden: tramos por la misma línea unidos, y cada transbordo (bus de corredor
+    /// o cambio de línea) como paso propio, para que "Primero" sea el primer paso real
     var legs: [RouteLeg] {
         var out: [RouteLeg] = []
-        for seg in segments where !seg.isTransfer {
-            if let last = out.last, last.lineId == seg.lineId {
-                out[out.count - 1] = RouteLeg(lineId: last.lineId, from: last.from, to: seg.to, stops: last.stops + 1)
+        for seg in segments {
+            if seg.isTransfer {
+                let kind: RouteLeg.Kind = seg.transferType == .busCorridor
+                    ? .bus(seg.corridorName ?? "OMSA / SIT") : .transfer
+                out.append(RouteLeg(kind: kind, lineId: seg.lineId, from: seg.from, to: seg.to, stops: 0))
+            } else if let last = out.last, last.kind == .ride, last.lineId == seg.lineId {
+                out[out.count - 1] = RouteLeg(kind: .ride, lineId: last.lineId, from: last.from, to: seg.to, stops: last.stops + 1)
             } else {
-                out.append(RouteLeg(lineId: seg.lineId, from: seg.from, to: seg.to, stops: 1))
+                out.append(RouteLeg(kind: .ride, lineId: seg.lineId, from: seg.from, to: seg.to, stops: 1))
             }
         }
         return out
@@ -57,9 +71,7 @@ struct RouteItineraryPanel: View {
             if let first = route.legs.first {
                 HStack(spacing: Space.xs) {
                     Text(app.t("Primero", "First")).font(.caption.weight(.semibold)).foregroundStyle(Brand.subtle)
-                    LineBadge(lineId: first.lineId)
-                    Text(app.t("hasta \(first.to.officialName) · \(first.stops) parada(s)", "to \(first.to.officialName) · \(first.stops) stop(s)"))
-                        .font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.85)
+                    LegLabel(leg: first, detailed: true)
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -67,9 +79,8 @@ struct RouteItineraryPanel: View {
                 ScrollView(.horizontal) {
                     HStack(spacing: Space.xs) {
                         ForEach(Array(route.legs.dropFirst().enumerated()), id: \.offset) { _, leg in
-                            Image(systemName: "arrow.triangle.swap").font(.caption2).foregroundStyle(Brand.subtle)
-                            LineBadge(lineId: leg.lineId)
-                            Text(leg.to.officialName).font(.caption).lineLimit(1)
+                            Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Brand.subtle)
+                            LegLabel(leg: leg, detailed: false)
                         }
                     }
                     .padding(.trailing, Space.l)
@@ -77,7 +88,7 @@ struct RouteItineraryPanel: View {
                 .scrollIndicators(.hidden)
                 .chipRowFade()
                 .accessibilityLabel(app.t("Luego: ", "Then: ") + route.legs.dropFirst()
-                    .map { "\($0.lineId) \(app.t("hasta", "to")) \($0.to.officialName)" }.joined(separator: ", "))
+                    .map { LegLabel.spoken($0, lang: app.lang) }.joined(separator: ", "))
             }
             Label(app.t("Planificado · no es posición en vivo · red verificada el \(app.red.lastVerifiedDate)",
                         "Planned · not live positions · network verified \(app.red.lastVerifiedDate)"),
@@ -86,6 +97,46 @@ struct RouteItineraryPanel: View {
         }
         .padding(Space.m)
         .adaptiveGlass(.regular, in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
+    }
+}
+
+/// Un paso del itinerario: línea, bus de corredor o cambio a pie
+struct LegLabel: View {
+    let leg: RouteLeg
+    /// true en "Primero": paradas o nombre del cambio; false en la fila compacta
+    let detailed: Bool
+    @EnvironmentObject private var app: AppState
+
+    var body: some View {
+        HStack(spacing: Space.xs) {
+            switch leg.kind {
+            case .ride:
+                LineBadge(lineId: leg.lineId)
+                Text(detailed ? app.t("hasta \(leg.to.officialName) · \(leg.stops) parada(s)",
+                                      "to \(leg.to.officialName) · \(leg.stops) stop(s)")
+                              : leg.to.officialName)
+            case .bus(let name):
+                Image(systemName: "bus.fill").foregroundStyle(Brand.warn)
+                Text(detailed ? app.t("\(name) hasta \(leg.to.officialName)", "\(name) to \(leg.to.officialName)")
+                              : app.t("Bus a \(leg.to.officialName)", "Bus to \(leg.to.officialName)"))
+            case .transfer:
+                Image(systemName: "figure.walk").foregroundStyle(Brand.subtle)
+                // Mismo nombre que en la pantalla Ruta (TransferCallout)
+                Text(detailed ? TransferCallout.info(from: leg.from, to: leg.to, lang: app.lang).title
+                              : app.t("Cambio a \(leg.lineId)", "Transfer to \(leg.lineId)"))
+            }
+        }
+        .font(detailed ? .footnote.weight(.semibold) : .caption)
+        .lineLimit(detailed ? 2 : 1)
+        .minimumScaleFactor(0.85)
+    }
+
+    static func spoken(_ leg: RouteLeg, lang: Lang) -> String {
+        switch leg.kind {
+        case .ride: "\(leg.lineId) \(lang.pick("hasta", "to")) \(leg.to.officialName)"
+        case .bus(let name): "\(name) \(lang.pick("hasta", "to")) \(leg.to.officialName)"
+        case .transfer: TransferCallout.info(from: leg.from, to: leg.to, lang: lang).title
+        }
     }
 }
 
