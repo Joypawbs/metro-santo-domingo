@@ -133,15 +133,37 @@ struct StationSheet: View {
 
     private var whatsAppButton: some View {
         let share = Commuter.whatsAppArrival(station, route: app.currentRoute, lang: app.lang)
-        return Button {
-            openURL(share.url)
-        } label: {
-            Label(app.t("Avisar llegada por WhatsApp", "Share arrival on WhatsApp"), systemImage: "message.fill")
-                .font(.body.weight(.semibold))
-                .frame(maxWidth: .infinity)
+        // Una sola fila fija: WhatsApp y, al lado, Compartir y Ruta a pie (usables a media altura)
+        return HStack(spacing: Space.s) {
+            Button {
+                openURL(share.url)
+            } label: {
+                Label(app.t("Avisar por WhatsApp", "WhatsApp arrival"), systemImage: "message.fill")
+                    .font(.body.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .frame(maxWidth: .infinity)
+            }
+            .adaptiveGlassButton(prominent: true)
+            .tint(Color(hex: "#128C4A")) // verde oscuro: texto blanco a 4.9:1
+            .accessibilityLabel(app.t("Avisar llegada por WhatsApp", "Share arrival on WhatsApp"))
+
+            ShareLink(item: share.text) {
+                Image(systemName: "square.and.arrow.up").font(.body.weight(.semibold)).frame(width: 28)
+            }
+            .adaptiveGlassButton()
+            .accessibilityLabel(app.t("Compartir", "Share"))
+
+            Button {
+                app.walkingTarget = nil
+                app.walkingTarget = station
+                dismiss()
+            } label: {
+                Image(systemName: "figure.walk").font(.body.weight(.semibold)).frame(width: 28)
+            }
+            .adaptiveGlassButton()
+            .accessibilityLabel(app.t("Ruta a pie", "Walk route"))
         }
-        .adaptiveGlassButton(prominent: true)
-        .tint(Color(hex: "#128C4A")) // verde oscuro: texto blanco a 4.9:1
         .controlSize(.large)
         .padding(.horizontal, Space.m)
         .padding(.vertical, Space.s)
@@ -154,22 +176,8 @@ struct StationSheet: View {
     // MARK: Acciones
 
     private var actions: some View {
-        let share = Commuter.whatsAppArrival(station, route: app.currentRoute, lang: app.lang)
+        // Compartir y Ruta a pie están en el pie fijo (siempre a mano)
         return VStack(spacing: Space.s) {
-            HStack(spacing: Space.s) {
-                ShareLink(item: share.text) {
-                    Label(app.t("Compartir", "Share"), systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
-                }
-                Button {
-                    app.walkingTarget = nil
-                    app.walkingTarget = station
-                    dismiss()
-                } label: {
-                    Label(app.t("Ruta a pie", "Walk route"), systemImage: "figure.walk").frame(maxWidth: .infinity)
-                }
-            }
-            .adaptiveGlassButton()
-
             HStack(spacing: Space.s) {
                 Button {
                     app.originId = station.id
@@ -229,7 +237,7 @@ struct StationSheet: View {
                                      : app.t("Acceso sin escalones no verificado", "Step-free access not verified"),
                   systemImage: a.stepFreeVerified ? "checkmark.circle.fill" : "xmark.circle")
                 .foregroundStyle(a.stepFreeVerified ? Brand.ok : Brand.subtle)
-            Text(app.t(a.statusNoteEs, a.statusNoteEn)).font(.caption).foregroundStyle(Brand.subtle)
+            NoteText(raw: app.t(a.statusNoteEs, a.statusNoteEn))
             VerificationTag(status: a.verificationStatus)
         }
         .font(.subheadline)
@@ -261,7 +269,7 @@ struct StationSheet: View {
                     }
                     Text("\(transferLabel(c.transferType)) · \(Int(c.walkingMinutes)) min \(app.t("a pie", "walk"))")
                         .font(.caption).foregroundStyle(Brand.subtle)
-                    Text(app.t(c.notesEs, c.notesEn)).font(.caption).foregroundStyle(Brand.subtle)
+                    NoteText(raw: app.t(c.notesEs, c.notesEn))
                 }
             }
         }
