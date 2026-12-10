@@ -65,6 +65,8 @@ struct ChatMessage: Codable, Hashable, Identifiable {
     var links: [GroundingLink] = []
     var routeStationIds: [String]? = nil
     var source: String? = nil
+    /// Por qué respondió el motor local (los chats guardados antes no lo traen: queda nil)
+    var fallback: FallbackReason? = nil
     var date = Date()
 }
 

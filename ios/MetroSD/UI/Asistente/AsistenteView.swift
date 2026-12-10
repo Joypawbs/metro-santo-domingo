@@ -11,7 +11,8 @@ struct AsistenteView: View {
     @FocusState private var focused: Bool
 
     private var quick: [String] {
-        [app.t("¿Cuánto cuesta el pasaje integrado?", "How much is the integrated fare?"),
+        [app.t("Desde donde estoy, ¿cómo llego a la UASD?", "From where I am, how do I get to UASD?"),
+         app.t("¿Cuánto cuesta el pasaje integrado?", "How much is the integrated fare?"),
          app.t("¿Cómo voy de Los Alcarrizos a la UASD?", "How do I get from Los Alcarrizos to UASD?"),
          app.t("¿A qué hora cierra el Metro?", "When does the Metro close?"),
          app.t("¿Qué estaciones tienen ascensor?", "Which stations have elevators?")]
@@ -80,8 +81,11 @@ struct AsistenteView: View {
                 MetroGlassBadge(size: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(app.t("Asistente independiente", "Independent assistant")).font(.headline)
-                    Text(Gemini.isAvailable ? app.t("Con Gemini · responde con datos de OPRET y FITRAM", "With Gemini · answers from OPRET and FITRAM data")
-                                            : app.t("Sin conexión · motor local de rutas y tarifas", "Offline · local route and fare engine"))
+                    // Promete solo lo que puede cumplir: si Gemini no responde, lo dice cada burbuja
+                    Text(Gemini.isAvailable ? app.t("Gemini con datos de OPRET y FITRAM · si no responde, contesta el motor local",
+                                                    "Gemini with OPRET and FITRAM data · if it doesn’t answer, the local engine does")
+                                            : app.t("Solo motor local en esta instalación (sin clave de Gemini) · rutas y tarifas sin conexión",
+                                                    "Local engine only in this install (no Gemini key) · offline routes and fares"))
                         .font(.caption).foregroundStyle(Brand.subtle)
                 }
             }
@@ -172,14 +176,22 @@ struct AsistenteView: View {
         let history = app.chat.map { Gemini.Turn(fromUser: $0.fromUser, text: $0.text) }
         app.chat.append(ChatMessage(fromUser: true, text: text))
         thinking = true
+        // La ubicación se pide solo al usarla: en modo Mapas o si la pregunta sale "desde donde estoy",
+        // en cualquier modo. Sin permiso no se inventan coordenadas (Mapas usa su punto de referencia).
         var coords: Coordinates?
-        if app.assistantMode == .maps, let loc = await LocationProvider.shared.current() {
+        var nearest: NearestStation?
+        if app.assistantMode == .maps || HereRouting.mentionsHere(text),
+           let loc = await LocationProvider.shared.current() {
             coords = Coordinates(lat: loc.coordinate.latitude, lng: loc.coordinate.longitude)
+            nearest = TransitEngine.nearestStation(lat: loc.coordinate.latitude, lng: loc.coordinate.longitude,
+                                                   in: app.red, onlyStepFree: app.requireStepFree)
         }
-        let reply = await Gemini.chat(text, history: history, mode: app.assistantMode, location: coords, red: app.red)
+        let reply = await Gemini.chat(text, history: history, mode: app.assistantMode, location: coords,
+                                      nearest: nearest, lang: app.lang, red: app.red)
         thinking = false
         app.chat.append(ChatMessage(fromUser: false, text: reply.text, links: reply.links,
-                                    routeStationIds: reply.route.map { [$0.origin.id, $0.destination.id] }, source: reply.source))
+                                    routeStationIds: reply.route.map { [$0.origin.id, $0.destination.id] },
+                                    source: reply.source, fallback: reply.fallback))
     }
 }
 
@@ -188,6 +200,18 @@ private struct Bubble: View {
     let message: ChatMessage
     @ObservedObject var speaker: Speaker
     @EnvironmentObject private var app: AppState
+
+    /// Quién respondió y, si fue el motor local, por qué (sin exponer la clave)
+    @ViewBuilder private var sourceLabel: some View {
+        if message.source == "local" {
+            Label {
+                Text(app.t("Motor local", "Local engine") + (message.fallback.map { " · " + $0.label(app.lang) } ?? ""))
+            } icon: { Image(systemName: "internaldrive") }
+            .font(.caption2).foregroundStyle(Brand.subtle)
+        } else {
+            Label("Gemini", systemImage: "sparkles").font(.caption2).foregroundStyle(Brand.subtle)
+        }
+    }
 
     var body: some View {
         if message.fromUser {
@@ -235,8 +259,7 @@ private struct Bubble: View {
                     .scrollIndicators(.hidden)
                 }
                 HStack {
-                    Text(message.source == "local" ? app.t("Motor sin conexión", "Offline engine") : "Gemini")
-                        .font(.caption2).foregroundStyle(Brand.subtle)
+                    sourceLabel
                     Spacer()
                     Button { Task { await speaker.toggle(message.text, lang: app.lang) } } label: {
                         Image(systemName: speaker.isSpeaking ? "stop.circle" : "speaker.wave.2")

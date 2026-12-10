@@ -41,7 +41,7 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
-        NSLocationWhenInUseUsageDescription: "Metro SD usa tu ubicación para encontrar la estación más cercana, trazar la ruta a pie y validar coordenadas."
+        NSLocationWhenInUseUsageDescription: "Metro SD usa tu ubicación para encontrar la estación más cercana, trazar la ruta a pie, validar coordenadas y, cuando le preguntas al asistente desde donde estás, calcular la ruta desde ahí."
         NSMicrophoneUsageDescription: "Metro SD usa el micrófono solo mientras dictas una pregunta al asistente."
         NSSpeechRecognitionUsageDescription: "Metro SD convierte tu voz en texto para preguntarle al asistente."
         LSApplicationQueriesSchemes: [whatsapp]
