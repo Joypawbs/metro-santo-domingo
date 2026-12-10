@@ -180,11 +180,14 @@ enum BottomBars {
 private struct TabBarClearance: ViewModifier {
     @EnvironmentObject private var app: AppState
 
+    /// En iOS 26+ la Ventana SIT es accesorio de la barra y el sistema ya la descuenta;
+    /// antes de iOS 26 flota encima (overlay) y hay que reservar su alto aquí.
+    private var sit: CGFloat {
+        if #available(iOS 26, *) { return 0 }
+        return app.timerStartedAt != nil ? BottomBars.sitHeight : 0
+    }
+
     func body(content: Content) -> some View {
-        // En iOS 26+ la Ventana SIT es accesorio de la barra y el sistema ya la descuenta;
-        // antes de iOS 26 flota encima (overlay) y hay que reservar su alto aquí.
-        let sit: CGFloat
-        if #available(iOS 26, *) { sit = 0 } else { sit = app.timerStartedAt != nil ? BottomBars.sitHeight : 0 }
         content
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear
