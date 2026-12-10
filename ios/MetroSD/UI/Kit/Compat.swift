@@ -130,12 +130,12 @@ struct EmptyStateView<LabelContent: View, Description: View, Actions: View>: Vie
 
     var body: some View {
         if #available(iOS 17, *) {
-            ContentUnavailableView { label } description: { description } actions: { actions }
+            ContentUnavailableView { label } description: { description.foregroundStyle(Brand.subtle) } actions: { actions }
         } else {
             VStack(spacing: Space.s) {
-                label.labelStyle(.iconOnly).font(.system(size: 44)).foregroundStyle(.secondary)
+                label.labelStyle(.iconOnly).font(.system(size: 44)).foregroundStyle(Brand.subtle)
                 label.labelStyle(.titleOnly).font(.title2.bold())
-                description.font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                description.font(.subheadline).foregroundStyle(Brand.subtle).multilineTextAlignment(.center)
                 actions.padding(.top, Space.xs)
             }
             .padding(Space.xl)
@@ -166,9 +166,9 @@ struct SearchEmptyView: View {
 
 // MARK: - Espacio bajo las barras flotantes
 
-/// Alto que ocupa la "Ventana SIT" sobre la barra de pestañas (48 de la cápsula + 8 de aire)
+/// Espacio de las barras flotantes. La "Ventana SIT" flotante de iOS 16–18 mide 40 + 8 de aire.
 enum BottomBars {
-    static let sitHeight: CGFloat = 56
+    static let sitHeight: CGFloat = 48
     /// Aire extra al final de cada lista para que lo último no quede pegado a la barra
     static let breathing: CGFloat = Space.m
 
