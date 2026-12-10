@@ -49,40 +49,55 @@ struct RutaView: View {
     // MARK: Destinos frecuentes
 
     private var shortcuts: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            SectionHeader(title: app.t("Mis destinos frecuentes", "Frequent commutes"),
-                          subtitle: editingShortcuts ? app.t("Toca uno para guardar la ruta actual", "Tap one to save the current route")
-                                                     : app.t("Un toque, sin conexión", "One tap, offline")) {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            HStack {
+                Text(editingShortcuts ? app.t("Toca un atajo para guardar ahí la ruta actual", "Tap a shortcut to save the current route there")
+                                      : app.t("Atajos · un toque, sin conexión", "Shortcuts · one tap, offline"))
+                    .font(.footnote.weight(.medium)).foregroundStyle(Brand.subtle)
+                Spacer()
                 Button(editingShortcuts ? app.t("Listo", "Done") : app.t("Editar", "Edit")) {
                     Motion.run(Motion.snappy) { editingShortcuts.toggle() }
                 }
-                .adaptiveGlassButton()
+                .font(.footnote.weight(.semibold))
             }
-            HStack(spacing: Space.s) {
-                ForEach(app.shortcuts) { s in
-                    Button {
-                        if editingShortcuts {
-                            if let i = app.shortcuts.firstIndex(where: { $0.id == s.id }) {
-                                app.shortcuts[i].originId = app.originId
-                                app.shortcuts[i].destinationId = app.destinationId
+            ScrollView(.horizontal) {
+                GlassGroup(spacing: 8) {
+                    HStack(spacing: 8) {
+                        ForEach(app.shortcuts) { s in
+                            GlassChip(title: app.t(s.labelEs, s.labelEn), systemImage: s.symbol,
+                                      selected: app.originId == s.originId && app.destinationId == s.destinationId,
+                                      tint: editingShortcuts ? .orange : .accentColor) {
+                                if editingShortcuts {
+                                    if let i = app.shortcuts.firstIndex(where: { $0.id == s.id }) {
+                                        app.shortcuts[i].originId = app.originId
+                                        app.shortcuts[i].destinationId = app.destinationId
+                                    }
+                                    app.showToast(app.t("\(s.labelEs) actualizado", "\(s.labelEn) updated"))
+                                } else {
+                                    Motion.run { app.originId = s.originId; app.destinationId = s.destinationId }
+                                }
                             }
-                            app.showToast(app.t("\(s.labelEs) actualizado", "\(s.labelEn) updated"))
-                        } else {
-                            Motion.run { app.originId = s.originId; app.destinationId = s.destinationId }
+                            .accessibilityHint(app.red.station(s.destinationId)?.officialName ?? "")
                         }
-                    } label: {
-                        VStack(spacing: 4) {
-                            Image(systemName: s.symbol).font(.title3)
-                            Text(app.t(s.labelEs, s.labelEn)).font(.subheadline.weight(.semibold))
-                            Text(app.red.station(s.destinationId)?.officialName ?? "").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        if !editingShortcuts {
+                            ForEach(presets) { p in
+                                GlassChip(title: app.t(p.es, p.en), systemImage: "arrow.triangle.turn.up.right.diamond",
+                                          selected: app.originId == p.from && app.destinationId == p.to) {
+                                    Motion.run {
+                                        app.originId = p.from
+                                        app.destinationId = p.to
+                                        app.includeBusCorridor = p.bus
+                                    }
+                                }
+                            }
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, Space.s)
-                        .surface(Radius.small, tint: editingShortcuts ? .orange : nil)
                     }
-                    .pressable()
+                    .padding(.vertical, 4)
+                    .padding(.trailing, Space.xl)
                 }
             }
+            .scrollIndicators(.hidden)
+            .chipRowFade()
         }
     }
 
@@ -90,26 +105,6 @@ struct RutaView: View {
 
     private var selector: some View {
         return VStack(alignment: .leading, spacing: Space.m) {
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(presets) { p in
-                        Button(app.t(p.es, p.en)) {
-                            Motion.run {
-                                app.originId = p.from
-                                app.destinationId = p.to
-                                app.includeBusCorridor = p.bus
-                            }
-                        }
-                        .adaptiveGlassButton()
-                        .font(.subheadline)
-                    }
-                }
-                .padding(.vertical, 4)
-                .padding(.trailing, Space.xl)
-            }
-            .scrollIndicators(.hidden)
-            .chipRowFade()
-
             VStack(spacing: 0) {
                 HStack {
                     VStack(spacing: 0) {
@@ -127,13 +122,13 @@ struct RutaView: View {
                 Toggle(isOn: $app.requireStepFree) {
                     Label { VStack(alignment: .leading) {
                         Text(app.t("Ruta sin escalones (Ley 5-13)", "Step-free route (Law 5-13)"))
-                        Text(app.t("Prioriza ascensores y rampas", "Prioritizes elevators & ramps")).font(.caption).foregroundStyle(.secondary)
+                        Text(app.t("Prioriza ascensores y rampas", "Prioritizes elevators & ramps")).font(.caption).foregroundStyle(Brand.subtle)
                     } } icon: { Image(systemName: "figure.roll") }
                 }
                 Toggle(isOn: $app.includeBusCorridor) {
                     Label { VStack(alignment: .leading) {
                         Text(app.t("Corredor de autobús SIT / OMSA", "SIT / OMSA bus corridor"))
-                        Text(app.t("Combina con autobús (tarifa integrada)", "Combine with bus (integrated fare)")).font(.caption).foregroundStyle(.secondary)
+                        Text(app.t("Combina con autobús (tarifa integrada)", "Combine with bus (integrated fare)")).font(.caption).foregroundStyle(Brand.subtle)
                     } } icon: { Image(systemName: "bus.fill") }
                 }
             }
@@ -151,12 +146,12 @@ struct RutaView: View {
         return VStack(alignment: .leading, spacing: Space.m) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(app.t("Tarifa", "Fare")).font(.caption).foregroundStyle(.secondary)
+                    Text(app.t("Tarifa", "Fare")).font(.caption).foregroundStyle(Brand.subtle)
                     Text(Money.rd(r.fareDOP)).font(.system(.largeTitle, design: .rounded).bold()).contentTransition(.numericText())
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(app.t("Tiempo", "Time")).font(.caption).foregroundStyle(.secondary)
+                    Text(app.t("Tiempo", "Time")).font(.caption).foregroundStyle(Brand.subtle)
                     Text("~\(r.totalMinutes) min").font(.title2.bold()).monospacedDigit().contentTransition(.numericText())
                 }
             }
@@ -166,9 +161,9 @@ struct RutaView: View {
                     if id != r.linesUsed.last { Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.secondary) }
                 }
                 Spacer()
-                Text(app.t("\(r.orderedStations.count) paradas", "\(r.orderedStations.count) stops")).font(.caption).foregroundStyle(.secondary)
+                Text(app.t("\(r.orderedStations.count) paradas", "\(r.orderedStations.count) stops")).font(.caption).foregroundStyle(Brand.subtle)
             }
-            Text(r.fareExplanation(app.lang)).font(.footnote).foregroundStyle(.secondary)
+            Text(r.fareExplanation(app.lang)).font(.footnote).foregroundStyle(Brand.subtle)
             if !r.corridorNames.isEmpty {
                 Label(r.corridorNames.joined(separator: " · "), systemImage: "bus").font(.footnote)
             }
@@ -188,7 +183,7 @@ struct RutaView: View {
                     Text("\(Money.rd(alt.fareDOP)) · ~\(alt.totalMinutes) min").bold()
                 }
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Brand.subtle)
             }
             GlassGroup(spacing: 8) {
                 HStack(spacing: 8) {
@@ -231,8 +226,8 @@ struct RutaView: View {
                     .frame(width: 16)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(st.officialName).font(i == 0 || i == r.orderedStations.count - 1 ? .body.bold() : .subheadline)
-                        if i == 0 { Text(app.t("Abordaje", "Boarding")).font(.caption).foregroundStyle(.secondary) }
-                        if i == r.orderedStations.count - 1 { Text(app.t("Llegada", "Arrival")).font(.caption).foregroundStyle(.secondary) }
+                        if i == 0 { Text(app.t("Abordaje", "Boarding")).font(.caption).foregroundStyle(Brand.subtle) }
+                        if i == r.orderedStations.count - 1 { Text(app.t("Llegada", "Arrival")).font(.caption).foregroundStyle(Brand.subtle) }
                     }
                     .padding(.top, 6)
                     Spacer()
@@ -270,7 +265,7 @@ struct RutaView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(s.label).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
                                 Text("\(app.red.station(s.originId)?.officialName ?? "?") → \(app.red.station(s.destinationId)?.officialName ?? "?")")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(.caption).foregroundStyle(Brand.subtle)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -303,14 +298,17 @@ private struct TransferCallout: View {
                 .foregroundStyle(info.free ? Brand.ok : Brand.warn)
             VStack(alignment: .leading, spacing: 2) {
                 Text(info.title).font(.subheadline.bold())
-                Text(info.subtitle).font(.caption).foregroundStyle(.secondary)
+                Text(info.subtitle).font(.caption).foregroundStyle(Brand.subtle)
                 Text(app.t("\(String(format: "%g", segment.minutes)) min caminando", "\(String(format: "%g", segment.minutes)) min walk"))
-                    .font(.caption2).foregroundStyle(.secondary)
+                    .font(.caption2).foregroundStyle(Brand.subtle)
             }
         }
-        .padding(Space.s)
+        .padding(.vertical, Space.xs)
+        .padding(.leading, Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .surface(Radius.small, tint: info.free ? .green : .orange)
+        .overlay(alignment: .leading) {
+            Capsule().fill(info.free ? Brand.ok : Brand.warn).frame(width: 3)
+        }
         .padding(.leading, 26)
         .padding(.vertical, 4)
     }

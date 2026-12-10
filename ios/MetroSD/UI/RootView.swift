@@ -70,7 +70,7 @@ struct WindowAccessory: View {
                         Text(s.isActive ? s.remainingFormatted : app.t("Vencida", "Expired")).monospacedDigit().font(.subheadline.bold())
                     } else {
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(app.t("Ventana SIT", "SIT window")).font(.caption2).foregroundStyle(.secondary)
+                            Text(app.t("Ventana SIT", "SIT window")).font(.caption2).foregroundStyle(Brand.subtle)
                             Text(s.isActive ? s.remainingFormatted : app.t("Vencida", "Expired"))
                                 .font(.subheadline.bold()).monospacedDigit().contentTransition(.numericText(countsDown: true))
                         }
