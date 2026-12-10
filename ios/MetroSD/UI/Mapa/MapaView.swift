@@ -64,7 +64,7 @@ struct MapaView: View {
                 HStack(spacing: Space.s) {
                     Image(systemName: "magnifyingglass").foregroundStyle(Brand.subtle)
                     TextField("", text: $query,
-                              prompt: Text(app.t("Buscar Metro o Teleférico…", "Search Metro or Cable Car…")).foregroundColor(Brand.subtle))
+                              prompt: Text(app.t("Buscar estación…", "Search station…")).foregroundColor(Brand.subtle))
                         .focused($searchFocused)
                         .submitLabel(.search)
                         .onSubmit { if let first = suggestions.first { open(first) } }
@@ -115,6 +115,8 @@ struct MapaView: View {
             .scrollIndicators(.hidden)
             .chipRowFade()
             .padding(.horizontal, -Space.m)
+            // Solo aparece si la red está cerrada o cierra en menos de una hora
+            ServiceBanner()
         }
         .padding(.horizontal, Space.m)
         .padding(.top, Space.xs)
@@ -125,7 +127,7 @@ struct MapaView: View {
     private var fabs: some View {
         GlassGroup(spacing: 12) {
             VStack(spacing: 12) {
-                fab("sparkles", app.t("Preguntar al asistente", "Ask the assistant")) { app.tab = .asistente }
+                // Sin botón de asistente aquí: ya es una pestaña. Solo lo propio del mapa: NFC y ubicación
                 fab("wave.3.right", app.t("Pago NFC (simulación)", "NFC payment (simulation)")) { app.sheet = .nfc }
                 Button { Task { await nearest() } } label: {
                     Group {
@@ -201,12 +203,7 @@ struct MapaView: View {
     private func nearest() async {
         locating = true
         defer { locating = false }
-        guard let loc = await LocationProvider.shared.current() else {
-            app.showToast(app.t("Activa la ubicación para buscar la estación más cercana", "Turn on location to find the nearest station"))
-            return
-        }
-        guard let n = TransitEngine.nearestStation(lat: loc.coordinate.latitude, lng: loc.coordinate.longitude,
-                                                   in: app.red, onlyStepFree: app.requireStepFree) else { return }
+        guard let n = await app.nearestToMe() else { return }
         app.showToast(app.t("\(n.station.officialName): \(n.distanceMeters) m · \(n.walkingMinutes) min a pie",
                             "\(n.station.officialName): \(n.distanceMeters) m · \(n.walkingMinutes) min walk"))
         app.walkingTarget = n.station
