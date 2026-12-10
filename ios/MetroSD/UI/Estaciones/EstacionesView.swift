@@ -64,7 +64,7 @@ struct EstacionesView: View {
                             }
                         }
                     } footer: {
-                        Text(app.t(line.scheduleSummaryEs, line.scheduleSummaryEn))
+                        NoteText(raw: app.t(line.scheduleSummaryEs, line.scheduleSummaryEn), font: .footnote)
                     }
                 }
             }

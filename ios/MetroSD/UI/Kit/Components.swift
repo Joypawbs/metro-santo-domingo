@@ -182,3 +182,75 @@ struct MarkdownText: View {
         return out
     }
 }
+
+// MARK: - Datos pendientes de verificar
+
+/// Los datos de la red marcan lo no confirmado con "TODO_VERIFICAR" dentro del texto. Aquí solo
+/// se separa para mostrarlo: el texto limpio por un lado y el detalle pendiente por otro.
+/// Los datos (y las pruebas de paridad con la web) no cambian.
+enum PendingNote {
+    static let token = "TODO_VERIFICAR"
+
+    static func split(_ raw: String) -> (text: String, pending: String?) {
+        guard raw.contains(token) else { return (raw, nil) }
+        var text = raw
+        var pending = ""
+        // 1) "… (TODO_VERIFICAR: detalle)" o "(TODO_VERIFICAR detalle)"
+        if let m = firstMatch(#"\s*\(TODO_VERIFICAR:?\s*([^)]*)\)"#, in: text) {
+            pending = m.group; text = m.removed
+        // 2) "(Santo Domingo Oeste / Haina — TODO_VERIFICAR)": solo la marca, sin detalle
+        } else if let m = firstMatch(#"\s*[—–-]\s*TODO_VERIFICAR\b"#, in: text) {
+            text = m.removed
+        // 3) "TODO_VERIFICAR: detalle" hasta el final
+        } else if let m = firstMatch(#"TODO_VERIFICAR:?\s*(.*)$"#, in: text) {
+            pending = m.group; text = m.removed
+        }
+        text = text.replacingOccurrences(of: #"\s+([.,;])"#, with: "$1", options: .regularExpression)
+            .replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"\.{2,}"#, with: ".", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+        if text == "." { text = "" }
+        return (text, pending.trimmingCharacters(in: .whitespaces))
+    }
+
+    /// Para textos largos (respuesta del motor local): la marca se lee como "por verificar"
+    static func humanized(_ s: String, lang: Lang) -> String {
+        s.replacingOccurrences(of: "`\(token)`", with: token)
+         .replacingOccurrences(of: token, with: lang.pick("por verificar", "to verify"))
+    }
+
+    private static func firstMatch(_ pattern: String, in s: String) -> (group: String, removed: String)? {
+        guard let re = try? NSRegularExpression(pattern: pattern),
+              let m = re.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)),
+              let whole = Range(m.range, in: s) else { return nil }
+        var group = ""
+        if m.numberOfRanges > 1, let g = Range(m.range(at: 1), in: s) { group = String(s[g]) }
+        var removed = s
+        removed.removeSubrange(whole)
+        return (group, removed)
+    }
+}
+
+/// Texto de datos con su marca "Por verificar" (en vez de mostrar TODO_VERIFICAR crudo)
+struct NoteText: View {
+    let raw: String
+    var font: Font = .caption
+    @EnvironmentObject private var app: AppState
+
+    var body: some View {
+        let note = PendingNote.split(raw)
+        VStack(alignment: .leading, spacing: 2) {
+            if !note.text.isEmpty { Text(note.text) }
+            if let pending = note.pending {
+                Label {
+                    Text(pending.isEmpty ? app.t("Por verificar", "To verify")
+                                         : app.t("Por verificar: \(pending)", "To verify: \(pending)"))
+                } icon: {
+                    Image(systemName: "questionmark.circle.fill").foregroundStyle(Brand.warn)
+                }
+            }
+        }
+        .font(font)
+        .foregroundStyle(Brand.subtle)
+    }
+}

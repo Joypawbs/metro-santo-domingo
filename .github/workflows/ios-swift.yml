@@ -128,6 +128,10 @@ jobs:
           shot fin_ruta -tab ruta -idioma en -ventana -alFinal
           shot fin_billetera -tab billetera -tarjetaPrueba -ventana -alFinal
           shot fin_estaciones -tab estaciones -ventana -alFinal
+          # Mitad de lista con la Ventana SIT: cuánto tapa
+          shot estaciones_sit -tab estaciones -ventana
+          # Hoja con la Ventana SIT activa (pie fijo: WhatsApp, Compartir, Ruta a pie)
+          shot hoja_estacion_sit -tab mapa -ventana -estacion L1_JUAN_PABLO_DUARTE -abrir estacion
           # Asistente de verdad: una consulta y la línea ASISTENTE_FUENTE que imprime la app
           xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
           xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -reiniciar -tab asistente -ventana -alFinal \

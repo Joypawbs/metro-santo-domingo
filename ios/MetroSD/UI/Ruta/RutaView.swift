@@ -163,29 +163,8 @@ struct RutaView: View {
                 Spacer()
                 Text(app.t("\(r.orderedStations.count) paradas", "\(r.orderedStations.count) stops")).font(.caption).foregroundStyle(Brand.subtle)
             }
-            Text(r.fareExplanation(app.lang)).font(.footnote).foregroundStyle(Brand.subtle)
-            if !r.corridorNames.isEmpty {
-                Label(r.corridorNames.joined(separator: " · "), systemImage: "bus").font(.footnote)
-            }
-            if r.hasPhasedOrTestingStations {
-                Label(app.t("Incluye estaciones en pruebas o por fases (por verificar).", "Includes stations in testing or phased (to verify)."),
-                      systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(Brand.warn)
-            }
-            if app.requireStepFree {
-                Label(r.isFullyStepFree ? app.t("Toda la ruta es sin escalones", "Whole route is step-free")
-                                        : app.t("Hay estaciones sin acceso a nivel verificado", "Some stations lack verified step-free access"),
-                      systemImage: "figure.roll").font(.footnote).foregroundStyle(r.isFullyStepFree ? Brand.ok : Brand.warn)
-            }
-            if let alt, alt.fareDOP != r.fareDOP || alt.totalMinutes != r.totalMinutes {
-                HStack {
-                    Image(systemName: "arrow.left.arrow.right")
-                    Text(app.includeBusCorridor ? app.t("Sin corredor:", "Without corridor:") : app.t("Con corredor:", "With corridor:"))
-                    Text("\(Money.rd(alt.fareDOP)) · ~\(alt.totalMinutes) min").bold()
-                }
-                .font(.footnote)
-                .foregroundStyle(Brand.subtle)
-            }
-            // Acción principal a todo el ancho; las secundarias debajo, cada una en una línea
+            // Acciones justo después de las líneas: se ven sin bajar (antes quedaban bajo la barra
+            // de pestañas, detrás de la explicación de tarifa). Principal a todo el ancho; las otras debajo
             GlassGroup(spacing: 8) {
                 VStack(spacing: 8) {
                     Button { app.showOnMap(r) } label: {
@@ -211,6 +190,28 @@ struct RutaView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                 }
+            }
+            Text(r.fareExplanation(app.lang)).font(.footnote).foregroundStyle(Brand.subtle)
+            if !r.corridorNames.isEmpty {
+                Label(r.corridorNames.joined(separator: " · "), systemImage: "bus").font(.footnote)
+            }
+            if r.hasPhasedOrTestingStations {
+                Label(app.t("Incluye estaciones en pruebas o por fases (por verificar).", "Includes stations in testing or phased (to verify)."),
+                      systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(Brand.warn)
+            }
+            if app.requireStepFree {
+                Label(r.isFullyStepFree ? app.t("Toda la ruta es sin escalones", "Whole route is step-free")
+                                        : app.t("Hay estaciones sin acceso a nivel verificado", "Some stations lack verified step-free access"),
+                      systemImage: "figure.roll").font(.footnote).foregroundStyle(r.isFullyStepFree ? Brand.ok : Brand.warn)
+            }
+            if let alt, alt.fareDOP != r.fareDOP || alt.totalMinutes != r.totalMinutes {
+                HStack {
+                    Image(systemName: "arrow.left.arrow.right")
+                    Text(app.includeBusCorridor ? app.t("Sin corredor:", "Without corridor:") : app.t("Con corredor:", "With corridor:"))
+                    Text("\(Money.rd(alt.fareDOP)) · ~\(alt.totalMinutes) min").bold()
+                }
+                .font(.footnote)
+                .foregroundStyle(Brand.subtle)
             }
         }
         .padding(Space.m)

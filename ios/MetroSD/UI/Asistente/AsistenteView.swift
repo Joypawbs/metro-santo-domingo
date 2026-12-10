@@ -17,6 +17,8 @@ struct AsistenteView: View {
          app.t("¿Qué estaciones tienen ascensor?", "Which stations have elevators?")]
     }
 
+    private static let chatEnd = "fin-del-chat"
+
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -32,12 +34,17 @@ struct AsistenteView: View {
                         }
                         .id("thinking")
                     }
+                    // Final real del chat: la última línea de la respuesta
+                    Color.clear.frame(height: 1).id(Self.chatEnd).accessibilityHidden(true)
                 }
                 .padding(Space.m)
             }
             .scrollDismissesKeyboard(.interactively)
             .onChangeCompat(of: app.chat.count) { _ in
-                if let last = app.chat.last { Motion.run { proxy.scrollTo(last.id, anchor: .top) } }
+                // Normalmente se lee la respuesta desde su inicio; en las capturas (-alFinal) se baja
+                // al final para comprobar que la última línea queda sobre el campo de texto
+                if ScrolledToEndForCI.on { proxy.scrollTo(Self.chatEnd, anchor: .bottom) }
+                else if let last = app.chat.last { Motion.run { proxy.scrollTo(last.id, anchor: .top) } }
             }
             .onChangeCompat(of: thinking) { now in if now { Motion.run { proxy.scrollTo("thinking", anchor: .bottom) } } }
         }
@@ -150,6 +157,10 @@ struct AsistenteView: View {
         .padding(.horizontal, Space.m)
         .padding(.top, Space.s)
         .padding(.bottom, Space.s + BottomBars.floatingSIT(active: app.timerStartedAt != nil))
+        // Fondo de barra que baja hasta el borde: el chat no se lee a través del campo de texto,
+        // de la Ventana SIT ni de la barra de pestañas (el texto pasa por debajo, no se mezcla)
+        .background(.bar, ignoresSafeAreaEdges: .bottom)
+        .overlay(alignment: .top) { Divider() }
     }
 
     private func send(_ raw: String) async {
@@ -189,7 +200,7 @@ private struct Bubble: View {
             }
         } else {
             VStack(alignment: .leading, spacing: Space.s) {
-                MarkdownText(text: message.text)
+                MarkdownText(text: PendingNote.humanized(message.text, lang: app.lang))
                 if let ids = message.routeStationIds, ids.count == 2,
                    let r = TransitEngine.route(from: ids[0], to: ids[1], options: RouteOptions(includeBusCorridor: true), in: app.red) {
                     Button { app.showOnMap(r) } label: {

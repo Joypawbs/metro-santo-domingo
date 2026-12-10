@@ -169,7 +169,7 @@ struct TarifasView: View {
                         Spacer()
                         if let cost = p.issuanceCostDOP { Text(cost == 0 ? app.t("Sin costo", "Free") : Money.rd(cost)).font(.caption.bold()) }
                     }
-                    Text(app.t(p.notesEs, p.notesEn)).font(.caption).foregroundStyle(Brand.subtle)
+                    NoteText(raw: app.t(p.notesEs, p.notesEn))
                     HStack {
                         if p.supportsIntegratedWindow {
                             Label(app.t("Ventana 90 min", "90-min window"), systemImage: "timer").font(.caption2).foregroundStyle(Brand.ok)
@@ -194,7 +194,7 @@ struct TarifasView: View {
                         Spacer()
                         Text("−\(e.discountPercent)%").font(.caption.bold()).foregroundStyle(Brand.ok)
                     }
-                    Text(app.t(e.conditionEs, e.conditionEn)).font(.caption).foregroundStyle(Brand.subtle)
+                    NoteText(raw: app.t(e.conditionEs, e.conditionEn))
                     VerificationTag(status: e.verificationStatus)
                 }
                 .padding(Space.m)
@@ -218,7 +218,7 @@ struct TarifasView: View {
                         Text(n.publishedDate).font(.caption).foregroundStyle(Brand.subtle)
                     }
                     Text(app.t(n.titleEs, n.titleEn)).font(.subheadline.bold())
-                    Text(app.t(n.bodyEs, n.bodyEn)).font(.caption).foregroundStyle(Brand.subtle)
+                    NoteText(raw: app.t(n.bodyEs, n.bodyEn))
                     if let s = summaries[n.id] {
                         VStack(alignment: .leading, spacing: 4) {
                             Label(app.t("Resumen IA", "AI summary"), systemImage: "sparkles").font(.caption.bold())

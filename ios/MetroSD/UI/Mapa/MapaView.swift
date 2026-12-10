@@ -69,7 +69,7 @@ struct MapaView: View {
                         .submitLabel(.search)
                         .onSubmit { if let first = suggestions.first { open(first) } }
                     if !query.isEmpty {
-                        Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                        Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Brand.subtle) }
                             .accessibilityLabel(app.t("Limpiar búsqueda", "Clear search"))
                     }
                 }
@@ -161,7 +161,7 @@ struct MapaView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(r.origin.officialName) → \(r.destination.officialName)").font(.subheadline.bold()).lineLimit(1)
                     Text("\(Money.rd(r.fareDOP)) · ~\(r.totalMinutes) min · \(r.linesUsed.joined(separator: " → "))")
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        .font(.caption).foregroundStyle(Brand.subtle).lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 Button { Motion.run { app.mapRoute = nil } } label: { Image(systemName: "xmark") }
