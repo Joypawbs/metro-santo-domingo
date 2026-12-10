@@ -185,19 +185,31 @@ struct RutaView: View {
                 .font(.footnote)
                 .foregroundStyle(Brand.subtle)
             }
+            // Acción principal a todo el ancho; las secundarias debajo, cada una en una línea
             GlassGroup(spacing: 8) {
-                HStack(spacing: 8) {
-                    Button { app.showOnMap(r) } label: { Label(app.t("Ver en el mapa", "View map"), systemImage: "map") }
-                        .adaptiveGlassButton(prominent: true)
-                    if r.requires90MinTimer {
-                        Button { app.startWindow() } label: { Label("90 min", systemImage: "timer") }
-                            .adaptiveGlassButton()
+                VStack(spacing: 8) {
+                    Button { app.showOnMap(r) } label: {
+                        Label(app.t("Ver en el mapa", "View on map"), systemImage: "map").frame(maxWidth: .infinity)
                     }
-                    Button {
-                        app.ask(app.t("Explícame la ruta de \(r.origin.officialName) a \(r.destination.officialName): transbordos, tarifa y consejos.",
-                                      "Explain the route from \(r.origin.officialName) to \(r.destination.officialName): transfers, fare and tips."))
-                    } label: { Label(app.t("Explicar IA", "Explain"), systemImage: "sparkles") }
+                    .adaptiveGlassButton(prominent: true)
+                    .controlSize(.large)
+                    HStack(spacing: 8) {
+                        if r.requires90MinTimer {
+                            Button { app.startWindow() } label: {
+                                Label(app.t("Iniciar 90 min", "Start 90 min"), systemImage: "timer").frame(maxWidth: .infinity)
+                            }
+                            .adaptiveGlassButton()
+                        }
+                        Button {
+                            app.ask(app.t("Explícame la ruta de \(r.origin.officialName) a \(r.destination.officialName): transbordos, tarifa y consejos.",
+                                          "Explain the route from \(r.origin.officialName) to \(r.destination.officialName): transfers, fare and tips."))
+                        } label: {
+                            Label(app.t("Explicar con IA", "Explain with AI"), systemImage: "sparkles").frame(maxWidth: .infinity)
+                        }
                         .adaptiveGlassButton()
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 }
             }
         }
