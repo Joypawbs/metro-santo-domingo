@@ -62,8 +62,9 @@ struct MapaView: View {
             HStack(spacing: Space.s) {
                 MetroGlassBadge(size: 44)
                 HStack(spacing: Space.s) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField(app.t("Buscar Metro o Teleférico…", "Search Metro or Cable Car…"), text: $query)
+                    Image(systemName: "magnifyingglass").foregroundStyle(Brand.subtle)
+                    TextField("", text: $query,
+                              prompt: Text(app.t("Buscar Metro o Teleférico…", "Search Metro or Cable Car…")).foregroundColor(Brand.subtle))
                         .focused($searchFocused)
                         .submitLabel(.search)
                         .onSubmit { if let first = suggestions.first { open(first) } }
@@ -107,10 +108,12 @@ struct MapaView: View {
                         }
                     }
                 }
-                .padding(.horizontal, Space.m)
+                .padding(.vertical, 4)
+                .padding(.leading, Space.m)
+                .padding(.trailing, Space.xl)
             }
             .scrollIndicators(.hidden)
-            .scrollClipDisabledCompat()
+            .chipRowFade()
             .padding(.horizontal, -Space.m)
         }
         .padding(.horizontal, Space.m)

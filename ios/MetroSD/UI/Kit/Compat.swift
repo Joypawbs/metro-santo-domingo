@@ -163,3 +163,63 @@ struct SearchEmptyView: View {
         }
     }
 }
+
+// MARK: - Espacio bajo las barras flotantes
+
+/// Alto que ocupa la "Ventana SIT" sobre la barra de pestañas (48 de la cápsula + 8 de aire)
+enum BottomBars {
+    static let sitHeight: CGFloat = 56
+    /// Aire extra al final de cada lista para que lo último no quede pegado a la barra
+    static let breathing: CGFloat = Space.m
+}
+
+/// Margen inferior para ScrollView y List dentro de las pestañas. El sistema ya aparta el
+/// contenido de la barra de pestañas (y en iOS 26+ también de la Ventana SIT); esto suma la Ventana SIT
+/// flotante de iOS 16–18 (cuando corre) y aire,
+/// para que al final del desplazamiento nada quede detrás de las barras.
+private struct TabBarClearance: ViewModifier {
+    @EnvironmentObject private var app: AppState
+
+    /// En iOS 26+ la Ventana SIT es accesorio de la barra y el sistema ya la descuenta;
+    /// antes de iOS 26 flota encima (overlay) y hay que reservar su alto aquí.
+    private var sit: CGFloat {
+        if #available(iOS 26, *) { return 0 }
+        return app.timerStartedAt != nil ? BottomBars.sitHeight : 0
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear
+                    .frame(height: sit + BottomBars.breathing)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .modifier(ScrolledToEndForCI())
+    }
+}
+
+/// Solo para las capturas del CI (-alFinal): abre la lista ya desplazada hasta el fondo
+private struct ScrolledToEndForCI: ViewModifier {
+    static let on = ProcessInfo.processInfo.arguments.contains("-alFinal")
+
+    func body(content: Content) -> some View {
+        if #available(iOS 17, *), Self.on { content.defaultScrollAnchor(.bottom) } else { content }
+    }
+}
+
+extension View {
+    func tabBarClearance() -> some View { modifier(TabBarClearance()) }
+
+    /// Fila horizontal de chips: el borde derecho se desvanece para que se note que hay más,
+    /// y el último chip tiene aire para salir del desvanecido al llegar al final.
+    func chipRowFade(width: CGFloat = 28) -> some View {
+        mask {
+            HStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: width)
+            }
+        }
+    }
+}

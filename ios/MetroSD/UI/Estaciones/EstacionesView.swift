@@ -34,9 +34,10 @@ struct EstacionesView: View {
                         }
                     }
                     .padding(.vertical, 4)
+                    .padding(.trailing, Space.xl)
                 }
                 .scrollIndicators(.hidden)
-                .scrollClipDisabledCompat()
+                .chipRowFade()
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 0, leading: Space.m, bottom: 0, trailing: Space.m))
             }
@@ -47,7 +48,7 @@ struct EstacionesView: View {
                     Section {
                         ForEach(stations) { st in
                             Button { app.sheet = .station(st.id) } label: {
-                                StationRow(station: st, trailing: st.accessibility.stepFreeVerified ? "♿︎" : nil)
+                                StationRow(station: st, stepFree: st.accessibility.stepFreeVerified)
                             }
                             .foregroundStyle(.primary)
                         }
@@ -70,6 +71,7 @@ struct EstacionesView: View {
                 SearchEmptyView(text: query)
             }
         }
+        .tabBarClearance()
         .searchable(text: $query, prompt: app.t("Estación o sector", "Station or area"))
         .navigationTitle(app.t("Estaciones", "Stations"))
         .toolbar { SettingsToolbarButton() }

@@ -42,6 +42,8 @@ struct AsistenteView: View {
             .onChangeCompat(of: thinking) { now in if now { Motion.run { proxy.scrollTo("thinking", anchor: .bottom) } } }
         }
         .safeAreaInset(edge: .bottom) { composer }
+        // Debajo del campo de texto: espacio de la Ventana SIT, para que no se tapen
+        .tabBarClearance()
         .navigationTitle(app.t("Asistente", "Assistant"))
         .toolbar {
             SettingsToolbarButton()
@@ -72,7 +74,7 @@ struct AsistenteView: View {
                     Text(app.t("Asistente independiente", "Independent assistant")).font(.headline)
                     Text(Gemini.isAvailable ? app.t("Con Gemini · responde con datos de OPRET y FITRAM", "With Gemini · answers from OPRET and FITRAM data")
                                             : app.t("Sin conexión · motor local de rutas y tarifas", "Offline · local route and fare engine"))
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(Brand.subtle)
                 }
             }
             ScrollView(.horizontal) {
@@ -84,10 +86,12 @@ struct AsistenteView: View {
                             }
                         }
                     }
+                    .padding(.vertical, 4)
+                    .padding(.trailing, Space.xl)
                 }
             }
             .scrollIndicators(.hidden)
-            .scrollClipDisabledCompat()
+            .chipRowFade()
             if app.chat.isEmpty {
                 VStack(alignment: .leading, spacing: Space.s) {
                     ForEach(quick, id: \.self) { q in
