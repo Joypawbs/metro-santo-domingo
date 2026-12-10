@@ -71,16 +71,15 @@ struct WindowAccessory: View {
                         Text("SIT").font(.caption.weight(.semibold)).foregroundStyle(Brand.subtle)
                         Text(s.isActive ? s.remainingFormatted : app.t("Vencida", "Expired")).monospacedDigit().font(.subheadline.bold())
                     } else {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(app.t("Ventana SIT", "SIT window")).font(.caption2).foregroundStyle(Brand.subtle)
-                            Text(s.isActive ? s.remainingFormatted : app.t("Vencida", "Expired"))
-                                .font(.subheadline.bold()).monospacedDigit().contentTransition(.numericText(countsDown: true))
-                        }
-                        Spacer()
+                        // Una sola línea (antes dos): la franja se lee de un vistazo y pesa menos sobre la lista
+                        Text(app.t("Ventana SIT", "SIT window")).font(.footnote.weight(.medium)).foregroundStyle(Brand.subtle)
+                        Text(s.isActive ? s.remainingFormatted : app.t("Vencida", "Expired"))
+                            .font(.subheadline.bold()).monospacedDigit().contentTransition(.numericText(countsDown: true))
+                        Spacer(minLength: Space.s)
                         Gauge(value: Double(s.progressPercent), in: 0...100) { EmptyView() }
                             .gaugeStyle(.accessoryLinearCapacity)
                             .tint(color)
-                            .frame(width: 70)
+                            .frame(width: 56)
                     }
                 }
                 .padding(.horizontal, Space.m)
