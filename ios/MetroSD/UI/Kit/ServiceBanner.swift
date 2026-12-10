@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Aviso de servicio: sistema cerrado, cierre en menos de una hora o clima del Teleférico.
 /// Solo lee los horarios que ya calcula Commuter.serviceStatus; no hay datos en vivo.
-struct ServiceNotice: Equatable {
+struct ServiceAlert: Equatable {
     enum Kind: Equatable { case closed, closingSoon, weather }
     let kind: Kind
     let title: String
@@ -13,7 +13,7 @@ struct ServiceNotice: Equatable {
 
     /// - lines: líneas del viaje (Ruta). Vacío = toda la red (Mapa).
     /// - includeWeather: el aviso de clima solo tiene sentido si el viaje usa el Teleférico.
-    static func make(now: Date, lang: Lang, lines: [String] = [], includeWeather: Bool = false) -> ServiceNotice? {
+    static func make(now: Date, lang: Lang, lines: [String] = [], includeWeather: Bool = false) -> ServiceAlert? {
         let usesMetro = lines.isEmpty || lines.contains { $0.hasPrefix("L") }
         let usesCable = lines.isEmpty || lines.contains { $0.hasPrefix("T") }
         let s = Commuter.serviceStatus(now: now, lang: lang)
@@ -33,17 +33,17 @@ struct ServiceNotice: Equatable {
 
         if !closed.isEmpty {
             let all = closed.count == (usesMetro ? 1 : 0) + (usesCable ? 1 : 0)
-            return ServiceNotice(kind: .closed,
+            return ServiceAlert(kind: .closed,
                                  title: all ? lang.pick("Servicio cerrado ahora", "Service closed now")
                                             : lang.pick("Parte del servicio está cerrada", "Part of the service is closed"),
                                  detail: (closed + closing).joined(separator: " · "))
         }
         if !closing.isEmpty {
-            return ServiceNotice(kind: .closingSoon, title: lang.pick("Cierra pronto", "Closing soon"),
+            return ServiceAlert(kind: .closingSoon, title: lang.pick("Cierra pronto", "Closing soon"),
                                  detail: closing.joined(separator: " · "))
         }
         if includeWeather, usesCable, !lines.isEmpty {
-            return ServiceNotice(kind: .weather, title: lang.pick("Teleférico: aviso por clima", "Cable car: weather advisory"),
+            return ServiceAlert(kind: .weather, title: lang.pick("Teleférico: aviso por clima", "Cable car: weather advisory"),
                                  detail: lang.pick(s.telefericoWeatherNoticeEs, s.telefericoWeatherNoticeEn))
         }
         return nil
@@ -62,7 +62,7 @@ struct ServiceBanner: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { ctx in
-            if let n = ServiceNotice.make(now: ctx.date, lang: app.lang, lines: lines, includeWeather: includeWeather) {
+            if let n = ServiceAlert.make(now: ctx.date, lang: app.lang, lines: lines, includeWeather: includeWeather) {
                 let (icon, color): (String, Color) = switch n.kind {
                 case .closed: ("moon.zzz.fill", Brand.danger)
                 case .closingSoon: ("clock.badge.exclamationmark", Brand.warn)
