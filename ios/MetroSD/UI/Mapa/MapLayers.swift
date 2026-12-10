@@ -37,6 +37,10 @@ struct ModernMapLayer: View {
             ForEach(MapGeometry.visibleStations(app)) { st in
                 Annotation(st.officialName, coordinate: st.clCoordinate, anchor: .center) {
                     StationPin(station: st, highlighted: app.mapRoute?.orderedStations.contains(st) ?? false)
+                        // Origen, destino y trasbordos con nombre propio sobre la ruta
+                        .overlay(alignment: .bottom) {
+                            if let role = app.mapRoute?.role(of: st) { PinRoleTag(role: role).fixedSize().offset(y: 20) }
+                        }
                 }
                 .tag(st.id)
                 .annotationTitles(.hidden)
