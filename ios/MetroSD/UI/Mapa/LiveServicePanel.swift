@@ -104,11 +104,12 @@ struct LineServiceRow: View {
     let line: LineService
     let state: LineNow
     @EnvironmentObject private var app: AppState
+    @ScaledMetric(relativeTo: .caption) private var badgeWidth: CGFloat = 66
 
     var body: some View {
         HStack(alignment: .top, spacing: Space.s) {
             LineBadge(lineId: line.lineId)
-                .frame(minWidth: 52, alignment: .leading)
+                .frame(minWidth: badgeWidth, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 Text(state.headline(app.lang))
                     .font(.subheadline.weight(.semibold))
