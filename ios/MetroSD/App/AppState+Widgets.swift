@@ -5,7 +5,7 @@ import WidgetKit
 /// Datos para los widgets (App Group) y la Live Activity de la ventana SIT
 extension AppState {
     /// Transbordos gratuitos registrados dentro de la ventana que empezó en `startedAt`
-    static func transfersUsed(in activity: [WalletActivity], startedAt: Date, windowMinutes: Int) -> Int {
+    nonisolated static func transfersUsed(in activity: [WalletActivity], startedAt: Date, windowMinutes: Int) -> Int {
         let end = startedAt.addingTimeInterval(Double(windowMinutes * 60))
         return activity.filter { $0.kind == .transferFree && $0.date >= startedAt && $0.date <= end }.count
     }
