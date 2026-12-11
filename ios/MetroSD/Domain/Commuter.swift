@@ -1,6 +1,6 @@
 import Foundation
 
-// Port de src/utils/commuterUtils.ts: horario de servicio (hora de Santo Domingo), afluencia
+// Port de tools/referencia/utils/commuterUtils.ts: horario de servicio (hora de Santo Domingo), afluencia
 // estimada, puntos de referencia, mensaje de llegada para WhatsApp, markdown del chat y atajos.
 
 struct SDTimeParts: Sendable {

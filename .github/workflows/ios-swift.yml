@@ -1,14 +1,15 @@
 name: iOS Swift (compilar, pruebas y capturas)
 
-# App de iOS en Swift nativo (ios/). Genera los casos de referencia con el motor web, compila,
-# corre las pruebas de paridad y saca una captura de cada pestaña (artefacto "capturas-swift").
+# App de iOS en Swift nativo (ios/). Genera los casos de referencia con el motor TypeScript de
+# referencia (tools/referencia/), compila, corre las pruebas de paridad y saca una captura de cada
+# pestaña (artefacto "capturas-swift").
 
 on:
   push:
     branches: [swift-nativo]
-    paths: ["ios/**", "src/**", "tools/**", ".github/workflows/ios-swift.yml"]
+    paths: ["ios/**", "tools/**", "package.json", "package-lock.json", ".github/workflows/ios-swift.yml"]
   pull_request:
-    paths: ["ios/**", "src/**", "tools/**", ".github/workflows/ios-swift.yml"]
+    paths: ["ios/**", "tools/**", "package.json", "package-lock.json", ".github/workflows/ios-swift.yml"]
   workflow_dispatch:
     inputs:
       apariencia:
@@ -56,9 +57,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Datos y casos de referencia desde el motor web
+      - name: Datos y casos de referencia desde el motor de referencia
         run: |
           npm ci
+          npm test
           npx tsx tools/exportar-datos.ts
           git diff --stat -- ios/MetroSD/Resources/red.json
       - name: Generar el proyecto

@@ -1,16 +1,9 @@
 node_modules/
 build/
 dist/
-coverage/
 .DS_Store
 *.log
 .env*
-!.env.example
-
-# Artefactos internos de AI Studio y builds generados
-.aistudio/
-.gmp_cache/
-dev-dist/
 
 # Casos de referencia: los genera tools/exportar-datos.ts en CI
 ios/MetroSDTests/golden.json
