@@ -25,6 +25,7 @@ import {
   OfficialTransitNetworkDataset,
 } from '../data/officialTransitData';
 import { calculateTransferWindowStatus } from '../utils/transitEngine';
+import { DataFreshnessNote } from './DataFreshnessNote';
 
 interface FaresAndTimerTabProps {
   dataset: OfficialTransitNetworkDataset;
@@ -34,6 +35,7 @@ interface FaresAndTimerTabProps {
   onSpeakText: (text: string) => void;
   isSpeakingTts: boolean;
   lang: 'es' | 'en';
+  verifiedStaleAfterDays?: number;
 }
 
 export const FaresAndTimerTab: React.FC<FaresAndTimerTabProps> = ({
@@ -44,6 +46,7 @@ export const FaresAndTimerTab: React.FC<FaresAndTimerTabProps> = ({
   onSpeakText,
   isSpeakingTts,
   lang,
+  verifiedStaleAfterDays = 60,
 }) => {
   const [nowMs, setNowMs] = useState<number>(Date.now());
   const [tripsPerDay, setTripsPerDay] = useState<number>(2);
@@ -119,6 +122,13 @@ export const FaresAndTimerTab: React.FC<FaresAndTimerTabProps> = ({
 
   return (
     <div className="flex flex-col gap-3.5 pb-2 m3-tab-enter">
+      <DataFreshnessNote
+        verifiedAt={dataset.lastVerifiedDate}
+        staleAfterDays={verifiedStaleAfterDays}
+        lang={lang}
+        className="px-1"
+      />
+
       {/* Acordeón Compacto de Aclaración Oficial (RD$20 vs RD$35) + Botón de Audio en 1 sola fila */}
       <div
         className="rounded-2xl bg-amber-50 dark:bg-amber-950/25 border border-amber-300/70 dark:border-amber-500/25 overflow-hidden shadow-xs"

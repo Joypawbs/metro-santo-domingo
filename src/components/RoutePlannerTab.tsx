@@ -8,6 +8,9 @@
 import React, { useMemo, useState } from 'react';
 import {
   Accessibility,
+  ChevronDown,
+  LocateFixed,
+  WalletCards,
   AlertCircle,
   ArrowRightLeft,
   Bookmark,
@@ -34,6 +37,9 @@ import {
 } from '../utils/transitEngine';
 import { FrequentShortcutRoute } from '../utils/commuterUtils';
 import { SavedRouteRecord } from '../lib/firebase';
+import { ServiceData } from '../data/serviceData';
+import { pendingNoteLine } from '../utils/pendingNote';
+import { ServiceBanner } from './ServiceBanner';
 
 interface RoutePlannerTabProps {
   dataset: OfficialTransitNetworkDataset;
@@ -58,6 +64,15 @@ interface RoutePlannerTabProps {
     destinationId: string
   ) => void;
   lang: 'es' | 'en';
+  /** «Desde aquí»: pone como origen la estación más cercana (pide la ubicación al tocar) */
+  onUseNearestAsOrigin: () => void;
+  isLocating: boolean;
+  /** Saldo anotado de la tarjeta elegida en la Billetera (null si no hay tarjeta) */
+  walletBalanceDOP: number | null;
+  walletCardTitle?: string;
+  serviceData: ServiceData | null;
+  /** «Más grande y claro»: lo esencial primero, detalles plegados */
+  largeClear: boolean;
 }
 
 function getTransferBadgeInfo(
@@ -153,9 +168,20 @@ export const RoutePlannerTab: React.FC<RoutePlannerTabProps> = ({
   frequentShortcuts,
   onUpdateFrequentShortcut,
   lang,
+  onUseNearestAsOrigin,
+  isLocating,
+  walletBalanceDOP,
+  walletCardTitle,
+  serviceData,
+  largeClear,
 }) => {
   const [customRouteLabel, setCustomRouteLabel] = useState('');
   const [isEditingShortcuts, setIsEditingShortcuts] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [stopsOpen, setStopsOpen] = useState(false);
+  const t = (es: string, en: string) => (lang === 'es' ? es : en);
+  const activeOptionsCount = Number(requireStepFree) + Number(includeBusCorridor);
+  const integratedMaxEntries = serviceData?.fares.integratedMaxEntries ?? 3;
 
   const primaryRoute = useMemo(() => {
     return computeOptimalRoute(
@@ -237,94 +263,7 @@ export const RoutePlannerTab: React.FC<RoutePlannerTabProps> = ({
 
   return (
     <div className="flex flex-col gap-3.5 m3-tab-enter pb-2">
-      {/* Rutas Frecuentes Offline (Casa / Trabajo / Universidad) — 1 toque */}
-      <div className="rounded-[26px] bg-white dark:bg-[#10141E] border border-slate-200/80 dark:border-white/8 p-3.5 flex flex-col gap-2.5 shadow-sm">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <div className="text-[11px] font-extrabold text-slate-900 dark:text-white tracking-tight">
-              {lang === 'es' ? 'Mis Destinos Frecuentes' : 'Frequent Commutes'}
-            </div>
-            <p className="text-[10px] text-slate-500 dark:text-slate-400">
-              {isEditingShortcuts
-                ? lang === 'es'
-                  ? 'Toca uno para guardar tu ruta actual'
-                  : 'Tap one to save current route'
-                : lang === 'es'
-                ? 'Acceso offline instantáneo de 1 toque'
-                : '1-tap instant offline access'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setIsEditingShortcuts((prev) => !prev)}
-            className={`px-2.5 py-1 rounded-full text-[10px] font-bold border flex items-center gap-1 cursor-pointer active:scale-95 m3-motion ${
-              isEditingShortcuts
-                ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-600 dark:text-emerald-300'
-                : 'bg-slate-100 dark:bg-[#171C28] border-slate-200/70 dark:border-white/8 text-slate-600 dark:text-slate-300'
-            }`}
-          >
-            {isEditingShortcuts ? (
-              <>
-                <Check className="w-3 h-3" />
-                {lang === 'es' ? 'Listo' : 'Done'}
-              </>
-            ) : (
-              <>
-                <SlidersHorizontal className="w-3 h-3" />
-                {lang === 'es' ? 'Personalizar' : 'Edit'}
-              </>
-            )}
-          </button>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2">
-          {frequentShortcuts.map((sc) => {
-            const Icon = shortcutIconMap[sc.id];
-            const isCurrent =
-              sc.originId === originId && sc.destinationId === destinationId;
-            const destSt = findStationById(sc.destinationId);
-
-            return (
-              <button
-                key={sc.id}
-                type="button"
-                data-testid={`frequent-shortcut-${sc.id.toLowerCase()}`}
-                onClick={() => {
-                  if (isEditingShortcuts) {
-                    onUpdateFrequentShortcut(sc.id, originId, destinationId);
-                    setIsEditingShortcuts(false);
-                  } else {
-                    onChangeOrigin(sc.originId);
-                    onChangeDestination(sc.destinationId);
-                  }
-                }}
-                className={`p-2.5 rounded-2xl border text-left flex flex-col gap-1 active:scale-95 m3-motion cursor-pointer ${
-                  isEditingShortcuts
-                    ? 'bg-emerald-500/12 border-emerald-400/45 text-emerald-700 dark:text-emerald-200'
-                    : isCurrent
-                    ? 'bg-[#0055A5]/15 border-[#0055A5] text-slate-900 dark:text-white'
-                    : 'bg-slate-50 dark:bg-[#171C28] border-slate-200/70 dark:border-white/8 text-slate-700 dark:text-slate-200'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <Icon className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
-                    {isEditingShortcuts ? 'Fijar' : '1-tap'}
-                  </span>
-                </div>
-                <div className="text-[11px] font-extrabold truncate">
-                  {lang === 'es' ? sc.labelEs : sc.labelEn}
-                </div>
-                <div className="text-[9px] text-slate-500 dark:text-slate-400 truncate">
-                  → {destSt?.officialName || sc.destinationId}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Tarjeta Obsidian Glass de Selección de Origen y Destino */}
+      {/* Origen, destino y opciones plegadas */}
       <div className="rounded-[26px] bg-white dark:bg-[#10141E] border border-slate-200/80 dark:border-white/8 p-4 flex flex-col gap-3 shadow-sm">
         <div>
           <h2 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight">
@@ -333,41 +272,37 @@ export const RoutePlannerTab: React.FC<RoutePlannerTabProps> = ({
               : 'SIT Multimodal Route Planner'}
           </h2>
           <div className="obsidian-heading-accent mt-1.5" />
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1" hidden={largeClear}>
             {lang === 'es'
               ? 'Offline-First · Transbordos gratuitos y tarifa oficial automática'
               : 'Offline-First · Free transfers & automatic official fare'}
           </p>
         </div>
 
-        {/* Presets horizontales deslizables con fade lateral */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar mask-fade-x pr-5 pb-0.5">
-          {quickPresets.map((preset, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => {
-                onChangeOrigin(preset.from);
-                onChangeDestination(preset.to);
-                onToggleBusCorridor(preset.bus);
-              }}
-              className="min-h-[34px] px-3 py-1 rounded-full bg-slate-100 dark:bg-[#171C28] hover:bg-sky-500/20 text-slate-700 dark:text-slate-200 text-[11px] font-semibold whitespace-nowrap shrink-0 active:scale-95 m3-motion cursor-pointer border border-slate-200/60 dark:border-white/8"
-            >
-              {lang === 'es' ? preset.labelEs : preset.labelEn}
-            </button>
-          ))}
-        </div>
-
         {/* Selectores Origen / Destino */}
         <div className="flex flex-col gap-2">
           <div className="flex flex-col gap-1 min-w-0">
-            <label
-              htmlFor="origin-station-select"
-              className="text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5"
-            >
-              <MapPin className="w-3.5 h-3.5 text-[#0055A5]" />
-              {lang === 'es' ? 'Estación de Origen' : 'Origin Station'}
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="origin-station-select"
+                className="text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5"
+              >
+                <MapPin className="w-3.5 h-3.5 text-[#0055A5]" />
+                {lang === 'es' ? 'Estación de Origen' : 'Origin Station'}
+              </label>
+              <button
+                type="button"
+                onClick={onUseNearestAsOrigin}
+                disabled={isLocating}
+                data-testid="use-nearest-origin-btn"
+                className="min-h-[36px] px-3 py-1 rounded-full bg-[#0055A5]/10 dark:bg-sky-400/15 border border-[#0055A5]/30 dark:border-sky-400/30 text-[11px] font-bold text-[#0055A5] dark:text-sky-300 flex items-center gap-1.5 active:scale-95 m3-motion cursor-pointer disabled:opacity-60"
+              >
+                <LocateFixed className={`w-3.5 h-3.5 ${isLocating ? 'animate-pulse' : ''}`} />
+                {isLocating
+                  ? t('Buscando…', 'Locating…')
+                  : t('Desde aquí · estación más cercana', 'From here · nearest station')}
+              </button>
+            </div>
             <select
               id="origin-station-select"
               value={originId}
@@ -400,7 +335,7 @@ export const RoutePlannerTab: React.FC<RoutePlannerTabProps> = ({
             <button
               type="button"
               onClick={handleSwapStations}
-              aria-label="Invertir origen y destino"
+              aria-label={t('Invertir origen y destino', 'Swap origin and destination')}
               className="min-h-[34px] px-3 py-1 rounded-full bg-slate-100 dark:bg-[#171C28] border border-slate-200 dark:border-white/10 text-[11px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 active:scale-95 m3-motion cursor-pointer"
             >
               <ArrowRightLeft className="w-3.5 h-3.5 text-sky-400" />
@@ -446,7 +381,30 @@ export const RoutePlannerTab: React.FC<RoutePlannerTabProps> = ({
         </div>
 
         {/* Material Design 3 Animated Switches (Ley 5-13 y Corredor SIT) */}
-        <div className="flex flex-col gap-2 pt-1">
+        <button
+          type="button"
+          onClick={() => setOptionsOpen((v) => !v)}
+          aria-expanded={optionsOpen}
+          aria-controls="route-options"
+          data-testid="route-options-toggle"
+          className="min-h-[44px] px-3 rounded-2xl bg-slate-100/80 dark:bg-[#171C28] border border-slate-200/60 dark:border-white/8 flex items-center justify-between gap-2 text-left cursor-pointer m3-motion"
+        >
+          <span className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-sky-500" />
+            {t('Opciones', 'Options')}
+            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+              {activeOptionsCount === 0
+                ? t('· ninguna activa', '· none on')
+                : [requireStepFree && t('Sin escalones', 'Step-free'), includeBusCorridor && t('Corredor SIT', 'SIT corridor')]
+                    .filter(Boolean)
+                    .map((x) => `· ${x}`)
+                    .join(' ')}
+            </span>
+          </span>
+          <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${optionsOpen ? 'rotate-180' : ''}`} />
+        </button>
+
+        <div id="route-options" hidden={!optionsOpen} className="flex flex-col gap-2">
           <button
             type="button"
             role="switch"
@@ -529,18 +487,23 @@ export const RoutePlannerTab: React.FC<RoutePlannerTabProps> = ({
         </div>
       </div>
 
-      {/* Resultado de Ruta con Línea de Tiempo Vertical Material 3 */}
+      {/* Resultado: resumen y acciones primero; explicación y paradas después */}
       {primaryRoute ? (
-        <div className="rounded-[26px] bg-white dark:bg-[#10141E] border border-slate-200/80 dark:border-white/8 p-4 flex flex-col gap-3.5 shadow-md">
+        <div
+          className="rounded-[26px] bg-white dark:bg-[#10141E] border border-slate-200/80 dark:border-white/8 p-4 flex flex-col gap-3.5 shadow-md"
+          data-testid="route-result-card"
+        >
           {/* Resumen Superior: Tarifa Oficial + Tiempo + Líneas */}
           <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200/70 dark:border-white/8">
             <div className="min-w-0">
               <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                 <span>{primaryRoute.linesUsed.join(' → ')}</span>
                 <span>·</span>
-                <span>{primaryRoute.orderedStations.length} paradas</span>
+                <span>
+                  {primaryRoute.orderedStations.length} {t('paradas', 'stops')}
+                </span>
               </div>
-              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white leading-snug mt-0.5">
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-white leading-snug mt-0.5">
                 {primaryRoute.origin.officialName} →{' '}
                 {primaryRoute.destination.officialName}
               </h3>
@@ -548,7 +511,7 @@ export const RoutePlannerTab: React.FC<RoutePlannerTabProps> = ({
 
             <div className="rounded-2xl bg-[#07090E] border border-white/10 px-3 py-2 text-right shrink-0">
               <div
-                className="text-lg font-extrabold font-mono-tabular text-amber-400 leading-none"
+                className="text-2xl font-extrabold font-mono-tabular text-amber-400 leading-none"
                 data-testid="computed-route-fare"
               >
                 RD${primaryRoute.fareDOP}.00
@@ -560,27 +523,85 @@ export const RoutePlannerTab: React.FC<RoutePlannerTabProps> = ({
             </div>
           </div>
 
+          {walletBalanceDOP !== null && walletBalanceDOP < primaryRoute.fareDOP && (
+            <div
+              role="status"
+              data-testid="low-balance-warning"
+              className="rounded-2xl bg-amber-500/12 border border-amber-500/35 p-2.5 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2"
+            >
+              <WalletCards className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                {t(
+                  `Tu saldo anotado${walletCardTitle ? ` en ${walletCardTitle}` : ''} (RD$${walletBalanceDOP.toFixed(2)}) no alcanza la tarifa de este viaje (RD$${primaryRoute.fareDOP}.00). Recarga antes del torniquete.`,
+                  `Your noted balance${walletCardTitle ? ` on ${walletCardTitle}` : ''} (RD$${walletBalanceDOP.toFixed(2)}) doesn't cover this trip's fare (RD$${primaryRoute.fareDOP}.00). Top up before the turnstile.`
+                )}
+              </span>
+            </div>
+          )}
+
+          <ServiceBanner
+            lang={lang}
+            service={serviceData}
+            lines={primaryRoute.linesUsed}
+            includeWeather
+            largeText={largeClear}
+          />
+
+          {/* Acciones Principales de Ruta */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => onViewRouteOnMap(primaryRoute)}
+              className="min-h-[48px] px-3 py-2 rounded-2xl bg-[#0055A5] hover:bg-[#0066C4] text-white text-sm font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 m3-motion cursor-pointer"
+            >
+              <MapPin className="w-3.5 h-3.5" />
+              {lang === 'es' ? 'Ver en Mapa' : 'View Map'}
+            </button>
+
+            {primaryRoute.requires90MinTimer ? (
+              <button
+                type="button"
+                onClick={onStart90MinTimer}
+                className="min-h-[48px] px-3 py-2 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 m3-motion cursor-pointer"
+              >
+                <Timer className="w-3.5 h-3.5" />
+                {lang === 'es' ? 'Reloj 90 Min' : '90-Min Timer'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onAskAiAboutRoute(primaryRoute)}
+                className="min-h-[48px] px-3 py-2 rounded-2xl bg-slate-100 dark:bg-[#171C28] border border-slate-200/60 dark:border-white/8 text-slate-900 dark:text-white text-sm font-bold flex items-center justify-center gap-1.5 active:scale-95 m3-motion cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                {lang === 'es' ? 'Explicar IA' : 'Ask AI'}
+              </button>
+            )}
+          </div>
+
           {/* Regla Tarifaria Aplicada */}
           <div
             className={`rounded-2xl p-3 text-[11px] leading-relaxed border ${
-              primaryRoute.fareDOP === 35
+              primaryRoute.requires90MinTimer
                 ? 'bg-amber-500/12 border-amber-500/30 text-amber-950 dark:text-amber-100'
                 : 'bg-sky-500/12 border-sky-500/30 text-sky-950 dark:text-sky-100'
             }`}
           >
             <div className="font-bold mb-0.5">
-              {primaryRoute.fareDOP === 35
-                ? lang === 'es'
-                  ? 'Tarifa Integrada SIT · tope RD$35.00 (90 min)'
-                  : 'SIT Integrated Fare · RD$35.00 cap (90m)'
+              {primaryRoute.requires90MinTimer
+                ? t(
+                    `Tarifa integrada SIT · tope RD$${dataset.fareRules.integratedSit.amountDOP}.00 en ${dataset.fareRules.integratedSit.transferWindowMinutes} min · hasta ${integratedMaxEntries} entradas (${integratedMaxEntries - 1} transbordos)`,
+                    `SIT integrated fare · RD$${dataset.fareRules.integratedSit.amountDOP}.00 cap within ${dataset.fareRules.integratedSit.transferWindowMinutes} min · up to ${integratedMaxEntries} entries (${integratedMaxEntries - 1} transfers)`
+                  )
                 : lang === 'es'
                 ? `Viaje Red Interna · RD$${primaryRoute.fareDOP.toFixed(2)}`
                 : `Internal Network Fare · RD$${primaryRoute.fareDOP.toFixed(2)}`}
             </div>
             <p className="opacity-90">
-              {lang === 'es'
-                ? primaryRoute.fareExplanationEs
-                : primaryRoute.fareExplanationEn}
+              {pendingNoteLine(
+                lang === 'es' ? primaryRoute.fareExplanationEs : primaryRoute.fareExplanationEn,
+                lang
+              )}
             </p>
           </div>
 
@@ -588,20 +609,21 @@ export const RoutePlannerTab: React.FC<RoutePlannerTabProps> = ({
             <div className="rounded-2xl bg-amber-500/10 border border-amber-500/25 p-2.5 text-[11px] text-amber-800 dark:text-amber-300 flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>
-                Incluye <strong>Línea 2C</strong> (en fases). El enlace Los
-                Alcarrizos ↔ Km 9 también opera con alimentadores OMSA incluidos
-                en RD$35.00.
+                {t(
+                  'Incluye estaciones en pruebas o en fases: confirma el servicio con OPRET antes de viajar.',
+                  'Includes stations in testing or phased service: confirm with OPRET before you travel.'
+                )}
               </span>
             </div>
           )}
 
           {/* Comparativa rápida RD$20 vs RD$35 */}
-          {alternativeComparisonRoute && (
+          {alternativeComparisonRoute && !largeClear && (
             <div className="rounded-2xl bg-slate-100/80 dark:bg-[#171C28] border border-slate-200/70 dark:border-white/8 px-3 py-2 text-[11px] flex items-center justify-between gap-2">
               <span className="text-slate-600 dark:text-slate-300 truncate">
                 {includeBusCorridor
-                  ? `Sin corredor bus: RD$${alternativeComparisonRoute.fareDOP}.00`
-                  : `Con corredor SIT/OMSA: RD$${alternativeComparisonRoute.fareDOP}.00`}
+                  ? t(`Sin corredor bus: RD$${alternativeComparisonRoute.fareDOP}.00`, `Without bus corridor: RD$${alternativeComparisonRoute.fareDOP}.00`)
+                  : t(`Con corredor SIT/OMSA: RD$${alternativeComparisonRoute.fareDOP}.00`, `With SIT/OMSA corridor: RD$${alternativeComparisonRoute.fareDOP}.00`)}
               </span>
               <button
                 type="button"
@@ -613,47 +635,24 @@ export const RoutePlannerTab: React.FC<RoutePlannerTabProps> = ({
             </div>
           )}
 
-          {/* Acciones Principales de Ruta */}
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => onViewRouteOnMap(primaryRoute)}
-              className="min-h-[42px] px-3 py-2 rounded-2xl bg-[#0055A5] hover:bg-[#0066C4] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 m3-motion cursor-pointer"
-            >
-              <MapPin className="w-3.5 h-3.5" />
-              {lang === 'es' ? 'Ver en Mapa' : 'View Map'}
-            </button>
-
-            {primaryRoute.requires90MinTimer ? (
-              <button
-                type="button"
-                onClick={onStart90MinTimer}
-                className="min-h-[42px] px-3 py-2 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 m3-motion cursor-pointer"
-              >
-                <Timer className="w-3.5 h-3.5" />
-                {lang === 'es' ? 'Reloj 90 Min' : '90-Min Timer'}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onAskAiAboutRoute(primaryRoute)}
-                className="min-h-[42px] px-3 py-2 rounded-2xl bg-slate-100 dark:bg-[#171C28] border border-slate-200/60 dark:border-white/8 text-slate-900 dark:text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 m3-motion cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                {lang === 'es' ? 'Explicar IA' : 'Ask AI'}
-              </button>
-            )}
-          </div>
-
           {/* LÍNEA DE TIEMPO VERTICAL MATERIAL DESIGN 3 */}
           <div className="pt-1">
-            <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-3">
-              {lang === 'es'
-                ? 'Línea de Tiempo del Recorrido'
-                : 'Step-by-Step Route Timeline'}
-            </div>
+            <button
+              type="button"
+              onClick={() => setStopsOpen((v) => !v)}
+              aria-expanded={!largeClear || stopsOpen}
+              className="w-full min-h-[40px] text-left text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-2 flex items-center justify-between cursor-pointer"
+            >
+              <span>
+                {t('Línea de tiempo del recorrido', 'Step-by-step timeline')} ·{' '}
+                {primaryRoute.orderedStations.length} {t('paradas', 'stops')}
+              </span>
+              {largeClear && (
+                <ChevronDown className={`w-4 h-4 transition-transform ${stopsOpen ? 'rotate-180' : ''}`} />
+              )}
+            </button>
 
-            <div className="relative flex flex-col">
+            <div className="relative flex flex-col" hidden={largeClear && !stopsOpen}>
               {primaryRoute.orderedStations.map((st, index) => {
                 const isFirst = index === 0;
                 const isLast =
@@ -725,7 +724,7 @@ export const RoutePlannerTab: React.FC<RoutePlannerTabProps> = ({
                           </div>
                           <div className="text-[10px] text-slate-500 dark:text-slate-400">
                             {st.lineId} · {st.sector} ·{' '}
-                            {st.accessibility.hasElevator ? 'Ascensor' : 'Rampa'}
+                            {st.accessibility.hasElevator ? t('Ascensor', 'Elevator') : t('Rampa', 'Ramp')}
                           </div>
                         </div>
                         <span className="font-mono-tabular text-[10px] text-slate-400 shrink-0 mt-0.5">
@@ -768,7 +767,122 @@ export const RoutePlannerTab: React.FC<RoutePlannerTabProps> = ({
             </button>
           </div>
         </div>
-      ) : null}
+      ) : (
+        <div className="rounded-[26px] bg-white dark:bg-[#10141E] border border-slate-200/80 dark:border-white/8 p-4 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0 text-amber-500" />
+          {requireStepFree
+            ? t(
+                'No hay una ruta sin escalones verificada entre estas estaciones. Desactiva «Sin escalones» en Opciones o elige otra estación.',
+                'There is no verified step-free route between these stations. Turn off “Step-free” in Options or pick another station.'
+              )
+            : t('No se encontró una ruta entre estas estaciones.', 'No route found between these stations.')}
+        </div>
+      )}
+
+      {/* Rutas Frecuentes Offline (Casa / Trabajo / Universidad) — 1 toque */}
+      <div className="rounded-[26px] bg-white dark:bg-[#10141E] border border-slate-200/80 dark:border-white/8 p-3.5 flex flex-col gap-2.5 shadow-sm">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="text-[11px] font-extrabold text-slate-900 dark:text-white tracking-tight">
+              {lang === 'es' ? 'Mis Destinos Frecuentes' : 'Frequent Commutes'}
+            </div>
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">
+              {isEditingShortcuts
+                ? lang === 'es'
+                  ? 'Toca uno para guardar tu ruta actual'
+                  : 'Tap one to save current route'
+                : lang === 'es'
+                ? 'Acceso offline instantáneo de 1 toque'
+                : '1-tap instant offline access'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsEditingShortcuts((prev) => !prev)}
+            className={`px-2.5 py-1 rounded-full text-[10px] font-bold border flex items-center gap-1 cursor-pointer active:scale-95 m3-motion ${
+              isEditingShortcuts
+                ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-600 dark:text-emerald-300'
+                : 'bg-slate-100 dark:bg-[#171C28] border-slate-200/70 dark:border-white/8 text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            {isEditingShortcuts ? (
+              <>
+                <Check className="w-3 h-3" />
+                {lang === 'es' ? 'Listo' : 'Done'}
+              </>
+            ) : (
+              <>
+                <SlidersHorizontal className="w-3 h-3" />
+                {lang === 'es' ? 'Personalizar' : 'Edit'}
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Presets horizontales deslizables con fade lateral */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar mask-fade-x pr-5 pb-0.5">
+          {quickPresets.map((preset, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => {
+                onChangeOrigin(preset.from);
+                onChangeDestination(preset.to);
+                onToggleBusCorridor(preset.bus);
+              }}
+              className="min-h-[34px] px-3 py-1 rounded-full bg-slate-100 dark:bg-[#171C28] hover:bg-sky-500/20 text-slate-700 dark:text-slate-200 text-[11px] font-semibold whitespace-nowrap shrink-0 active:scale-95 m3-motion cursor-pointer border border-slate-200/60 dark:border-white/8"
+            >
+              {lang === 'es' ? preset.labelEs : preset.labelEn}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          {frequentShortcuts.map((sc) => {
+            const Icon = shortcutIconMap[sc.id];
+            const isCurrent =
+              sc.originId === originId && sc.destinationId === destinationId;
+            const destSt = findStationById(sc.destinationId);
+
+            return (
+              <button
+                key={sc.id}
+                type="button"
+                data-testid={`frequent-shortcut-${sc.id.toLowerCase()}`}
+                onClick={() => {
+                  if (isEditingShortcuts) {
+                    onUpdateFrequentShortcut(sc.id, originId, destinationId);
+                    setIsEditingShortcuts(false);
+                  } else {
+                    onChangeOrigin(sc.originId);
+                    onChangeDestination(sc.destinationId);
+                  }
+                }}
+                className={`p-2.5 rounded-2xl border text-left flex flex-col gap-1 active:scale-95 m3-motion cursor-pointer ${
+                  isEditingShortcuts
+                    ? 'bg-emerald-500/12 border-emerald-400/45 text-emerald-700 dark:text-emerald-200'
+                    : isCurrent
+                    ? 'bg-[#0055A5]/15 border-[#0055A5] text-slate-900 dark:text-white'
+                    : 'bg-slate-50 dark:bg-[#171C28] border-slate-200/70 dark:border-white/8 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <Icon className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                    {isEditingShortcuts ? 'Fijar' : '1-tap'}
+                  </span>
+                </div>
+                <div className="text-[11px] font-extrabold truncate">
+                  {lang === 'es' ? sc.labelEs : sc.labelEn}
+                </div>
+                <div className="text-[9px] text-slate-500 dark:text-slate-400 truncate">
+                  → {destSt?.officialName || sc.destinationId}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       {/* Rutas Favoritas Guardadas */}
       <div className="rounded-[26px] bg-white dark:bg-[#10141E] border border-slate-200/80 dark:border-white/8 p-4 flex flex-col gap-2.5 shadow-sm">

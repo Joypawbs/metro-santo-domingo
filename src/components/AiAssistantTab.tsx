@@ -10,6 +10,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ExternalLink,
   Globe,
+  HardDrive,
+  LocateFixed,
   MapPin,
   Mic,
   MicOff,
@@ -22,6 +24,8 @@ import {
 import { OfficialTransitNetworkDataset } from '../data/officialTransitData';
 import { ComputedTransitRoute } from '../utils/transitEngine';
 import { parseChatMarkdown } from '../utils/commuterUtils';
+import { AssistantSource, classifyServerReply, sourceLabel } from '../utils/assistantSource';
+import { humanizePending } from '../utils/pendingNote';
 
 export interface ChatMessage {
   id: string;
@@ -29,8 +33,19 @@ export interface ChatMessage {
   text: string;
   timestamp: string;
   modelUsed?: string;
+  /** Quién respondió (Gemini o motor local) y por qué */
+  source?: AssistantSource;
   matchedRoute?: ComputedTransitRoute | null;
   groundingLinks?: { title: string; uri: string }[];
+}
+
+/** Historial guardado antes de que existiera `source`: se deduce de modelUsed */
+export function messageSource(msg: ChatMessage): AssistantSource | undefined {
+  if (msg.source) return msg.source;
+  if (msg.id === 'welcome_msg') return undefined;
+  if (!msg.modelUsed) return undefined;
+  if (/offline|local/i.test(msg.modelUsed)) return { source: 'local', reason: msg.id.includes('offline') ? 'offline' : undefined };
+  return classifyServerReply({ modelUsed: msg.modelUsed });
 }
 
 interface AiAssistantTabProps {
@@ -332,12 +347,22 @@ export const AiAssistantTab: React.FC<AiAssistantTabProps> = ({
     }
   };
 
-  const samplePrompts = [
-    '¿Cómo llego de Los Alcarrizos a la Plaza de la Bandera?',
-    '¿Cuánto cuesta el Metro y cómo funciona la tarifa integrada de 90 minutos?',
-    '¿Cómo voy de Mamá Tingó a la UASD y qué accesibilidad tiene?',
-    '¿Qué tarjetas bancarias sin contacto funcionan en los torniquetes?',
-  ];
+  const samplePrompts =
+    lang === 'es'
+      ? [
+          'Desde donde estoy, ¿cómo llego a la UASD?',
+          '¿Cuánto cuesta el pasaje integrado?',
+          '¿Cómo llego de Los Alcarrizos a la Plaza de la Bandera?',
+          '¿A qué hora cierra el Metro?',
+          '¿Qué tarjetas bancarias sin contacto funcionan en los torniquetes?',
+        ]
+      : [
+          'From where I am, how do I get to UASD?',
+          'How much is the integrated fare?',
+          'How do I get from Los Alcarrizos to Plaza de la Bandera?',
+          'When does the Metro close?',
+          'Which contactless bank cards work at the turnstiles?',
+        ];
 
   return (
     <div className="flex flex-col gap-3 pb-2 m3-tab-enter">
@@ -350,9 +375,13 @@ export const AiAssistantTab: React.FC<AiAssistantTabProps> = ({
               RAG Oficial es-DO
             </span>
             <h2 className="text-sm font-extrabold text-slate-900 dark:text-white truncate">
-              {lang === 'es' ? 'Asistente Metro & Teleférico' : 'Metro & Cable Car AI'}
+              {lang === 'es' ? 'Asistente independiente' : 'Independent assistant'}
             </h2>
-            <div className="obsidian-heading-accent mt-1" />
+            <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug" data-testid="assistant-promise">
+              {lang === 'es'
+                ? 'Gemini con datos de OPRET y FITRAM · si no responde, contesta el motor local y la burbuja lo dice'
+                : "Gemini with OPRET and FITRAM data · if it doesn't answer, the local engine does and the bubble says so"}
+            </p>
           </div>
 
           <button
@@ -425,8 +454,9 @@ export const AiAssistantTab: React.FC<AiAssistantTabProps> = ({
                 type="button"
                 onClick={() => onSendMessage(prompt, aiMode)}
                 disabled={isSending}
-                className="min-h-[34px] px-3 py-1.5 rounded-full bg-slate-100 dark:bg-[#171C28] border border-slate-200/60 dark:border-white/8 hover:bg-[#0055A5]/15 hover:text-[#0055A5] dark:hover:text-sky-300 text-[11px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0 m3-motion active:scale-95 cursor-pointer"
+                className="min-h-[40px] px-3 py-1.5 rounded-full bg-slate-100 dark:bg-[#171C28] border border-slate-200/60 dark:border-white/8 hover:bg-[#0055A5]/15 hover:text-[#0055A5] dark:hover:text-sky-300 text-[11px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0 m3-motion active:scale-95 cursor-pointer"
               >
+                {idx === 0 && <LocateFixed className="inline w-3 h-3 mr-1 -mt-0.5 text-[#0055A5] dark:text-sky-300" />}
                 {prompt}
               </button>
             ))}
@@ -438,6 +468,9 @@ export const AiAssistantTab: React.FC<AiAssistantTabProps> = ({
           ref={threadContainerRef}
           className="flex-1 overflow-y-auto py-3 flex flex-col gap-3 max-h-[360px]"
           data-testid="ai-chat-thread"
+          role="log"
+          aria-live="polite"
+          aria-label={lang === 'es' ? 'Conversación con el asistente' : 'Assistant conversation'}
         >
           {messages.map((msg) => {
             const isUser = msg.role === 'user';
@@ -460,7 +493,7 @@ export const AiAssistantTab: React.FC<AiAssistantTabProps> = ({
                       : 'bg-slate-100 dark:bg-[#171C28] text-slate-900 dark:text-slate-100 border border-slate-200/70 dark:border-white/8 rounded-bl-md'
                   }`}
                 >
-                  <FormattedChatBody text={msg.text} isUser={isUser} />
+                  <FormattedChatBody text={isUser ? msg.text : humanizePending(msg.text, lang)} isUser={isUser} />
 
                   {/* Tarjeta de Ruta Calculada Adjunta */}
                   {msg.matchedRoute && (
@@ -512,14 +545,26 @@ export const AiAssistantTab: React.FC<AiAssistantTabProps> = ({
                   {/* Pie con botón TTS */}
                   {!isUser && (
                     <div className="mt-2 pt-2 border-t border-slate-200/60 dark:border-white/8 flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400">
-                      <span className="truncate">
-                        {msg.modelUsed || 'RAG Oficial'} · {dataset.schemaVersion}
-                      </span>
+                      {(() => {
+                        const src = messageSource(msg);
+                        const Icon = src?.source === 'gemini' ? Sparkles : HardDrive;
+                        return (
+                          <span
+                            className="flex items-center gap-1 min-w-0 text-slate-600 dark:text-slate-400"
+                            data-testid="assistant-source-label"
+                            title={src?.model ? `${src.model} · ${dataset.schemaVersion}` : dataset.schemaVersion}
+                          >
+                            <Icon className="w-3 h-3 shrink-0" />
+                            <span className="truncate">{sourceLabel(src, lang)}</span>
+                          </span>
+                        );
+                      })()}
                       <button
                         type="button"
-                        onClick={() => onSpeakText(msg.text.replace(/\*\*/g, ''))}
+                        onClick={() => onSpeakText(humanizePending(msg.text, lang).replace(/\*\*/g, ''))}
                         disabled={isSpeakingTts}
-                        className="min-h-[30px] px-2.5 py-1 rounded-xl bg-slate-200/80 dark:bg-white/10 text-slate-800 dark:text-slate-200 font-bold flex items-center gap-1 shrink-0 active:scale-95 m3-motion cursor-pointer"
+                        aria-label={lang === 'es' ? 'Escuchar respuesta' : 'Listen to answer'}
+                        className="min-h-[36px] px-2.5 py-1 rounded-xl bg-slate-200/80 dark:bg-white/10 text-slate-800 dark:text-slate-200 font-bold flex items-center gap-1 shrink-0 active:scale-95 m3-motion cursor-pointer"
                       >
                         <Volume2 className="w-3 h-3" />
                         {lang === 'es' ? 'Voz' : 'TTS'}
@@ -536,8 +581,8 @@ export const AiAssistantTab: React.FC<AiAssistantTabProps> = ({
               <Sparkles className="w-4 h-4 animate-spin text-[#0055A5] dark:text-sky-400" />
               <span>
                 {lang === 'es'
-                  ? 'Consultando red OPRET/FITRAM y Gemini...'
-                  : 'Querying OPRET/FITRAM network and Gemini...'}
+                  ? 'Consultando… (si Gemini tarda, se reintenta una vez)'
+                  : 'Thinking… (if Gemini is slow, it retries once)'}
               </span>
             </div>
           )}
@@ -570,7 +615,7 @@ export const AiAssistantTab: React.FC<AiAssistantTabProps> = ({
                 ? 'Pregunta una ruta, tarifa o estación...'
                 : 'Ask a route, fare, or station...'
             }
-            aria-label="Escribe tu consulta para el asistente de IA"
+            aria-label={lang === 'es' ? 'Escribe tu consulta para el asistente' : 'Type your question for the assistant'}
             className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-2xl bg-slate-100 dark:bg-[#171C28] border border-slate-200/70 dark:border-white/8 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0055A5]"
           />
 

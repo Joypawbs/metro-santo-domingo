@@ -37,6 +37,7 @@ import {
   Sparkles,
   Users,
   X,
+  CreditCard,
 } from 'lucide-react';
 import { BRAND_TOKENS } from '../config/brandTokens';
 import {
@@ -45,6 +46,18 @@ import {
   TransitStation,
 } from '../data/officialTransitData';
 import { ComputedTransitRoute } from '../utils/transitEngine';
+import {
+  buildRouteMapStrokes,
+  PIN_ROLE_COLORS,
+  PinRole,
+  pinRoleFor,
+  pinRoleLabel,
+  RouteMapStroke,
+} from '../utils/routeItinerary';
+import { acceptsContactless, ServiceData } from '../data/serviceData';
+import { pendingNoteLine } from '../utils/pendingNote';
+import { ServiceBanner } from './ServiceBanner';
+import { RouteItineraryPanel } from './RouteItineraryPanel';
 import {
   buildWhatsAppArrivalMessage,
   CrowdLevel,
@@ -68,7 +81,11 @@ interface DualTransitMapProps {
   onSelectStation: (station: TransitStation) => void;
   isSheetOpen: boolean;
   onSetSheetOpen: (open: boolean) => void;
+  /** Ruta que el usuario pidió ver en el mapa (null = solo la red) */
   activeRoute: ComputedTransitRoute | null;
+  onClearRoute: () => void;
+  serviceData: ServiceData | null;
+  largeText: boolean;
   userLocation: { lat: number; lng: number } | null;
   nearestStationInfo: {
     station: TransitStation;
@@ -77,7 +94,6 @@ interface DualTransitMapProps {
   } | null;
   onRequestUserLocation: () => void;
   onAskAiAboutStation: (station: TransitStation) => void;
-  onOpenAiTab: () => void;
   onOpenQuickNfc: () => void;
   onOpenValidationModal: (station: TransitStation) => void;
   onOpenDossier: () => void;
@@ -95,6 +111,23 @@ interface DualTransitMapProps {
 }
 
 const SANTO_DOMINGO_CENTER = { lat: 18.4861, lng: -69.9312 };
+
+const BUS_STROKE = '#D97706';
+const WALK_STROKE = '#64748B';
+
+const foldText = (s: string) =>
+  s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/** Estilo de cada tramo: tren o góndola con el color de su línea; bus y caminata punteados */
+function strokeStyle(stroke: RouteMapStroke, lineColors: Record<string, string>) {
+  if (stroke.kind === 'bus') return { color: BUS_STROKE, weight: 5, dash: '10, 9' };
+  if (stroke.kind === 'transfer') return { color: WALK_STROKE, weight: 4, dash: '2, 7' };
+  return { color: lineColors[stroke.lineId] || '#0055A5', weight: 7, dash: undefined };
+}
+
+function roleTagHtml(role: PinRole, lang: 'es' | 'en'): string {
+  return `<span style="position:absolute;top:100%;left:50%;transform:translate(-50%,3px);white-space:nowrap;padding:1px 6px;border-radius:9999px;background:${PIN_ROLE_COLORS[role]};color:#fff;font:700 10px/1.4 system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.45)">${pinRoleLabel(role, lang)}</span>`;
+}
 
 const GoogleMapsTransitOverlay: React.FC<{
   dataset: OfficialTransitNetworkDataset;
@@ -139,20 +172,37 @@ const GoogleMapsTransitOverlay: React.FC<{
       polylines.push(poly);
     }
 
-    if (activeRoute && activeRoute.orderedStations.length >= 2) {
-      const routePoly = new google.maps.Polyline({
-        path: activeRoute.orderedStations.map((s) => ({
-          lat: s.coordinates.lat,
-          lng: s.coordinates.lng,
-        })),
-        geodesic: true,
-        strokeColor: '#FACC15',
-        strokeOpacity: 0.98,
-        strokeWeight: 7,
-        zIndex: 50,
-        map,
-      });
-      polylines.push(routePoly);
+    if (activeRoute) {
+      const lineColors: Record<string, string> = {};
+      for (const l of dataset.lines) lineColors[l.id] = l.colorHex;
+      for (const stroke of buildRouteMapStrokes(activeRoute)) {
+        const st = strokeStyle(stroke, lineColors);
+        const dashed = stroke.kind !== 'ride';
+        polylines.push(
+          new google.maps.Polyline({
+            path: stroke.points,
+            geodesic: true,
+            strokeColor: st.color,
+            strokeOpacity: dashed ? 0 : 0.98,
+            strokeWeight: st.weight,
+            icons: dashed
+              ? [
+                  {
+                    icon: {
+                      path: stroke.kind === 'bus' ? 'M 0,-1 0,1' : google.maps.SymbolPath.CIRCLE,
+                      strokeOpacity: 1,
+                      scale: stroke.kind === 'bus' ? 3 : 2,
+                    },
+                    offset: '0',
+                    repeat: stroke.kind === 'bus' ? '14px' : '9px',
+                  },
+                ]
+              : undefined,
+            zIndex: 50,
+            map,
+          })
+        );
+      }
     }
 
     if (userLocation && walkingTargetStation) {
@@ -191,11 +241,13 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
   isSheetOpen,
   onSetSheetOpen,
   activeRoute,
+  onClearRoute,
+  serviceData,
+  largeText,
   userLocation,
   nearestStationInfo,
   onRequestUserLocation,
   onAskAiAboutStation,
-  onOpenAiTab,
   onOpenQuickNfc,
   onOpenValidationModal,
   onOpenDossier,
@@ -218,6 +270,7 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
   const leafletContainerRef = useRef<HTMLDivElement | null>(null);
   const leafletMapRef = useRef<any>(null);
   const leafletLayerGroupRef = useRef<any>(null);
+  const fittedRouteKeyRef = useRef<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -239,13 +292,13 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
   }, [dataset.stations, selectedLineFilter]);
 
   const searchResults = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = foldText(searchQuery.trim());
     if (!q) return [];
     return dataset.stations
       .filter(
         (s) =>
-          s.officialName.toLowerCase().includes(q) ||
-          s.sector.toLowerCase().includes(q) ||
+          foldText(s.officialName).includes(q) ||
+          foldText(s.sector).includes(q) ||
           s.lineId.toLowerCase().includes(q)
       )
       .slice(0, 6);
@@ -325,17 +378,21 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
       }).addTo(layerGroup);
     }
 
-    // 2. Ruta activa destacada
-    if (activeRoute && activeRoute.orderedStations.length >= 2) {
-      const routeLatLngs = activeRoute.orderedStations.map((s) => [
-        s.coordinates.lat,
-        s.coordinates.lng,
-      ]);
-      L.polyline(routeLatLngs, {
-        color: '#FACC15',
-        weight: 7,
-        opacity: 0.95,
-      }).addTo(layerGroup);
+    // 2. Ruta planificada: cada tramo con su estilo (bus y cambio a pie no se dibujan como vía)
+    if (activeRoute) {
+      for (const stroke of buildRouteMapStrokes(activeRoute)) {
+        const st = strokeStyle(stroke, lineColorLookup);
+        if (stroke.kind === 'ride') {
+          L.polyline(
+            stroke.points.map((p) => [p.lat, p.lng]),
+            { color: '#FFFFFF', weight: st.weight + 4, opacity: 0.85 }
+          ).addTo(layerGroup);
+        }
+        L.polyline(
+          stroke.points.map((p) => [p.lat, p.lng]),
+          { color: st.color, weight: st.weight, opacity: 0.98, dashArray: st.dash, lineCap: 'round' }
+        ).addTo(layerGroup);
+      }
     }
 
     // 3. Ruta peatonal caminando
@@ -375,20 +432,24 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
       const color = lineColorLookup[st.lineId] || '#0055A5';
       const isSelected = selectedStation?.id === st.id;
       const isInRoute = activeRoute?.orderedStations.some((r) => r.id === st.id);
-      const size = isSelected ? 22 : isInRoute ? 18 : 14;
+      const role = activeRoute ? pinRoleFor(activeRoute, st.id) : null;
+      const size = isSelected || role ? 22 : isInRoute ? 18 : 14;
       const border = isSelected
         ? '3px solid #FACC15'
         : '2.5px solid #FFFFFF';
 
       const stationIcon = L.divIcon({
         className: 'custom-station-pin',
-        html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:${border};box-shadow:0 2px 8px rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:800;">${st.lineId.startsWith('T') ? 'T' : ''}</div>`,
+        html: `<div style="position:relative;width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:${role ? `3px solid ${PIN_ROLE_COLORS[role]}` : border};box-shadow:0 2px 8px rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:800;">${st.lineId.startsWith('T') ? 'T' : ''}${role ? roleTagHtml(role, lang) : ''}</div>`,
         iconSize: [size, size],
         iconAnchor: [size / 2, size / 2],
       });
 
       const marker = L.marker([st.coordinates.lat, st.coordinates.lng], {
         icon: stationIcon,
+        zIndexOffset: role ? 1000 : 0,
+        keyboard: true,
+        title: `${st.officialName} (${st.lineId})`,
       });
       marker.on('click', () => {
         onSelectStation(st);
@@ -401,7 +462,17 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
       marker.addTo(layerGroup);
     }
 
-    if (selectedStation) {
+    const routeKey = activeRoute
+      ? `${activeRoute.origin.id}>${activeRoute.destination.id}:${activeRoute.segments.length}`
+      : null;
+    if (activeRoute && routeKey !== fittedRouteKeyRef.current) {
+      fittedRouteKeyRef.current = routeKey;
+      mapInstance.fitBounds(
+        activeRoute.orderedStations.map((s) => [s.coordinates.lat, s.coordinates.lng]),
+        { paddingTopLeft: [24, 190], paddingBottomRight: [24, 260], maxZoom: 15, animate: true }
+      );
+    } else if (selectedStation && !activeRoute) {
+      fittedRouteKeyRef.current = null;
       const targetZoom = Math.max(12, mapInstance.getZoom() || 12);
       mapInstance.setView(
         [selectedStation.coordinates.lat, selectedStation.coordinates.lng],
@@ -521,6 +592,7 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
         {filteredStations.map((st) => {
           const color = lineColorLookup[st.lineId] || '#0055A5';
           const isSelected = selectedStation?.id === st.id;
+          const role = activeRoute ? pinRoleFor(activeRoute, st.id) : null;
           return (
             <AdvancedMarker
               key={st.id}
@@ -535,16 +607,28 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
               title={`${st.officialName} (${st.lineId})`}
             >
               <div
-                className="rounded-full flex items-center justify-center font-bold text-white shadow-md cursor-pointer m3-motion"
+                className="relative rounded-full flex items-center justify-center font-bold text-white shadow-md cursor-pointer m3-motion"
                 style={{
-                  width: isSelected ? 24 : 16,
-                  height: isSelected ? 24 : 16,
+                  width: isSelected || role ? 24 : 16,
+                  height: isSelected || role ? 24 : 16,
                   backgroundColor: color,
-                  border: isSelected ? '3px solid #FACC15' : '2px solid #ffffff',
+                  border: role
+                    ? `3px solid ${PIN_ROLE_COLORS[role]}`
+                    : isSelected
+                    ? '3px solid #FACC15'
+                    : '2px solid #ffffff',
                   fontSize: '9px',
                 }}
               >
                 {st.lineId.startsWith('T') ? 'T' : ''}
+                {role && (
+                  <span
+                    className="absolute top-full left-1/2 -translate-x-1/2 mt-0.5 whitespace-nowrap px-1.5 rounded-full text-[10px] font-bold text-white shadow"
+                    style={{ backgroundColor: PIN_ROLE_COLORS[role] }}
+                  >
+                    {pinRoleLabel(role, lang)}
+                  </span>
+                )}
               </div>
             </AdvancedMarker>
           );
@@ -651,12 +735,8 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
               onFocus={() => setIsSearchFocused(true)}
               onBlur={() => setTimeout(() => setIsSearchFocused(false), 180)}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={
-                lang === 'es'
-                  ? 'Buscar Metro o Teleférico SD...'
-                  : 'Search Santo Domingo stations...'
-              }
-              aria-label="Buscar estación en el mapa"
+              placeholder={lang === 'es' ? 'Buscar estación…' : 'Search station…'}
+              aria-label={lang === 'es' ? 'Buscar estación en el mapa' : 'Search station on the map'}
               data-testid="map-search-input"
               className="w-full bg-transparent text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none truncate"
             />
@@ -664,7 +744,7 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                aria-label="Limpiar búsqueda"
+                aria-label={lang === 'es' ? 'Limpiar búsqueda' : 'Clear search'}
                 className="p-1 text-slate-400 hover:text-white cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
@@ -678,9 +758,9 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
               type="button"
               onClick={onOpenDossier}
               data-testid="open-dossier-btn"
-              aria-label="Abrir Dossier y Validar 5 Estaciones"
+              aria-label={lang === 'es' ? 'Abrir Dossier y Validar 5 Estaciones' : 'Open dossier and validate 5 stations'}
               title="Dossier Técnico OPRET/FITRAM (5 Estaciones)"
-              className="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-400/35 text-amber-600 dark:text-amber-300 flex items-center justify-center active:scale-95 m3-motion cursor-pointer"
+              className="w-9 h-9 rounded-full bg-amber-500/20 border border-amber-400/35 text-amber-600 dark:text-amber-300 flex items-center justify-center active:scale-95 m3-motion cursor-pointer"
             >
               <FileCheck2 className="w-3.5 h-3.5" />
             </button>
@@ -688,8 +768,8 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
               type="button"
               onClick={onOpenSettings}
               data-testid="mobile-settings-btn"
-              aria-label="Ajustes y Accesibilidad"
-              className="w-8 h-8 rounded-full bg-slate-200/80 dark:bg-white/10 text-slate-800 dark:text-white flex items-center justify-center active:scale-95 m3-motion cursor-pointer"
+              aria-label={lang === 'es' ? 'Ajustes y Accesibilidad' : 'Settings & accessibility'}
+              className="w-9 h-9 rounded-full bg-slate-200/80 dark:bg-white/10 text-slate-800 dark:text-white flex items-center justify-center active:scale-95 m3-motion cursor-pointer"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
             </button>
@@ -738,7 +818,7 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
         <div
           className="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar mask-fade-x pr-6 pb-0.5"
           role="group"
-          aria-label="Filtrar líneas en el mapa"
+          aria-label={lang === 'es' ? 'Filtrar líneas en el mapa' : 'Filter lines on the map'}
         >
           {lineChips.map((chip) => {
             const active = selectedLineFilter === chip.id;
@@ -747,6 +827,7 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
                 key={chip.id}
                 type="button"
                 onClick={() => onChangeLineFilter(chip.id)}
+                aria-pressed={active}
                 className={`min-h-[34px] px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 shadow-md active:scale-95 m3-motion cursor-pointer ${
                   active
                     ? 'text-white'
@@ -788,6 +869,15 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
           </button>
         </div>
 
+        <ServiceBanner
+          lang={lang}
+          service={serviceData}
+          lines={activeRoute ? activeRoute.linesUsed : []}
+          includeWeather={Boolean(activeRoute)}
+          largeText={largeText}
+          className="pointer-events-auto"
+        />
+
         {/* Pill flotante de Estado GPS / Ruta Peatonal */}
         {(nearestStationInfo || walkingRouteSummary) && (
           <div className="pointer-events-auto m3-glass bg-[#0055A5]/90 border border-sky-300/30 text-white rounded-2xl px-3 py-2 text-[11px] font-semibold shadow-lg flex items-center justify-between gap-2 m3-sheet-enter">
@@ -806,7 +896,7 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
                   setWalkingRouteSummary(null);
                   setWalkingTargetStation(null);
                 }}
-                aria-label="Cerrar aviso de caminata"
+                aria-label={lang === 'es' ? 'Cerrar aviso de caminata' : 'Close walking notice'}
                 className="shrink-0 p-0.5 text-white/80 hover:text-white cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
@@ -818,24 +908,17 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
 
       {/* 3. FABs CIRCULARES TRANSLÚCIDOS (OBSIDIAN GLASS): IA, PAGO NFC RÁPIDO Y GPS */}
       {!isSheetOpen && (
-        <div className="absolute right-3.5 bottom-[168px] z-[420] flex flex-col items-end gap-2.5">
-          {/* FAB Circular Asistente IA */}
-          <button
-            type="button"
-            onClick={onOpenAiTab}
-            aria-label="Abrir Asistente IA"
-            title="Asistente IA Metro y Teleférico SD"
-            className="w-11 h-11 rounded-full obsidian-fab text-sky-300 hover:text-white flex items-center justify-center active:scale-95 m3-motion cursor-pointer"
-          >
-            <Sparkles className="w-4.5 h-4.5" />
-          </button>
-
+        <div
+          className={`absolute right-3.5 z-[420] flex flex-col items-end gap-2.5 ${
+            activeRoute ? 'bottom-[250px]' : 'bottom-[168px]'
+          }`}
+        >
           {/* FAB Circular Pago NFC Rápido */}
           <button
             type="button"
             onClick={onOpenQuickNfc}
             data-testid="map-quick-nfc-fab"
-            aria-label="Pago rápido NFC en torniquete"
+            aria-label={lang === 'es' ? 'Pago rápido NFC en torniquete' : 'Quick NFC turnstile payment'}
             title="Pagar en Torniquete (NFC Wallet)"
             className="w-11 h-11 rounded-full obsidian-fab text-emerald-400 hover:text-emerald-300 flex items-center justify-center active:scale-95 m3-motion cursor-pointer"
           >
@@ -857,7 +940,19 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
       )}
 
       {/* 4. TARJETA COMPACTA FLOTANTE DE ESTACIÓN SELECCIONADA (POR ENCIMA DEL DOCK FLOTANTE) */}
-      {!isSheetOpen && selectedStation && (
+      {!isSheetOpen && activeRoute && (
+        <div className="absolute left-3 right-3 bottom-[96px] z-[420]">
+          <RouteItineraryPanel
+            route={activeRoute}
+            lineColors={lineColorLookup}
+            verifiedAt={dataset.lastVerifiedDate}
+            lang={lang}
+            onClose={onClearRoute}
+          />
+        </div>
+      )}
+
+      {!isSheetOpen && !activeRoute && selectedStation && (
         <div className="absolute left-3 right-3 bottom-[96px] z-[420]">
           <button
             type="button"
@@ -883,7 +978,8 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
                   <span className="truncate">{selectedStation.sector}</span>
                   <span>·</span>
                   <span className="font-mono-tabular text-sky-600 dark:text-sky-400 font-semibold shrink-0">
-                    Metro RD$20 · SIT tope RD$35
+                    Metro RD${dataset.fareRules.metroSingle.amountDOP} · SIT{' '}
+                    {lang === 'es' ? 'tope' : 'cap'} RD${dataset.fareRules.integratedSit.amountDOP}
                   </span>
                 </div>
               </div>
@@ -901,7 +997,7 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
           <div
             className="pointer-events-auto m3-glass bg-white/95 dark:bg-[rgba(16,20,30,0.94)] border border-slate-200/90 dark:border-white/10 rounded-[28px] shadow-2xl max-h-[60dvh] flex flex-col overflow-hidden m3-sheet-enter"
             role="region"
-            aria-label={`Detalles de estación ${selectedStation.officialName}`}
+            aria-label={`${lang === 'es' ? 'Detalles de estación' : 'Station details'} ${selectedStation.officialName}`}
             data-testid="station-bottom-sheet"
           >
             {/* Drag Handle Superior */}
@@ -939,12 +1035,31 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
                 <button
                   type="button"
                   onClick={() => onSetSheetOpen(false)}
-                  aria-label="Cerrar ficha de estación"
-                  className="w-8 h-8 rounded-full bg-slate-100 dark:bg-[#171C28] text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 active:scale-95 m3-motion cursor-pointer"
+                  aria-label={lang === 'es' ? 'Cerrar ficha de estación' : 'Close station sheet'}
+                  className="w-10 h-10 rounded-full bg-slate-100 dark:bg-[#171C28] text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 active:scale-95 m3-motion cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
+
+              {acceptsContactless(serviceData, selectedStation.id) && serviceData && (
+                <div
+                  className="rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-300/60 dark:border-sky-500/30 p-3 flex items-start gap-2"
+                  data-testid="contactless-badge"
+                >
+                  <CreditCard className="w-4 h-4 text-sky-600 dark:text-sky-300 shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white">
+                      {lang === 'es'
+                        ? 'Acepta tarjeta bancaria sin contacto (piloto)'
+                        : 'Accepts contactless bank cards (pilot)'}
+                    </div>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
+                      {lang === 'es' ? serviceData.contactless.noteEs : serviceData.contactless.noteEn}
+                    </p>
+                  </div>
+                </div>
+              )}
 
               {/* TERMÓMETRO DE AFLUENCIA ("¿CÓMO ESTÁ LA FILA?") + REPORTE COMUNITARIO */}
               <div
@@ -1132,9 +1247,12 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
                     : 'Universal Accessibility (Law 5-13)'}
                 </div>
                 <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
-                  {lang === 'es'
-                    ? selectedStation.accessibility.statusNoteEs
-                    : selectedStation.accessibility.statusNoteEn}
+                  {pendingNoteLine(
+                    lang === 'es'
+                      ? selectedStation.accessibility.statusNoteEs
+                      : selectedStation.accessibility.statusNoteEn,
+                    lang
+                  )}
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-2 text-[10px] font-semibold text-slate-700 dark:text-slate-300">
                   <span>
@@ -1179,7 +1297,7 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
                         </span>
                       </div>
                       <p className="text-slate-600 dark:text-slate-400 text-[10px] mt-0.5 leading-snug">
-                        {lang === 'es' ? conn.notesEs : conn.notesEn}
+                        {pendingNoteLine(lang === 'es' ? conn.notesEs : conn.notesEn, lang)}
                       </p>
                     </div>
                   ))}

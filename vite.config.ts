@@ -74,6 +74,34 @@ export default defineConfig(() => {
                 },
               },
             },
+            {
+              urlPattern: /^https:\/\/unpkg\.com\/leaflet@.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'leaflet-cdn-cache',
+                expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+            {
+              urlPattern: /^https:\/\/[a-c]\.tile\.openstreetmap\.org\/.*/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'osm-tiles-cache',
+                expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 30 },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+            {
+              urlPattern: /^https:\/\/raw\.githubusercontent\.com\/.*\/servicio\.json$/i,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'service-data-cache',
+                networkTimeoutSeconds: 6,
+                expiration: { maxEntries: 2, maxAgeSeconds: 60 * 60 * 24 * 90 },
+                cacheableResponse: { statuses: [200] },
+              },
+            },
           ],
         },
         devOptions: {

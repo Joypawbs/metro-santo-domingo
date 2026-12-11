@@ -56,6 +56,7 @@ interface WalletHubTabProps {
   isSpeakingTts: boolean;
   initialSubTab?: 'CARDS' | 'FARES';
   lang: 'es' | 'en';
+  verifiedStaleAfterDays?: number;
 }
 
 export const WalletHubTab: React.FC<WalletHubTabProps> = ({
@@ -74,6 +75,7 @@ export const WalletHubTab: React.FC<WalletHubTabProps> = ({
   isSpeakingTts,
   initialSubTab = 'CARDS',
   lang,
+  verifiedStaleAfterDays,
 }) => {
   const [subTab, setSubTab] = useState<'CARDS' | 'FARES'>(initialSubTab);
 
@@ -220,6 +222,7 @@ export const WalletHubTab: React.FC<WalletHubTabProps> = ({
           onSpeakText={onSpeakText}
           isSpeakingTts={isSpeakingTts}
           lang={lang}
+          verifiedStaleAfterDays={verifiedStaleAfterDays}
         />
       ) : (
         <div className="flex flex-col gap-3.5">
@@ -256,7 +259,7 @@ export const WalletHubTab: React.FC<WalletHubTabProps> = ({
               const depthFromFront = orderedStack.length - 1 - index;
               const offsetY = index * peekStepPx;
               const scale = isFront ? 1 : Math.max(0.92, 1 - depthFromFront * 0.03);
-              const tripsCount = Math.floor(card.balanceDOP / 35);
+              const tripsCount = Math.floor(card.balanceDOP / dataset.fareRules.metroSingle.amountDOP);
 
               return (
                 <div

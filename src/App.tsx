@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { Component, ErrorInfo, ReactNode, useEffect, useMemo, useState } from 'react';
+import React, { Component, ErrorInfo, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -27,6 +27,7 @@ import {
   SlidersHorizontal,
   Sun,
   Type,
+  ZoomIn,
   Wallet,
   X,
 } from 'lucide-react';
@@ -44,6 +45,14 @@ import {
   findNearestStation,
   resolveOfflineAssistantQuery,
 } from './utils/transitEngine';
+import {
+  applyServiceFares,
+  loadCachedServiceData,
+  refreshServiceData,
+  ServiceData,
+} from './data/serviceData';
+import { answerFromHere, mentionsHere } from './utils/hereRouting';
+import { AssistantSource, askAssistantServer } from './utils/assistantSource';
 import {
   applyWalletTopUp,
   CrowdLevel,
@@ -165,7 +174,16 @@ function loadInitialLocalState() {
 export default function App() {
   const persisted = useMemo(() => loadInitialLocalState(), []);
 
-  const [dataset, setDataset] = useState<OfficialTransitNetworkDataset>(OFFICIAL_TRANSIT_DATASET);
+  const [baseDataset, setDataset] = useState<OfficialTransitNetworkDataset>(OFFICIAL_TRANSIT_DATASET);
+  const [serviceData, setServiceData] = useState<ServiceData | null>(() =>
+    loadCachedServiceData(OFFICIAL_TRANSIT_DATASET)
+  );
+  const dataset = useMemo(
+    () => applyServiceFares(baseDataset, serviceData),
+    [baseDataset, serviceData]
+  );
+  const serviceDataRef = useRef(serviceData);
+  serviceDataRef.current = serviceData;
   const [activeTab, setActiveTab] = useState<AppTab>(() => {
     const tab = persisted?.activeTab;
     if (tab === 'TARIFAS') return 'WALLET';
@@ -241,6 +259,7 @@ export default function App() {
   );
   const [lang, setLang] = useState<'es' | 'en'>(persisted?.lang || 'es');
   const [fontScale, setFontScale] = useState<100 | 115 | 130>(persisted?.fontScale || 100);
+  const [largeClear, setLargeClear] = useState<boolean>(Boolean(persisted?.largeClear));
   const [mapProvider, setMapProvider] = useState<'GOOGLE_MAPS' | 'OSM_FALLBACK'>(
     persisted?.mapProvider || 'GOOGLE_MAPS'
   );
@@ -287,6 +306,10 @@ export default function App() {
       OFFICIAL_TRANSIT_DATASET
     )
   );
+
+  // Ruta que el usuario pidió ver en el mapa ("Ver en mapa"); sin ella el mapa muestra solo la red
+  const [routeOnMap, setRouteOnMap] = useState<ComputedTransitRoute | null>(null);
+  const [isLocating, setIsLocating] = useState<boolean>(false);
 
   // 90-minute transfer window timer
   const [timerStartedAtMs, setTimerStartedAtMs] = useState<number | null>(
@@ -410,8 +433,9 @@ export default function App() {
       html.classList.add('light');
       html.classList.remove('dark');
     }
-    html.style.fontSize = `${fontScale}%`;
-  }, [isDark, fontScale]);
+    html.style.fontSize = `${largeClear ? Math.max(fontScale, 130) : fontScale}%`;
+    html.classList.toggle('large-clear', largeClear);
+  }, [isDark, fontScale, largeClear]);
 
   // Persist app state to localStorage
   useEffect(() => {
@@ -423,6 +447,7 @@ export default function App() {
           isDark,
           lang,
           fontScale,
+          largeClear,
           mapProvider,
           selectedLineFilter,
           selectedStationId,
@@ -441,6 +466,7 @@ export default function App() {
     isDark,
     lang,
     fontScale,
+    largeClear,
     mapProvider,
     selectedLineFilter,
     selectedStationId,
@@ -556,6 +582,24 @@ export default function App() {
       });
   }, []);
 
+  // servicio.json (el mismo de la app de iOS): al abrir, al volver la red y cada 15 minutos
+  useEffect(() => {
+    let cancelled = false;
+    const check = () => {
+      refreshServiceData(serviceDataRef.current, OFFICIAL_TRANSIT_DATASET).then((fresh) => {
+        if (fresh && !cancelled) setServiceData(fresh);
+      });
+    };
+    check();
+    const interval = setInterval(check, 15 * 60 * 1000);
+    window.addEventListener('online', check);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      window.removeEventListener('online', check);
+    };
+  }, []);
+
   // Firebase Auth & Firestore real-time subscriptions
   useEffect(() => {
     let unsubRoutes: (() => void) | null = null;
@@ -600,46 +644,64 @@ export default function App() {
     }, 4000);
   };
 
-  const handleRequestUserLocation = () => {
-    if (!navigator.geolocation) {
+  /** Pide la ubicación solo al usarla (Ley 172-13). Sin permiso o sin señal no se inventan coordenadas. */
+  const requestUserLocation = (): Promise<{ lat: number; lng: number } | null> =>
+    new Promise((resolve) => {
+      if (!navigator.geolocation) {
+        showToast(
+          lang === 'es'
+            ? 'Geolocalización no disponible en este navegador.'
+            : 'Geolocation not supported in this browser.'
+        );
+        resolve(null);
+        return;
+      }
+      setIsLocating(true);
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setUserLocation(coords);
+          setIsLocating(false);
+          resolve(coords);
+        },
+        () => {
+          setIsLocating(false);
+          showToast(
+            lang === 'es'
+              ? 'No se pudo obtener tu ubicación (permiso desactivado o sin señal).'
+              : "Couldn't get your location (permission off or no signal)."
+          );
+          resolve(null);
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 }
+      );
+    });
+
+  const handleRequestUserLocation = async () => {
+    const coords = await requestUserLocation();
+    if (!coords) return;
+    const nearest = findNearestStation(coords.lat, coords.lng, dataset);
+    if (nearest) {
+      setSelectedStationId(nearest.station.id);
+      setIsStationSheetOpen(true);
       showToast(
         lang === 'es'
-          ? 'Geolocalización no disponible en este navegador.'
-          : 'Geolocation not supported in this browser.'
+          ? `Estación más cercana: ${nearest.station.officialName} (${nearest.distanceMeters} m)`
+          : `Nearest station: ${nearest.station.officialName} (${nearest.distanceMeters} m)`
       );
-      return;
     }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        setUserLocation(coords);
-        const nearest = findNearestStation(coords.lat, coords.lng, dataset);
-        if (nearest) {
-          setSelectedStationId(nearest.station.id);
-          setIsStationSheetOpen(true);
-          showToast(
-            lang === 'es'
-              ? `Estación más cercana: ${nearest.station.officialName} (${nearest.distanceMeters} m)`
-              : `Nearest station: ${nearest.station.officialName} (${nearest.distanceMeters} m)`
-          );
-        }
-      },
-      () => {
-        // Fallback demo coordinates in Centro Olímpico / Juan Pablo Duarte for preview environments without GPS
-        const fallbackCoords = { lat: 18.4819, lng: -69.9154 };
-        setUserLocation(fallbackCoords);
-        const nearest = findNearestStation(fallbackCoords.lat, fallbackCoords.lng, dataset);
-        if (nearest) {
-          setSelectedStationId(nearest.station.id);
-          setIsStationSheetOpen(true);
-          showToast(
-            lang === 'es'
-              ? `Ubicación Santo Domingo Centro → Estación más cercana: ${nearest.station.officialName}`
-              : `Santo Domingo Center → Nearest station: ${nearest.station.officialName}`
-          );
-        }
-      },
-      { enableHighAccuracy: true, timeout: 6000 }
+  };
+
+  const handleUseNearestAsOrigin = async () => {
+    const coords = await requestUserLocation();
+    if (!coords) return;
+    const nearest = findNearestStation(coords.lat, coords.lng, dataset, requireStepFree);
+    if (!nearest) return;
+    setOriginId(nearest.station.id);
+    showToast(
+      lang === 'es'
+        ? `Origen: ${nearest.station.officialName} · ~${nearest.distanceMeters} m (${nearest.walkingMinutes} min a pie)`
+        : `Origin: ${nearest.station.officialName} · ~${nearest.distanceMeters} m (${nearest.walkingMinutes} min walk)`
     );
   };
 
@@ -796,50 +858,54 @@ export default function App() {
     setChatMessages((prev) => [...prev, userMessage]);
     setIsSendingAi(true);
 
-    // Compute local deterministic RAG match first so routes and fares are 100% accurate
-    const localMatch = resolveOfflineAssistantQuery(text, dataset);
+    const now = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const pushAssistant = (
+      replyText: string,
+      source: AssistantSource,
+      matchedRoute: ComputedTransitRoute | null,
+      extra: Partial<ChatMessage> = {}
+    ) =>
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: `ai_${source.source}_${Date.now()}`,
+          role: 'assistant',
+          text: replyText,
+          timestamp: now(),
+          source,
+          modelUsed: source.model,
+          matchedRoute,
+          ...extra,
+        },
+      ]);
 
     try {
-      if (!isOnline) {
-        throw new Error('Offline mode active');
+      // "Desde donde estoy…": la ubicación se pide solo para esta pregunta y la ruta sale del motor local
+      if (mentionsHere(text)) {
+        const coords = await requestUserLocation();
+        const nearest = coords
+          ? findNearestStation(coords.lat, coords.lng, dataset, requireStepFree)
+          : null;
+        const here = answerFromHere({ query: text, nearest, dataset, lang, requireStepFree });
+        if (here) {
+          pushAssistant(here.replyText, { source: 'local', usedLocation: Boolean(nearest) }, here.matchedRoute);
+          return;
+        }
       }
 
-      const res = await fetch('/api/ai/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: text,
-          mode,
-          userLocation,
-        }),
-      });
-
-      if (!res.ok) {
-        throw new Error('Backend proxy unavailable');
+      // El motor local siempre calcula primero: rutas y tarifas exactas aunque Gemini falle
+      const localMatch = resolveOfflineAssistantQuery(text, dataset);
+      const result = await askAssistantServer(
+        { message: text, mode, userLocation },
+        { isOnline: () => isOnline }
+      );
+      if (result.ok) {
+        pushAssistant(result.data.reply || localMatch.replyText, result.source, localMatch.matchedRoute, {
+          groundingLinks: result.source.source === 'gemini' ? result.data.groundingLinks || [] : [],
+        });
+      } else {
+        pushAssistant(localMatch.replyText, { source: 'local', reason: result.reason }, localMatch.matchedRoute);
       }
-
-      const data = await res.json();
-      const assistantMsg: ChatMessage = {
-        id: `ai_${Date.now()}`,
-        role: 'assistant',
-        text: data.reply || localMatch.replyText,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        modelUsed: data.modelUsed || 'gemini-3.1-flash-lite',
-        matchedRoute: localMatch.matchedRoute,
-        groundingLinks: data.groundingLinks || [],
-      };
-      setChatMessages((prev) => [...prev, assistantMsg]);
-    } catch {
-      // Resilient offline fallback using official dataset RAG engine
-      const fallbackMsg: ChatMessage = {
-        id: `ai_offline_${Date.now()}`,
-        role: 'assistant',
-        text: localMatch.replyText,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        modelUsed: 'Motor RAG Local Offline (OPRET/FITRAM)',
-        matchedRoute: localMatch.matchedRoute,
-      };
-      setChatMessages((prev) => [...prev, fallbackMsg]);
     } finally {
       setIsSendingAi(false);
     }
@@ -888,8 +954,8 @@ export default function App() {
         setTimerStartedAtMs(Date.now());
         showToast(
           lang === 'es'
-            ? 'Pago NFC RD$35 validado · Ventana SIT de 90 min activada.'
-            : 'RD$35 NFC payment validated · 90-min SIT window started.'
+            ? `Pago NFC RD$${result.chargedDOP} validado · Ventana SIT de 90 min activada.`
+            : `RD$${result.chargedDOP} NFC payment validated · 90-min SIT window started.`
         );
       } else {
         showToast(
@@ -1136,7 +1202,10 @@ export default function App() {
                   }}
                   isSheetOpen={isStationSheetOpen}
                   onSetSheetOpen={setIsStationSheetOpen}
-                  activeRoute={activeRoute}
+                  activeRoute={routeOnMap}
+                  onClearRoute={() => setRouteOnMap(null)}
+                  serviceData={serviceData}
+                  largeText={largeClear || fontScale >= 115}
                   userLocation={userLocation}
                   nearestStationInfo={nearestStationInfo}
                   onRequestUserLocation={handleRequestUserLocation}
@@ -1147,7 +1216,6 @@ export default function App() {
                       'fast'
                     );
                   }}
-                  onOpenAiTab={() => setActiveTab('ASISTENTE')}
                   onOpenQuickNfc={() => setIsNfcModalOpen(true)}
                   onOpenValidationModal={(station) => {
                     setValidationStationModal(station);
@@ -1180,6 +1248,7 @@ export default function App() {
                     onToggleBusCorridor={setIncludeBusCorridor}
                     onViewRouteOnMap={(route) => {
                       setActiveRoute(route);
+                      setRouteOnMap(route);
                       setSelectedStationId(route.origin.id);
                       setIsStationSheetOpen(false);
                       setActiveTab('MAPA');
@@ -1207,6 +1276,12 @@ export default function App() {
                     frequentShortcuts={frequentShortcuts}
                     onUpdateFrequentShortcut={handleUpdateFrequentShortcut}
                     lang={lang}
+                    onUseNearestAsOrigin={handleUseNearestAsOrigin}
+                    isLocating={isLocating}
+                    walletBalanceDOP={selectedWalletCard ? selectedWalletCard.balanceDOP : null}
+                    walletCardTitle={selectedWalletCard?.title}
+                    serviceData={serviceData}
+                    largeClear={largeClear}
                   />
                 )}
 
@@ -1235,6 +1310,7 @@ export default function App() {
                     isSpeakingTts={isSpeakingTts}
                     initialSubTab={walletSubTab}
                     lang={lang}
+                    verifiedStaleAfterDays={serviceData?.staleAfterDays}
                   />
                 )}
 
@@ -1270,6 +1346,7 @@ export default function App() {
                       setOriginId(route.origin.id);
                       setDestinationId(route.destination.id);
                       setActiveRoute(route);
+                      setRouteOnMap(route);
                       setSelectedStationId(route.origin.id);
                       setIsStationSheetOpen(false);
                       setActiveTab('MAPA');
@@ -1388,12 +1465,48 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setIsMobileSettingsOpen(false)}
-                      aria-label="Cerrar ajustes"
+                      aria-label={lang === 'es' ? 'Cerrar ajustes' : 'Close settings'}
                       className="min-h-[38px] min-w-[38px] rounded-2xl bg-slate-100 dark:bg-[#242832] text-slate-700 dark:text-slate-200 flex items-center justify-center active:scale-95 m3-motion cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   </div>
+
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={largeClear}
+                    data-testid="switch-large-clear"
+                    onClick={() => setLargeClear((prev) => !prev)}
+                    className="w-full mb-3 p-3 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-[#242832] flex items-center justify-between gap-3 text-left cursor-pointer m3-motion"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <ZoomIn className="w-5 h-5 text-emerald-500 shrink-0" />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-extrabold text-slate-900 dark:text-white">
+                          {lang === 'es' ? 'Más grande y claro' : 'Larger and clearer'}
+                        </span>
+                        <span className="block text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
+                          {lang === 'es'
+                            ? 'Texto al 130 % y, en Ruta, lo esencial primero'
+                            : 'Text at 130% and, in Route, the essentials first'}
+                        </span>
+                      </span>
+                    </span>
+                    <span
+                      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors ${
+                        largeClear
+                          ? 'bg-emerald-600 border-emerald-400/60'
+                          : 'bg-slate-300 dark:bg-[#0B0E15] border-slate-300 dark:border-white/15'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
+                          largeClear ? 'translate-x-6' : 'translate-x-1'
+                        }`}
+                      />
+                    </span>
+                  </button>
 
                   <div className="grid grid-cols-2 gap-2.5 mb-3">
                     <button
@@ -1430,7 +1543,9 @@ export default function App() {
                       className="min-h-[46px] px-3 py-2.5 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-[#242832] text-slate-900 dark:text-white text-xs font-bold flex items-center justify-center gap-2 active:scale-95 m3-motion cursor-pointer"
                     >
                       <Type className="w-4 h-4 text-emerald-500" />
-                      {lang === 'es' ? `Texto: ${fontScale}%` : `Text: ${fontScale}%`}
+                      {lang === 'es'
+                        ? `Texto: ${largeClear ? Math.max(fontScale, 130) : fontScale}%`
+                        : `Text: ${largeClear ? Math.max(fontScale, 130) : fontScale}%`}
                     </button>
 
                     {currentUser ? (
