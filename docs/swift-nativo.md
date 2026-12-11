@@ -62,3 +62,13 @@ los casos de referencia (`golden.json`) que los tests de Swift deben reproducir 
 | Aviso de privacidad (Ley 172-13) | Igual, adaptado: los datos no salen del teléfono salvo las consultas a Gemini | Hecho |
 | Sincronizar con la nube (Firebase) | — | Eliminado |
 | Instalar PWA y barra de estado Android simulada | — | Eliminado (app nativa) |
+
+## Siri y Atajos
+
+App Intents en `ios/MetroSD/Siri/`, sin conexión y sin abrir la app: cuánto queda de la Ventana SIT,
+cómo llegar a una estación o lugar conocido (la UASD, Megacentro, Ágora Mall…) con el planificador local,
+hasta qué hora hay servicio desde tu estación y cuánto cuesta un viaje. Si no dices desde dónde sales, se usa
+la estación más cercana (solo si ya diste permiso de ubicación) o el origen del planificador. Las frases en
+español están en `MetroShortcuts.swift` y su traducción al inglés en `en.lproj/AppShortcuts.strings`, una por
+una con la misma clave. Las respuestas (`SiriAnswers.swift`) se escriben para la voz: sin markdown, sin "RD$"
+ni códigos de línea.

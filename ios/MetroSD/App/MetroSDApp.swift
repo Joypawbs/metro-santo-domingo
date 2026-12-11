@@ -37,6 +37,8 @@ struct MetroSDApp: App {
         if args.has("-filtroTarjeta") { state.contactlessOnly = true }
         state.launchSheet = args.value("-abrir")
         _app = StateObject(wrappedValue: state)
+        // Frases de Siri con el nombre de cada estación ("¿Cómo llego a Mamá Tingó…?")
+        MetroShortcuts.updateAppShortcutParameters()
     }
 
     var body: some Scene {

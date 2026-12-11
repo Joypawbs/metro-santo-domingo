@@ -1,0 +1,21 @@
+/* Siri phrases in English. Each key is a Spanish phrase from Siri/MetroShortcuts.swift. */
+
+"¿Cuánto me queda de la ventana SIT en ${applicationName}?" = "How much time is left in my SIT window in ${applicationName}?";
+"¿Cuánto tiempo me queda en ${applicationName}?" = "How much transfer time do I have left in ${applicationName}?";
+"Ventana SIT en ${applicationName}" = "Check my SIT window in ${applicationName}";
+
+"¿Cómo llego a ${destination} con ${applicationName}?" = "How do I get to ${destination} with ${applicationName}?";
+"Cómo llegar a ${destination} en ${applicationName}" = "Directions to ${destination} in ${applicationName}";
+"Ruta a ${destination} en ${applicationName}" = "Route to ${destination} in ${applicationName}";
+"¿Cómo llego con ${applicationName}?" = "How do I get there with ${applicationName}?";
+"Planear una ruta en ${applicationName}" = "Plan a route in ${applicationName}";
+
+"¿Cuándo sale el último tren de ${station} en ${applicationName}?" = "When is the last train from ${station} in ${applicationName}?";
+"Último tren desde ${station} en ${applicationName}" = "Last train from ${station} in ${applicationName}";
+"¿A qué hora sale el último tren en ${applicationName}?" = "When is the last train in ${applicationName}?";
+"Último tren en ${applicationName}" = "Last train in ${applicationName}";
+
+"¿Cuánto cuesta ir a ${destination} en ${applicationName}?" = "How much is a trip to ${destination} in ${applicationName}?";
+"Tarifa a ${destination} en ${applicationName}" = "Fare to ${destination} in ${applicationName}";
+"¿Cuánto cuesta el pasaje en ${applicationName}?" = "How much is the fare in ${applicationName}?";
+"Tarifa del viaje en ${applicationName}" = "Trip fare in ${applicationName}";

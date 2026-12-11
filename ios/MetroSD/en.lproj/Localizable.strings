@@ -1,0 +1,28 @@
+/* Siri and Shortcuts: action titles, parameters and questions (Siri/MetroIntents.swift). */
+
+"Estación" = "Station";
+"Origen" = "Origin";
+"Destino" = "Destination";
+
+"Tiempo de la ventana SIT" = "SIT window time left";
+"Dice cuánto tiempo te queda de la tarifa integrada del SIT." = "Tells you how much time is left on your SIT integrated fare.";
+
+"Cómo llegar" = "Get directions";
+"Calcula la ruta en Metro y Teleférico con el planificador sin conexión." = "Plans a Metro and Cable Car route with the offline planner.";
+"Ruta a ${destination} desde ${origin}" = "Route to ${destination} from ${origin}";
+
+"Último tren" = "Last train";
+"Dice hasta qué hora hay servicio desde tu estación (hora de Santo Domingo)." = "Tells you until what time there is service from your station (Santo Domingo time).";
+"Último tren desde ${station}" = "Last train from ${station}";
+
+"Tarifa del viaje" = "Trip fare";
+"Dice cuánto cuesta un viaje según las tarifas oficiales guardadas en el teléfono." = "Tells you the fare for a trip using the official fares stored on the phone.";
+"Tarifa a ${destination} desde ${origin}" = "Fare to ${destination} from ${origin}";
+
+"Si lo dejas vacío se usa tu estación más cercana o el origen del planificador." = "If left empty, your nearest station or the planner's origin is used.";
+"Si la dejas vacía se usa tu estación más cercana o el origen del planificador." = "If left empty, your nearest station or the planner's origin is used.";
+
+"¿A qué estación o lugar quieres ir?" = "Which station or place do you want to go to?";
+"¿A qué estación o lugar vas?" = "Which station or place are you going to?";
+"¿Desde qué estación sales?" = "Which station are you leaving from?";
+"¿Desde qué estación?" = "From which station?";
