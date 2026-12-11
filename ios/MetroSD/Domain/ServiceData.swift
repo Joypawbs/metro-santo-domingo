@@ -331,16 +331,12 @@ enum DataFreshness {
 
     /// "11 dic 2026" / "Dec 11, 2026"
     static func display(_ iso: String, lang: Lang) -> String {
-        let p = DateFormatter()
-        p.locale = Locale(identifier: "en_US_POSIX")
-        p.timeZone = SDTimeParts.timeZone
-        p.dateFormat = "yyyy-MM-dd"
-        guard let d = p.date(from: String(iso.prefix(10))) else { return iso }
-        let out = DateFormatter()
-        out.timeZone = SDTimeParts.timeZone
-        out.locale = Locale(identifier: lang == .es ? "es_DO" : "en_US")
-        out.setLocalizedDateFormatFromTemplate("d MMM yyyy")
-        return out.string(from: d).replacingOccurrences(of: ".", with: "")
+        let parts = iso.prefix(10).split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3, (1...12).contains(parts[1]) else { return iso }
+        let es = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+        let en = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        let (year, month, day) = (parts[0], parts[1] - 1, parts[2])
+        return lang == .es ? "\(day) \(es[month]) \(year)" : "\(en[month]) \(day), \(year)"
     }
 }
 
