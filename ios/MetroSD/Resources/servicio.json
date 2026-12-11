@@ -1,0 +1,180 @@
+{
+ "schema": 1,
+ "version": "2026.12.11-1",
+ "verifiedAt": "2026-12-11",
+ "staleAfterDays": 60,
+ "lines": [
+  {
+   "lineId": "L1",
+   "hours": [
+    { "days": ["weekday"], "open": "06:00", "close": "22:30" },
+    { "days": ["saturday", "sunday"], "open": "06:00", "close": "22:00" }
+   ],
+   "hoursStatus": "OFFICIAL",
+   "hoursSource": "opret-faq",
+   "continuous": false,
+   "headways": [
+    { "days": ["weekday"], "from": "06:00", "to": "06:30", "seconds": 360, "status": "ESTIMATED", "source": "dr365-2026" },
+    { "days": ["weekday"], "from": "06:30", "to": "09:00", "seconds": 160, "status": "OFFICIAL", "source": "opret-memoria-2024",
+      "noteEs": "Intervalo oficial de hora pico (OPRET 2024); el inicio y el fin de la franja son estimados.",
+      "noteEn": "Official peak interval (OPRET 2024); the start and end of the band are estimated." },
+    { "days": ["weekday"], "from": "09:00", "to": "17:00", "seconds": 360, "status": "ESTIMATED", "source": "dr365-2026" },
+    { "days": ["weekday"], "from": "17:00", "to": "19:30", "seconds": 170, "status": "OFFICIAL", "source": "opret-memoria-2024",
+      "noteEs": "Intervalo oficial de hora pico (OPRET 2024); el inicio y el fin de la franja son estimados.",
+      "noteEn": "Official peak interval (OPRET 2024); the start and end of the band are estimated." },
+    { "days": ["weekday"], "from": "19:30", "to": "22:30", "seconds": 360, "status": "ESTIMATED", "source": "dr365-2026" },
+    { "days": ["saturday", "sunday"], "from": "06:00", "to": "22:00", "seconds": 600, "status": "ESTIMATED", "source": "dr365-2026" }
+   ],
+   "endToEndMinutes": 25,
+   "endToEndStatus": "ESTIMATED",
+   "lastTrains": [
+    { "stationId": "L1_JUAN_PABLO_DUARTE", "towardsStationId": "L1_CENTRO_DE_LOS_HEROES", "days": ["weekday"], "time": "22:49", "status": "PRESS", "source": "diariolibre-2026-08-11" },
+    { "stationId": "L1_JUAN_PABLO_DUARTE", "towardsStationId": "L1_MAMA_TINGO", "days": ["weekday"], "time": "22:44", "status": "PRESS", "source": "diariolibre-2026-08-11" },
+    { "stationId": "L1_JUAN_PABLO_DUARTE", "towardsStationId": "L1_CENTRO_DE_LOS_HEROES", "days": ["saturday", "sunday"], "time": "22:19", "status": "PRESS", "source": "diariolibre-2026-08-11" },
+    { "stationId": "L1_JUAN_PABLO_DUARTE", "towardsStationId": "L1_MAMA_TINGO", "days": ["saturday", "sunday"], "time": "22:44", "status": "PRESS", "source": "diariolibre-2026-08-11" }
+   ]
+  },
+  {
+   "lineId": "L2",
+   "hours": [
+    { "days": ["weekday"], "open": "06:00", "close": "22:30" },
+    { "days": ["saturday", "sunday"], "open": "06:00", "close": "22:00" }
+   ],
+   "hoursStatus": "OFFICIAL",
+   "hoursSource": "opret-faq",
+   "continuous": false,
+   "headways": [
+    { "days": ["weekday"], "from": "06:00", "to": "06:30", "seconds": 360, "status": "ESTIMATED", "source": "dr365-2026" },
+    { "days": ["weekday"], "from": "06:30", "to": "09:00", "seconds": 155, "status": "OFFICIAL", "source": "opret-memoria-2024",
+      "noteEs": "Intervalo oficial de hora pico (OPRET 2024); el inicio y el fin de la franja son estimados.",
+      "noteEn": "Official peak interval (OPRET 2024); the start and end of the band are estimated." },
+    { "days": ["weekday"], "from": "09:00", "to": "17:00", "seconds": 360, "status": "ESTIMATED", "source": "dr365-2026" },
+    { "days": ["weekday"], "from": "17:00", "to": "19:30", "seconds": 180, "status": "OFFICIAL", "source": "opret-memoria-2024",
+      "noteEs": "Intervalo oficial de hora pico (OPRET 2024); el inicio y el fin de la franja son estimados.",
+      "noteEn": "Official peak interval (OPRET 2024); the start and end of the band are estimated." },
+    { "days": ["weekday"], "from": "19:30", "to": "22:30", "seconds": 360, "status": "ESTIMATED", "source": "dr365-2026" },
+    { "days": ["saturday", "sunday"], "from": "06:00", "to": "22:00", "seconds": 600, "status": "ESTIMATED", "source": "dr365-2026" }
+   ],
+   "endToEndMinutes": 26,
+   "endToEndStatus": "ESTIMATED",
+   "lastTrains": [
+    { "stationId": "L2_JUAN_PABLO_DUARTE", "towardsStationId": "L2_CONCEPCION_BONA", "days": ["weekday"], "time": "22:55", "status": "PRESS", "source": "diariolibre-2026-08-11" },
+    { "stationId": "L2_JUAN_PABLO_DUARTE", "towardsStationId": "L2_CONCEPCION_BONA", "days": ["saturday", "sunday"], "time": "22:25", "status": "PRESS", "source": "diariolibre-2026-08-11" },
+    { "stationId": "L2_JUAN_PABLO_DUARTE", "towardsStationId": "L2_MARIA_MONTEZ", "days": ["weekday"], "time": "22:48", "status": "ESTIMATED", "source": "diariolibre-2026-08-11",
+      "noteEs": "La nota de prensa dice «dirección Pedro Livio Cedeño», que es de la Línea 1; se toma como dirección oeste.",
+      "noteEn": "The press note says “towards Pedro Livio Cedeño”, a Line 1 station; read as westbound." },
+    { "stationId": "L2_JUAN_PABLO_DUARTE", "towardsStationId": "L2_MARIA_MONTEZ", "days": ["saturday", "sunday"], "time": "22:18", "status": "ESTIMATED", "source": "diariolibre-2026-08-11",
+      "noteEs": "La nota de prensa dice «dirección Pedro Livio Cedeño», que es de la Línea 1; se toma como dirección oeste.",
+      "noteEn": "The press note says “towards Pedro Livio Cedeño”, a Line 1 station; read as westbound." }
+   ]
+  },
+  {
+   "lineId": "L2C",
+   "hours": [
+    { "days": ["weekday"], "open": "06:00", "close": "22:30" },
+    { "days": ["saturday", "sunday"], "open": "06:00", "close": "22:00" }
+   ],
+   "hoursStatus": "PRESS",
+   "hoursSource": "diariolibre-2026-08-11",
+   "continuous": false,
+   "headways": [
+    { "days": ["weekday"], "from": "06:00", "to": "06:30", "seconds": 360, "status": "ESTIMATED", "source": "dr365-2026" },
+    { "days": ["weekday"], "from": "06:30", "to": "09:00", "seconds": 155, "status": "PRESS", "source": "diariolibre-2026-08-11",
+      "noteEs": "La EMT dice que la 2C tiene la misma frecuencia que la Línea 2 desde el 10 ago 2026; se usa el intervalo pico oficial de la L2.",
+      "noteEn": "EMT says Line 2C runs at Line 2 frequency since 10 Aug 2026; Line 2's official peak interval is used." },
+    { "days": ["weekday"], "from": "09:00", "to": "17:00", "seconds": 360, "status": "ESTIMATED", "source": "dr365-2026" },
+    { "days": ["weekday"], "from": "17:00", "to": "19:30", "seconds": 180, "status": "PRESS", "source": "diariolibre-2026-08-11",
+      "noteEs": "La EMT dice que la 2C tiene la misma frecuencia que la Línea 2 desde el 10 ago 2026; se usa el intervalo pico oficial de la L2.",
+      "noteEn": "EMT says Line 2C runs at Line 2 frequency since 10 Aug 2026; Line 2's official peak interval is used." },
+    { "days": ["weekday"], "from": "19:30", "to": "22:30", "seconds": 360, "status": "ESTIMATED", "source": "dr365-2026" },
+    { "days": ["saturday", "sunday"], "from": "06:00", "to": "22:00", "seconds": 600, "status": "ESTIMATED", "source": "dr365-2026" }
+   ],
+   "endToEndMinutes": 12,
+   "endToEndStatus": "ESTIMATED",
+   "lastTrains": [],
+   "noteEs": "En servicio desde el 24 feb 2026; sin transbordo en María Montez desde el 10 ago 2026 y con tarifa regular (RD$20) desde el 17 ago 2026. Horario igual al de la Línea 2 según la EMT.",
+   "noteEn": "In service since 24 Feb 2026; no transfer at María Montez since 10 Aug 2026 and regular fare (RD$20) since 17 Aug 2026. Same hours as Line 2 according to EMT."
+  },
+  {
+   "lineId": "T1",
+   "hours": [
+    { "days": ["weekday"], "open": "06:00", "close": "22:30" },
+    { "days": ["saturday"], "open": "06:00", "close": "21:00" },
+    { "days": ["sunday"], "open": "08:00", "close": "21:00" }
+   ],
+   "hoursStatus": "OFFICIAL",
+   "hoursSource": "opret-faq",
+   "continuous": true,
+   "headways": [
+    { "days": ["weekday", "saturday", "sunday"], "from": "00:00", "to": "24:00", "seconds": 12, "status": "ESTIMATED", "source": "diariolibre-2018-05-17",
+      "noteEs": "Cabinas continuas: una cada 12 s según el diseño (URBE, 2018).",
+      "noteEn": "Continuous cabins: one every 12 s by design (URBE, 2018)." }
+   ],
+   "endToEndMinutes": 18,
+   "endToEndStatus": "ESTIMATED",
+   "lastTrains": []
+  },
+  {
+   "lineId": "T2",
+   "hours": [
+    { "days": ["weekday", "saturday"], "open": "06:00", "close": "22:00" },
+    { "days": ["sunday"], "open": "08:00", "close": "21:00" }
+   ],
+   "hoursStatus": "PRESS",
+   "hoursSource": "hoy-2026-07-14",
+   "continuous": true,
+   "headways": [
+    { "days": ["weekday", "saturday", "sunday"], "from": "00:00", "to": "24:00", "seconds": 12, "status": "ESTIMATED", "source": "presidencia-2023-05-01",
+      "noteEs": "Cabinas continuas (163 cabinas a 7 m/s); el intervalo exacto no está publicado.",
+      "noteEn": "Continuous cabins (163 cabins at 7 m/s); the exact interval is not published." }
+   ],
+   "endToEndMinutes": 15,
+   "endToEndStatus": "OFFICIAL",
+   "lastTrains": []
+  }
+ ],
+ "fares": {
+  "metroSingleDOP": 20,
+  "integratedCapDOP": 35,
+  "integratedWindowMinutes": 90,
+  "integratedMaxEntries": 3,
+  "cardDOP": 60,
+  "multi10DOP": 185,
+  "multi20DOP": 360,
+  "cartonSingleDOP": 35,
+  "cartonRoundTripDOP": 55,
+  "carton24hDOP": 95,
+  "status": "OFFICIAL",
+  "sources": ["opret-faq", "sit-2026-07-11", "diariolibre-2026-07-13"],
+  "noteEs": "Solo Metro o Teleférico: RD$20 por viaje, con transbordos internos gratis. Al combinar con OMSA o corredores integrados, el total no pasa de RD$35 en 90 minutos (hasta tres entradas con la misma tarjeta recargable). Multi 10 y Multi 20 son solo para el Metro y no integran. El precio del Teleférico por separado no está publicado: se usa el del Metro.",
+  "noteEn": "Metro or Cable Car only: RD$20 per ride, with free internal transfers. When combining with OMSA or integrated corridors, the total stays at or below RD$35 within 90 minutes (up to three entries on the same reloadable card). Multi 10 and Multi 20 are Metro-only and don't integrate. A separate Cable Car price isn't published: the Metro fare is used."
+ },
+ "contactless": {
+  "stationIds": [
+   "L1_MAMA_TINGO", "L1_JUAN_BOSCH", "L1_CENTRO_DE_LOS_HEROES",
+   "L2_MARIA_MONTEZ", "L2_PEDRO_FRANCISCO_BONO", "L2_FRANCISCO_GREGORIO_BILLINI", "L2_ULISES_FRANCISCO_ESPAILLAT",
+   "L2_PEDRO_MIR", "L2_EDUARDO_BRITO", "L2_CONCEPCION_BONA",
+   "T1_CHARLES_DE_GAULLE"
+  ],
+  "status": "OFFICIAL",
+  "since": "2026-02-17",
+  "sources": ["fimovit-piloto-fase1", "cdn-2026-02-17", "elcaribe-2026-02-25"],
+  "noteEs": "Piloto fase 1: carril exclusivo de tarifa integrada con Visa o Mastercard sin contacto, Apple Pay o Google Pay. En ese carril no se acepta la tarjeta del Metro, SD Go ni efectivo.",
+  "noteEn": "Pilot phase 1: dedicated integrated-fare lane for contactless Visa or Mastercard, Apple Pay or Google Pay. That lane doesn't take the Metro card, SD Go or cash."
+ },
+ "notices": [],
+ "sources": [
+  { "id": "opret-faq", "title": "OPRET · Preguntas frecuentes (horarios, tarjetas, planes)", "url": "https://www.opret.gob.do/PortalInstitucional/PreguntasFrecuentes", "date": "2026-12-11", "official": true },
+  { "id": "opret-memoria-2024", "title": "OPRET · Memoria Institucional 2024 (intervalos en hora pico)", "url": "https://www.opret.gob.do/Documentos/Plan%20Estrat%C3%A9gico%20de%20la%20Instituci%C3%B3n/Memoria%20Institucional%20OPRET%202024.pdf", "date": "2025-01-01", "official": true },
+  { "id": "sit-2026-07-11", "title": "SIT Dominicana · Inicia la tarifa integrada de RD$35", "url": "https://sitdominicana.com/inicia-la-tarifa-integrada-de-rd35-00-en-el-metro-teleferico-y-corredores-de-autobuses-del-sistema-integrado-de-transporte/", "date": "2026-07-11", "official": true },
+  { "id": "diariolibre-2026-07-13", "title": "Diario Libre · Tarifa integrada de RD$35 inicia su funcionamiento", "url": "https://www.diariolibre.com/actualidad/ciudad/2026/07/13/tarifa-integrada-transporte-de-rd35-inicia-su-funcionamiento/3598115", "date": "2026-07-13", "official": false },
+  { "id": "diariolibre-2026-08-11", "title": "Diario Libre · Línea 2C sin transbordo y últimos trenes (datos de la EMT)", "url": "https://www.diariolibre.com/actualidad/ciudad/2026/08/11/pasajeros-del-metro-de-los-alcarrizos-ahorraran-hasta-20-minutos/3625555", "date": "2026-08-11", "official": false },
+  { "id": "hoy-2026-07-14", "title": "Hoy · Horario del Teleférico de Los Alcarrizos (EMT)", "url": "https://hoy.com.do/el-pais/teleferico-alcarrizos-entra-pausa-mantenimiento-anual-regresa-servicio_1094813.html", "date": "2026-07-14", "official": false },
+  { "id": "presidencia-2023-05-01", "title": "Presidencia · Inauguración del Teleférico de Los Alcarrizos", "url": "https://presidencia.gob.do/noticias/presidente-abinader-inaugura-en-los-alcarrizos-el-teleferico-mas-moderno-por-su-velocidad", "date": "2023-05-01", "official": true },
+  { "id": "diariolibre-2018-05-17", "title": "Diario Libre · El Teleférico: una cabina cada 12 segundos (URBE)", "url": "https://www.diariolibre.com/actualidad/ciudad/el-teleferico-tiene-capacidad-para-transportar-54-000-personas-por-dia-BY9881542", "date": "2018-05-17", "official": false },
+  { "id": "fimovit-piloto-fase1", "title": "FIMOVIT · Piloto fase 1 de integración tarifaria (11 estaciones)", "url": "https://fimovit.gob.do/noticias/piloto-fase-1-de-integracion-tarifaria-sistema-integrado-de-transporte/", "date": "2026-02-17", "official": true },
+  { "id": "cdn-2026-02-17", "title": "CDN · Ahora puedes pagar con tu tarjeta bancaria en el Metro", "url": "https://cdn.com.do/nacionales/pagar-con-tarjeta-bancaria-en-metro-santo-domingo/", "date": "2026-02-17", "official": false },
+  { "id": "elcaribe-2026-02-25", "title": "El Caribe · ¿Cómo funciona el pago con tarjeta bancaria en el Metro?", "url": "https://www.elcaribe.com.do/panorama/pais/pagos-con-tarjeta-bancaria-en-el-metro/", "date": "2026-02-25", "official": false },
+  { "id": "dr365-2026", "title": "Dominican Republic 365 · Guía de transporte (frecuencias fuera de hora pico, no oficial)", "url": "https://dominicanrepublic365.com/travel-guides/transportation-guide-dominican-republic", "date": "2026-10-01", "official": false }
+ ]
+}

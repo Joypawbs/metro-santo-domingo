@@ -18,7 +18,9 @@ struct TarifasView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.l) {
+            DataFreshnessLabel()
             clarification
+            howFaresWork
             timer
             calculator
             payments
@@ -53,6 +55,49 @@ struct TarifasView: View {
         }
         .padding(Space.m)
         .surface(tint: .blue)
+    }
+
+    // MARK: Cómo se cobra (servicio.json, actualizable sin publicar la app)
+
+    private var howFaresWork: some View {
+        let t = app.service.fares
+        return VStack(alignment: .leading, spacing: Space.s) {
+            SectionHeader(app.t("Cómo se cobra", "How fares work"),
+                          subtitle: app.t("Tarifas vigentes publicadas por OPRET / EMT", "Current fares published by OPRET / EMT"))
+            fareRow(app.t("Solo Metro o Teleférico", "Metro or Cable Car only"), Money.rd(t.metroSingleDOP),
+                    app.t("Por viaje. Transbordos L1↔L2 y L2↔T1 gratis sin salir.", "Per ride. L1↔L2 and L2↔T1 transfers free inside."))
+            fareRow(app.t("Combinando con OMSA o corredores", "Combined with OMSA or corridors"),
+                    app.t("tope \(Money.rd(t.integratedCapDOP))", "\(Money.rd(t.integratedCapDOP)) cap"),
+                    app.t("Hasta \(t.integratedMaxEntries) entradas en \(t.integratedWindowMinutes) min con la misma tarjeta recargable: p. ej. \(Money.rd(t.metroSingleDOP)) + \(Money.rd(t.integratedCapDOP - t.metroSingleDOP)) + \(Money.rd(0)).",
+                          "Up to \(t.integratedMaxEntries) entries in \(t.integratedWindowMinutes) min on the same reloadable card: e.g. \(Money.rd(t.metroSingleDOP)) + \(Money.rd(t.integratedCapDOP - t.metroSingleDOP)) + \(Money.rd(0))."))
+            fareRow("Multi 10 · Multi 20", "\(Money.rd(t.multi10DOP)) · \(Money.rd(t.multi20DOP))",
+                    app.t("Solo Metro; no aplican a la tarifa integrada.", "Metro only; not valid for the integrated fare."))
+            fareRow(app.t("Tarjeta recargable", "Reloadable card"), Money.rd(t.cardDOP),
+                    app.t("Cartón: 1 viaje \(Money.rd(t.cartonSingleDOP)) · ida y vuelta \(Money.rd(t.cartonRoundTripDOP)) · 24 h \(Money.rd(t.carton24hDOP)).",
+                          "Paper card: 1 ride \(Money.rd(t.cartonSingleDOP)) · round trip \(Money.rd(t.cartonRoundTripDOP)) · 24 h \(Money.rd(t.carton24hDOP))."))
+            Text(app.t(t.noteEs, t.noteEn)).font(.caption).foregroundStyle(Brand.subtle)
+                .fixedSize(horizontal: false, vertical: true)
+            let names = t.sources.compactMap { app.service.source($0)?.title }
+            if !names.isEmpty {
+                Text(app.t("Fuentes: ", "Sources: ") + names.joined(separator: " · "))
+                    .font(.caption2).foregroundStyle(Brand.subtle)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(Space.m)
+        .surface()
+    }
+
+    private func fareRow(_ title: String, _ amount: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).font(.subheadline.weight(.semibold))
+                Spacer(minLength: Space.s)
+                Text(amount).font(.subheadline.weight(.bold)).monospacedDigit()
+            }
+            Text(detail).font(.caption).foregroundStyle(Brand.subtle).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Temporizador

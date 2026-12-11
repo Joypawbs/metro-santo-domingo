@@ -88,7 +88,7 @@ struct LegacyMapLayer: UIViewRepresentable {
     func updateUIView(_ map: MKMapView, context: Context) {
         let c = context.coordinator
         c.onSelect = onSelect
-        let signature = [app.lineFilter ?? "*",
+        let signature = [app.lineFilter ?? "*", app.contactlessOnly ? "tarjeta" : "-",
                          app.mapRoute.map { $0.orderedStations.map(\.id).joined(separator: ",") } ?? "-",
                          walking.map { "\($0.distance)" } ?? "-",
                          app.lang.rawValue].joined(separator: "|") // las etiquetas de los pines van en el idioma
@@ -138,13 +138,14 @@ struct LegacyMapLayer: UIViewRepresentable {
             // Origen, destino y cambio con su etiqueta, igual que en iOS 17+
             let role = app.mapRoute?.role(of: st)
             let roleKey = role.map { "\($0)" } ?? "-"
-            let key = "\(st.lineId)-\(highlighted)-\(st.operationalStatus.rawValue)-\(roleKey)-\(app.lang.rawValue)"
+            let badge = app.contactlessOnly && app.acceptsContactless(st.id)
+            let key = "\(st.lineId)-\(highlighted)-\(st.operationalStatus.rawValue)-\(roleKey)-\(app.lang.rawValue)-\(badge)"
             if c.pinImages[key] == nil {
                 let renderer = ImageRenderer(content: VStack(spacing: 2) {
                     StationPin(station: st, highlighted: highlighted)
                     if let role { PinRoleTag(role: role).fixedSize() }
                 }
-                .environmentObject(app).padding(4))
+                .environmentObject(app).padding(badge ? 12 : 4))
                 renderer.scale = UIScreen.main.scale
                 c.pinImages[key] = renderer.uiImage
             }
@@ -230,6 +231,8 @@ enum MapGeometry {
     }
 
     static func visibleStations(_ app: AppState) -> [Station] {
-        app.red.stations.filter { app.lineFilter == nil || $0.lineId == app.lineFilter }
+        app.red.stations.filter {
+            (app.lineFilter == nil || $0.lineId == app.lineFilter) && (!app.contactlessOnly || app.acceptsContactless($0.id))
+        }
     }
 }

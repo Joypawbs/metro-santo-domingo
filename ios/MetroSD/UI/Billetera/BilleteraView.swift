@@ -5,7 +5,8 @@ import SwiftUI
 struct BilleteraView: View {
     enum Part: String, CaseIterable { case cards, fares }
     @EnvironmentObject private var app: AppState
-    @State private var section: Part = .cards
+    /// -tarifas abre la segunda mitad (capturas del CI)
+    @State private var section: Part = LaunchArgs().has("-tarifas") ? .fares : .cards
     @State private var showTopUp = false
     @State private var showAddCard = false
     @State private var confirmDelete: WalletCard?

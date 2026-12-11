@@ -15,6 +15,8 @@ struct StationSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.l) {
                     header
+                    StationLiveCard(station: station)
+                    if app.acceptsContactless(station.id) { ContactlessCard() }
                     crowd
                     actions
                     urban
@@ -50,6 +52,7 @@ struct StationSheet: View {
                     .font(.subheadline).foregroundStyle(Brand.subtle)
                 HStack(spacing: Space.s) {
                     LineBadge(lineId: station.lineId)
+                    if app.acceptsContactless(station.id) { ContactlessBadge(compact: true) }
                     VerificationTag(status: station.verificationStatus)
                 }
                 if station.operationalStatus != .operational {

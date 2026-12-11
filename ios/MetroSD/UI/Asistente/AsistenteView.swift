@@ -87,6 +87,8 @@ struct AsistenteView: View {
                                             : app.t("Solo motor local en esta instalación (sin clave de Gemini) · rutas y tarifas sin conexión",
                                                     "Local engine only in this install (no Gemini key) · offline routes and fares"))
                         .font(.caption).foregroundStyle(Brand.subtle)
+                    // Fecha de los datos que usa el asistente (aviso si pasaron más de 60 días)
+                    DataFreshnessLabel(compact: true)
                 }
             }
             ScrollView(.horizontal) {
