@@ -150,7 +150,7 @@ final class GoldenTests: XCTestCase {
     /// Los mismos casos de src/utils/transitEngine.test.ts
     func testCasosDeLaWeb() {
         let r = TransitEngine.route(from: "L1_MAMA_TINGO", to: "L1_CENTRO_DE_LOS_HEROES", in: red)!
-        XCTAssertEqual(r.fareDOP, 35)
+        XCTAssertEqual(r.fareDOP, 20)
         XCTAssertFalse(r.requires90MinTimer)
         XCTAssertEqual(r.orderedStations.count, 16)
         XCTAssertEqual(red.stations.count, 47)

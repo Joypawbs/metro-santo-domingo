@@ -66,8 +66,14 @@ struct WalletActivity: Codable, Hashable, Identifiable, Sendable {
 enum NfcScenario: String, CaseIterable, Sendable {
     case metro = "METRO_20", freeTransfer = "FREE_TRANSFER_0", sit = "SIT_35"
 
-    /// Mismo cobro que la web (la tarifa vigente es RD$35)
-    var cost: Double { self == .freeTransfer ? 0 : 35 }
+    /// Mismo cobro que la web: Metro/Teleférico RD$20; tope integrado SIT RD$35 (desde el 13 jul 2026)
+    var cost: Double {
+        switch self {
+        case .metro: 20
+        case .freeTransfer: 0
+        case .sit: 35
+        }
+    }
 
     func title(_ lang: Lang) -> String {
         switch self {
@@ -86,10 +92,11 @@ struct TopUpOption: Identifiable, Hashable, Sendable {
     let badge: String
 
     static let all: [TopUpOption] = [
-        .init(id: "TOP_100", label: "RD$105", paidDOP: 105, creditedDOP: 105, badge: "3 viajes · RD$35 c/u"),
-        .init(id: "TOP_200", label: "RD$210", paidDOP: 210, creditedDOP: 210, badge: "6 viajes · RD$35 c/u"),
-        .init(id: "MULTI_10", label: "Multi 10 · RD$330", paidDOP: 330, creditedDOP: 350, badge: "10 viajes · Ahorras RD$20"),
-        .init(id: "MULTI_20", label: "Multi 20 · RD$650", paidDOP: 650, creditedDOP: 700, badge: "20 viajes · Ahorras RD$50"),
+        // Precios OPRET (diciembre 2026): viaje RD$20, Multi 10 RD$185, Multi 20 RD$360
+        .init(id: "TOP_100", label: "RD$100", paidDOP: 100, creditedDOP: 100, badge: "5 viajes · RD$20 c/u"),
+        .init(id: "TOP_200", label: "RD$200", paidDOP: 200, creditedDOP: 200, badge: "10 viajes · RD$20 c/u"),
+        .init(id: "MULTI_10", label: "Multi 10 · RD$185", paidDOP: 185, creditedDOP: 200, badge: "10 viajes · Ahorras RD$15"),
+        .init(id: "MULTI_20", label: "Multi 20 · RD$360", paidDOP: 360, creditedDOP: 400, badge: "20 viajes · Ahorras RD$40"),
     ]
 }
 
@@ -125,7 +132,7 @@ enum WalletLogic {
             .sit: "Corredor SIT Integrado · \(stationName)",
         ]
         let subtitles: [NfcScenario: String] = [
-            .metro: "Pago NFC simulado · RD$35",
+            .metro: "Pago NFC simulado · RD$20",
             .freeTransfer: "Transferencia sin costo adicional (RD$0)",
             .sit: "Ventana integrada de 90 min activada",
         ]

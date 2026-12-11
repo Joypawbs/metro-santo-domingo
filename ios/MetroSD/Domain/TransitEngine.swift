@@ -301,7 +301,7 @@ enum TransitEngine {
                 "Para ir desde **Los Alcarrizos hasta la Plaza de la Bandera**:\n\n" +
                 "1. Aborda en **Los Alcarrizos (Teleférico Línea 2 / Terminal SIT)** hacia la estación **María Montez (Km 9 de la Autopista Duarte)** vía enlace integrado SIT / Extensión L2C.\n" +
                 "2. En **María Montez (Km 9)**, toma el **Corredor Av. Gregorio Luperón (OMSA / SIT)** en dirección sur directo hasta la **Plaza de la Bandera**.\n\n" +
-                "• **Tarifa Oficial**: **RD$35.00** (Tarifa Integrada válida durante **90 minutos** pagando con tarjeta recargable Metro/SIT o tarjeta bancaria sin contacto en lectores habilitados).\n" +
+                "• **Tarifa**: hasta **RD$35.00** (Tarifa Integrada: hasta tres entradas en **90 minutos** con la misma tarjeta recargable Metro/SIT).\n" +
                 "• **Tiempo estimado**: ~22 minutos en el tramo troncal + ~12 minutos por Av. Luperón.",
                 matchedRoute: route)
         }
@@ -338,8 +338,8 @@ enum TransitEngine {
             let f = red.fareRules
             return OfflineAnswer(replyText:
                 "Según los datos oficiales configurados (OPRET / FITRAM, verificados el \(red.lastVerifiedDate)):\n\n" +
-                "1. **Tarifa Oficial Metro / Teleférico**: **RD$\(f.metroSingle.amountDOP).00** por viaje. Incluye transbordos internos gratuitos sin salir de los torniquetes (L1↔L2 en Juan Pablo Duarte y L2↔T1 en Eduardo Brito/Gualey).\n" +
-                "2. **Tarifa Integrada SIT (90 Minutos)**: **RD$\(f.integratedSit.amountDOP).00**, válida durante **\(f.integratedSit.transferWindowMinutes) minutos**, combinando Metro, Teleférico (L1 y L2 Los Alcarrizos), OMSA y corredores de autobuses incorporados mediante pago electrónico.\n\n" +
+                "1. **Pasaje Metro / Teleférico**: **RD$\(f.metroSingle.amountDOP).00** por viaje. Incluye transbordos internos gratuitos sin salir de los torniquetes (L1↔L2 en Juan Pablo Duarte y L2↔T1 en Eduardo Brito/Gualey).\n" +
+                "2. **Tarifa Integrada SIT (90 Minutos)**: tope de **RD$\(f.integratedSit.amountDOP).00** por trayecto durante **\(f.integratedSit.transferWindowMinutes) minutos** (hasta tres entradas con la misma tarjeta recargable), combinando Metro, Teleférico (L1 y L2 Los Alcarrizos), OMSA y corredores de autobuses incorporados. Los planes Multi 10 y Multi 20 no aplican.\n\n" +
                 "*Nota importante*: \(f.uiClarificationBannerEs)",
                 matchedRoute: nil)
         }
@@ -358,7 +358,7 @@ enum TransitEngine {
             "Puedes preguntarme:\n" +
             "• *\"¿Cómo llego de Los Alcarrizos a la Plaza de la Bandera?\"*\n" +
             "• *\"¿Cuánto cuesta ir de Mamá Tingó a la UASD?\"*\n" +
-            "• *\"¿Cómo funciona la tarifa oficial de RD$35 y la ventana integrada de 90 minutos?\"*\n" +
+            "• *\"¿Cuánto cuesta el Metro y cómo funciona la tarifa integrada de 90 minutos?\"*\n" +
             "• Si necesitas un dato que no figure en el registro oficial verificado, te remitiré directamente a `opret.gob.do`.",
             matchedRoute: nil)
     }

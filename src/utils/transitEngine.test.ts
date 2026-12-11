@@ -9,18 +9,18 @@ import {
 } from './transitEngine';
 import { OFFICIAL_TRANSIT_DATASET } from '../data/officialTransitData';
 
-test('Metro-only internal route (Mamá Tingó -> Centro de los Héroes) applies RD$35 fare', () => {
+test('Metro-only internal route (Mamá Tingó -> Centro de los Héroes) applies RD$20 fare', () => {
   const route = computeOptimalRoute('L1_MAMA_TINGO', 'L1_CENTRO_DE_LOS_HEROES');
   assert.ok(route, 'Route should be found');
-  assert.equal(route.fareDOP, 35);
+  assert.equal(route.fareDOP, 20);
   assert.equal(route.requires90MinTimer, false);
   assert.equal(route.orderedStations.length, 16);
 });
 
-test('Internal transfer L1 <-> L2 via Juan Pablo Duarte remains RD$35 without integrated turnstile exit', () => {
+test('Internal transfer L1 <-> L2 via Juan Pablo Duarte remains RD$20 without integrated turnstile exit', () => {
   const route = computeOptimalRoute('L1_MAMA_TINGO', 'L2_CONCEPCION_BONA');
   assert.ok(route, 'Route should be found across L1 and L2');
-  assert.equal(route.fareDOP, 35);
+  assert.equal(route.fareDOP, 20);
   assert.equal(route.internalTransfersCount, 1);
   assert.equal(route.requires90MinTimer, false);
 });

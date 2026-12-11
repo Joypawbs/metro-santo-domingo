@@ -443,8 +443,8 @@ export const INITIAL_WALLET_ACTIVITY: WalletActivityItem[] = [
     cardId: 'card_metro_opret',
     cardTitle: 'Tarjeta Metro SDGO',
     title: 'Estación Juan Pablo Duarte (L1)',
-    subtitle: 'Validación torniquete Metro · RD$35',
-    amountDOP: -35,
+    subtitle: 'Validación torniquete Metro · RD$20',
+    amountDOP: -20,
     timestampLabel: 'Hoy · 08:14',
     kind: 'TRIP_METRO',
   },
@@ -485,7 +485,7 @@ export function processNfcTap(
   }
 
   const costMap: Record<NfcScenarioId, number> = {
-    METRO_20: 35,
+    METRO_20: 20,
     FREE_TRANSFER_0: 0,
     SIT_35: 35,
   };
@@ -512,7 +512,7 @@ export function processNfcTap(
     SIT_35: `Corredor SIT Integrado · ${stationName}`,
   };
   const subtitleMap: Record<NfcScenarioId, string> = {
-    METRO_20: 'Pago NFC contactless validado · RD$35',
+    METRO_20: 'Pago NFC contactless validado · RD$20',
     FREE_TRANSFER_0: 'Transferencia sin costo adicional (RD$0)',
     SIT_35: 'Ventana integrada de 90 min activada',
   };
@@ -549,10 +549,11 @@ export interface TopUpOption {
 }
 
 export const WALLET_TOPUP_OPTIONS: TopUpOption[] = [
-  { id: 'TOP_100', label: 'RD$105', paidDOP: 105, creditedDOP: 105, badge: '3 viajes · RD$35 c/u' },
-  { id: 'TOP_200', label: 'RD$210', paidDOP: 210, creditedDOP: 210, badge: '6 viajes · RD$35 c/u' },
-  { id: 'MULTI_10', label: 'Multi 10 · RD$330', paidDOP: 330, creditedDOP: 350, badge: '10 viajes · Ahorras RD$20' },
-  { id: 'MULTI_20', label: 'Multi 20 · RD$650', paidDOP: 650, creditedDOP: 700, badge: '20 viajes · Ahorras RD$50' },
+  // Precios OPRET (diciembre 2026): viaje Metro/Teleférico RD$20, Multi 10 RD$185, Multi 20 RD$360
+  { id: 'TOP_100', label: 'RD$100', paidDOP: 100, creditedDOP: 100, badge: '5 viajes · RD$20 c/u' },
+  { id: 'TOP_200', label: 'RD$200', paidDOP: 200, creditedDOP: 200, badge: '10 viajes · RD$20 c/u' },
+  { id: 'MULTI_10', label: 'Multi 10 · RD$185', paidDOP: 185, creditedDOP: 200, badge: '10 viajes · Ahorras RD$15' },
+  { id: 'MULTI_20', label: 'Multi 20 · RD$360', paidDOP: 360, creditedDOP: 400, badge: '20 viajes · Ahorras RD$40' },
 ];
 
 export function applyWalletTopUp(

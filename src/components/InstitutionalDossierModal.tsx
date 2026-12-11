@@ -270,13 +270,13 @@ export const InstitutionalDossierModal: React.FC<InstitutionalDossierModalProps>
 │   └── accessibility/wcag_helper.dart   # Escalado dinámico de texto (100%-150%) y etiquetas TalkBack / VoiceOver
 ├── data/
 │   ├── local_db/drift_transit_db.dart   # SQLite Offline-First (tablas: stations, lines, fare_rules, favorites)
-│   ├── remote/remote_config_api.dart    # Sincronización delta de JSON oficial firmado (tarifa RD$35 y avisos)
+│   ├── remote/remote_config_api.dart    # Sincronización delta de JSON oficial firmado (tarifas RD$20 / RD$35 y avisos)
 │   └── repositories/transit_repo_impl.dart
 ├── domain/
 │   ├── entities/                        # Modelos inmutables (TransitStation, FareRuleData, ComputedRoute)
 │   └── usecases/
 │       ├── compute_dijkstra_route.dart  # Motor de grafos local sin conexión
-│       └── evaluate_sit_fare.dart       # Reglas como datos (Tarifa RD$35 y ventana integrada de 90 min)
+│       └── evaluate_sit_fare.dart       # Reglas como datos (Metro RD$20, tope integrado RD$35 y ventana de 90 min)
 └── presentation/
     ├── providers/riverpod_providers.dart # StateNotifier / AsyncNotifier con persistencia de estado
     └── screens/
@@ -395,7 +395,7 @@ export const InstitutionalDossierModal: React.FC<InstitutionalDossierModalProps>
                   Plan de Pruebas Automatizadas (Unitarias, Widgets, Integración y CI)
                 </h4>
                 <p>
-                  • <strong>Pruebas Unitarias (`src/utils/transitEngine.test.ts`):</strong> Verifica cálculo exacto de RD$35 en rutas internas (L1, L2, L1↔L2) y rutas integradas SIT/T2, cronómetro de 90 minutos y motor de respaldo local en español dominicano.<br />
+                  • <strong>Pruebas Unitarias (`src/utils/transitEngine.test.ts`):</strong> Verifica cálculo exacto de RD$20 en rutas internas (L1, L2, L1↔L2) y del tope de RD$35 en rutas integradas SIT/T2, cronómetro de 90 minutos y motor de respaldo local en español dominicano.<br />
                   • <strong>CI con GitHub Actions:</strong> Ejecuta <code>npm run lint</code>, <code>npx eslint firestore.rules</code>, <code>npx tsx --test</code> y <code>npm run build</code> en cada Pull Request.
                 </p>
               </div>
