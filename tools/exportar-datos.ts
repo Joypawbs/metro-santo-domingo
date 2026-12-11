@@ -1,24 +1,25 @@
 /**
- * Exporta la red oficial (src/data/officialTransitData.ts) a JSON para la app de iOS y genera
- * los casos de referencia ("golden") con el motor TypeScript original. Los tests de Swift
- * comparan su motor contra estos resultados: así el port no puede desviarse en silencio.
+ * Exporta la red oficial (tools/referencia/data/officialTransitData.ts) a JSON para la app de iOS
+ * y genera los casos de referencia ("golden") con el motor TypeScript de referencia
+ * (tools/referencia/utils). Los tests de Swift comparan su motor contra estos resultados: así el
+ * port no puede desviarse en silencio.
  *
- * Uso: npx tsx tools/exportar-datos.ts
+ * Uso: npm run datos
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { OFFICIAL_TRANSIT_DATASET as red } from '../src/data/officialTransitData';
+import { OFFICIAL_TRANSIT_DATASET as red } from './referencia/data/officialTransitData';
 import {
   calculateTransferWindowStatus,
   computeOptimalRoute,
   findNearestStation,
   resolveOfflineAssistantQuery,
-} from '../src/utils/transitEngine';
+} from './referencia/utils/transitEngine';
 import {
   estimateStationCrowdLevel,
   getSantoDomingoServiceStatus,
   getStationUrbanContext,
   parseChatMarkdown,
-} from '../src/utils/commuterUtils';
+} from './referencia/utils/commuterUtils';
 
 const raiz = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const recursos = `${raiz}ios/MetroSD/Resources`;

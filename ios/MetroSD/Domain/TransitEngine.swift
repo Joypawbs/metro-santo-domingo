@@ -1,6 +1,6 @@
 import Foundation
 
-// Port exacto de src/utils/transitEngine.ts. Los tests comparan cada resultado con el motor
+// Port exacto de tools/referencia/utils/transitEngine.ts. Los tests comparan cada resultado con el motor
 // TypeScript (golden.json), así que el orden de recorrido y los desempates deben ser los mismos:
 // las estaciones se recorren en el orden del JSON y las comparaciones son estrictas (<).
 

@@ -1,9 +1,11 @@
 # Metro SD en Swift nativo
 
 La app de iOS vive en `ios/`: es 100 % SwiftUI, usa Liquid Glass (iOS 26) y se genera con XcodeGen.
-La web (`src/`, `server.ts`) se queda como referencia. Su motor TypeScript es la **especificación**:
+El proyecto es solo iOS: la web (React PWA y `server.ts`) se retiró. De ella queda únicamente el motor
+TypeScript con los datos oficiales, en `tools/referencia/`, que es la **especificación**:
 `tools/exportar-datos.ts` exporta los datos oficiales a `ios/MetroSD/Resources/red.json` y genera en CI
 los casos de referencia (`golden.json`) que los tests de Swift deben reproducir exactamente.
+La tabla "Paridad con la web" queda como registro de cómo se portó cada función.
 
 ## Decisiones
 

@@ -1,6 +1,6 @@
 import Foundation
 
-// Modelos de la red oficial. Mismos campos que src/data/officialTransitData.ts: red.json se
+// Modelos de la red oficial. Mismos campos que tools/referencia/data/officialTransitData.ts: red.json se
 // exporta de ahí (tools/exportar-datos.ts) y se decodifica tal cual, sin transcribir datos a mano.
 
 enum VerificationStatus: String, Codable, Hashable, Sendable {

@@ -2,7 +2,7 @@ import XCTest
 @testable import MetroSD
 
 /// Compara el motor Swift con el motor TypeScript original. golden.json lo genera
-/// tools/exportar-datos.ts en CI justo antes de los tests, a partir de src/.
+/// tools/exportar-datos.ts en CI justo antes de los tests, a partir de tools/referencia/.
 final class GoldenTests: XCTestCase {
     private static let red = TransitNetwork.bundled
     private static let golden: [String: Any] = {
@@ -147,7 +147,7 @@ final class GoldenTests: XCTestCase {
         }
     }
 
-    /// Los mismos casos de src/utils/transitEngine.test.ts
+    /// Los mismos casos de tools/referencia/utils/transitEngine.test.ts
     func testCasosDeLaWeb() {
         let r = TransitEngine.route(from: "L1_MAMA_TINGO", to: "L1_CENTRO_DE_LOS_HEROES", in: red)!
         XCTAssertEqual(r.fareDOP, 20)
