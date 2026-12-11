@@ -79,7 +79,7 @@ private struct HomeScreenGallery: View {
     /// 1:00 AM de Santo Domingo del día siguiente: muestra el estado "cerrado"
     static func lateNight(_ now: Date) -> Date {
         var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = ServiceHours.timeZone
+        cal.timeZone = BuiltInHours.timeZone
         let tomorrow = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now)) ?? now
         return tomorrow.addingTimeInterval(3600)
     }

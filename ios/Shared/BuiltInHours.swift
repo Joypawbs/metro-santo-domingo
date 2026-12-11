@@ -8,7 +8,7 @@ enum ServiceMode: String, Codable, Hashable, Sendable {
     case metro, teleferico
 }
 
-enum ServiceHours {
+enum BuiltInHours {
     static let timeZone = TimeZone(identifier: "America/Santo_Domingo") ?? TimeZone(secondsFromGMT: -4 * 3600)!
 
     /// Apertura y cierre en minutos desde medianoche. dayOfWeek: 0 = domingo … 6 = sábado

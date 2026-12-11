@@ -90,7 +90,7 @@ estación ya calculadas.
   (`LiveWindow.reconcile`). No hay servidor de push: el reloj corre solo y la etapa (15 / 5 min) cambia mientras la
   app está viva; si no se vuelve a abrir, al final se muestra vencida (`staleDate`). Los avisos locales de 15 y 5 min
   siguen como antes.
-- El horario de servicio está en `Shared/ServiceHours.swift`; `Commuter.serviceStatus` lo usa, así que las pruebas de
+- El horario de servicio está en `Shared/BuiltInHours.swift`; `Commuter.serviceStatus` lo usa, así que las pruebas de
   paridad con la web también cubren el widget de último tren.
 - IPA sin firmar: `ios/scripts/empaquetar-ipa.sh` comprueba que la extensión va dentro y firma ad hoc la app y la
   extensión con el App Group, para que AltStore o Sideloadly lo pidan al volver a firmar. Si el instalador cambia el

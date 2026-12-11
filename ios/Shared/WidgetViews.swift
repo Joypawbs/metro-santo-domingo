@@ -282,7 +282,7 @@ struct LastTrainWidgetView: View {
 
     var body: some View {
         if let s = snapshot, let st = s.station {
-            content(st, lt: ServiceHours.lastTrain(st.mode, at: date), t: pick(s.lang))
+            content(st, lt: BuiltInHours.lastTrain(st.mode, at: date), t: pick(s.lang))
         } else {
             switch family {
             case .accessoryInline: Label("Metro SD", systemImage: "tram.fill")
@@ -301,10 +301,10 @@ struct LastTrainWidgetView: View {
     }
 
     @ViewBuilder
-    private func content(_ st: WidgetSnapshot.Station, lt: ServiceHours.LastTrain, t: (String, String) -> String) -> some View {
+    private func content(_ st: WidgetSnapshot.Station, lt: BuiltInHours.LastTrain, t: (String, String) -> String) -> some View {
         let symbol = st.mode == .metro ? "tram.fill" : "cablecar.fill"
-        let time = ServiceHours.clock(lt.lastDeparture)
-        let opens = lt.opensAt.map(ServiceHours.clock) ?? ""
+        let time = BuiltInHours.clock(lt.lastDeparture)
+        let opens = lt.opensAt.map(BuiltInHours.clock) ?? ""
         switch family {
         case .accessoryInline:
             Label(lt.isOpen ? "\(time) · \(st.name)" : "\(t("Abre", "Opens")) \(opens) · \(st.name)", systemImage: symbol)

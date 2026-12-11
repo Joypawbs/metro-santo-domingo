@@ -80,7 +80,7 @@ enum WidgetTimeline {
             extra = snapshot?.window?.stageChanges(after: now) ?? []
         case WidgetKind.lastTrain:
             if let mode = snapshot?.station?.mode {
-                let lt = ServiceHours.lastTrain(mode, at: now)
+                let lt = BuiltInHours.lastTrain(mode, at: now)
                 extra = [lt.lastDeparture, lt.opensAt].compactMap { $0 }.filter { $0 > now }
             }
         default:

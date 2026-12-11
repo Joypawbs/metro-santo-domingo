@@ -55,39 +55,39 @@ final class WidgetTests: XCTestCase {
 
     // MARK: Último tren
 
-    func testServiceHoursMatchCommuterAllWeek() {
+    func testBuiltInHoursMatchCommuterAllWeek() {
         // Del domingo 6 al sábado 12 de diciembre de 2026, cada 15 minutos
         let sunday = sd("2026-12-06T00:00")
         for step in 0..<(7 * 24 * 4) {
             let now = sunday.addingTimeInterval(Double(step * 15 * 60))
             let s = Commuter.serviceStatus(now: now)
-            XCTAssertEqual(ServiceHours.lastTrain(.metro, at: now).isOpen, s.metroOpen, "\(now)")
-            XCTAssertEqual(ServiceHours.lastTrain(.teleferico, at: now).isOpen, s.telefericoOpen, "\(now)")
+            XCTAssertEqual(BuiltInHours.lastTrain(.metro, at: now).isOpen, s.metroOpen, "\(now)")
+            XCTAssertEqual(BuiltInHours.lastTrain(.teleferico, at: now).isOpen, s.telefericoOpen, "\(now)")
         }
     }
 
     func testLastTrainTimes() {
-        let noon = ServiceHours.lastTrain(.metro, at: sd("2026-12-09T12:00"))
+        let noon = BuiltInHours.lastTrain(.metro, at: sd("2026-12-09T12:00"))
         XCTAssertTrue(noon.isOpen)
         XCTAssertEqual(noon.lastDeparture, sd("2026-12-09T22:30"))
         XCTAssertNil(noon.opensAt)
-        XCTAssertEqual(ServiceHours.clock(noon.lastDeparture), "10:30 PM")
+        XCTAssertEqual(BuiltInHours.clock(noon.lastDeparture), "10:30 PM")
 
-        let night = ServiceHours.lastTrain(.metro, at: sd("2026-12-09T23:00"))
+        let night = BuiltInHours.lastTrain(.metro, at: sd("2026-12-09T23:00"))
         XCTAssertFalse(night.isOpen)
         XCTAssertEqual(night.opensAt, sd("2026-12-10T06:00"))
         XCTAssertEqual(night.lastDeparture, sd("2026-12-10T22:30"))
 
-        let early = ServiceHours.lastTrain(.metro, at: sd("2026-12-09T05:00"))
+        let early = BuiltInHours.lastTrain(.metro, at: sd("2026-12-09T05:00"))
         XCTAssertFalse(early.isOpen)
         XCTAssertEqual(early.opensAt, sd("2026-12-09T06:00"))
 
         // Viernes de noche: el sábado el Metro cierra a las 10:00 PM
-        XCTAssertEqual(ServiceHours.lastTrain(.metro, at: sd("2026-12-11T23:00")).lastDeparture, sd("2026-12-12T22:00"))
+        XCTAssertEqual(BuiltInHours.lastTrain(.metro, at: sd("2026-12-11T23:00")).lastDeparture, sd("2026-12-12T22:00"))
         // Sábado de noche: el domingo el Teleférico abre a las 8:00 AM
-        let cable = ServiceHours.lastTrain(.teleferico, at: sd("2026-12-12T21:30"))
+        let cable = BuiltInHours.lastTrain(.teleferico, at: sd("2026-12-12T21:30"))
         XCTAssertEqual(cable.opensAt, sd("2026-12-13T08:00"))
-        XCTAssertEqual(ServiceHours.clock(cable.lastDeparture), "9:00 PM")
+        XCTAssertEqual(BuiltInHours.clock(cable.lastDeparture), "9:00 PM")
     }
 
     // MARK: App Group y líneas de tiempo
