@@ -158,6 +158,20 @@ jobs:
           xcrun simctl io "$UDID" screenshot capturas/asistente_aqui.png
           grep -o "ASISTENTE_FUENTE=.*" ia2.log | sed "s/^/AQUI_/" | head -2 || echo "AQUI_ASISTENTE_FUENTE=sin_respuesta"
           grep -oE "GEMINI_[A-Z]+.*" ia2.log | head -6 || true
+          # Mapa dinámico con los datos empaquetados (-sinRed) y la hora fija de Santo Domingo:
+          # lunes 8:15 (hora pico, intervalo oficial) y 23:10 (red cerrada)
+          PICO="2026-12-14T08:15:00-04:00"; NOCHE="2026-12-14T23:10:00-04:00"
+          shot mapa_servicio -tab mapa -sinRed -servicio -hora "$PICO"
+          shot mapa_cerrado -tab mapa -sinRed -servicio -hora "$NOCHE"
+          shot mapa_tarjeta -tab mapa -sinRed -filtroTarjeta -hora "$PICO"
+          shot hoja_salidas -tab mapa -sinRed -hora "$PICO" -estacion L1_JUAN_PABLO_DUARTE -abrir estacion
+          shot hoja_tarjeta -tab mapa -sinRed -hora "$PICO" -estacion L2_PEDRO_MIR -abrir estacion
+          shot tarifas -tab billetera -sinRed -tarifas
+          shot mapa_ruta_tarifa -tab mapa -sinRed -hora "$PICO" -rutaEnMapa
+          xcrun simctl ui "$UDID" appearance dark
+          shot mapa_servicio_oscuro -tab mapa -sinRed -servicio -hora "$PICO"
+          shot hoja_salidas_oscuro -tab mapa -sinRed -hora "$PICO" -estacion L1_JUAN_PABLO_DUARTE -abrir estacion
+          xcrun simctl ui "$UDID" appearance "${{ inputs.apariencia || 'light' }}"
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i metrosd && echo "::warning::La app se cerró (ver .ips)" || echo "Sin cierres"
       - uses: actions/upload-artifact@v4
         if: always()

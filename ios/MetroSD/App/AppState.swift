@@ -92,8 +92,19 @@ final class AppState: ObservableObject {
     /// Hoja pedida por el argumento -abrir (se abre cuando la vista ya está en pantalla)
     @Published var launchSheet: String?
 
+    // Datos de servicio (horarios, intervalos, tarifas, avisos): se actualizan desde el repositorio
+    @Published var service: ServiceData
+    @Published var serviceCheckedAt: Date?
+    /// Se descargó una red más nueva: se usa en el próximo arranque
+    @Published var networkUpdateReady = false
+    /// Solo para las capturas del CI (-hora): reloj fijo para mostrar un momento concreto
+    var clockOffset: TimeInterval = 0
+
     // Mapa y estaciones
     @Published var lineFilter: String? = nil
+    /// Solo estaciones con pago bancario sin contacto (piloto)
+    @Published var contactlessOnly = false
+    @Published var servicePanelExpanded = false
     @Published var selectedStationId: String?
     @Published var walkingTarget: Station?
 
@@ -125,8 +136,9 @@ final class AppState: ObservableObject {
     /// Pregunta que otra pantalla manda al asistente ("Explicar con IA", "Preguntar a la IA")
     @Published var pendingQuestion: String?
 
-    init(red: TransitNetwork = .bundled) {
+    init(red: TransitNetwork = .bundled, service: ServiceData = .bundled) {
         self.red = red
+        self.service = service
         lang = LocalStore.load(Lang.self, "lang") ?? .es
         theme = LocalStore.load(ThemeChoice.self, "theme") ?? .system
         textScale = LocalStore.load(TextScale.self, "textScale") ?? .normal
@@ -160,6 +172,20 @@ final class AppState: ObservableObject {
     }
 
     func color(forLine id: String) -> Color { Color(hex: red.line(id)?.colorHex ?? "#64748B") }
+
+    /// Hora "de ahora" para lo que depende del horario (con el desfase de las capturas del CI)
+    func now(_ date: Date = .now) -> Date { date.addingTimeInterval(clockOffset) }
+
+    func acceptsContactless(_ stationId: String) -> Bool { service.acceptsContactless(stationId) }
+
+    /// Líneas con servicio que se muestran en el panel (las planificadas no)
+    var servicedLines: [LineService] {
+        service.lines.filter { red.line($0.lineId).map { $0.operationalStatus != .planned } ?? false }
+    }
+
+    var dataIsStale: Bool {
+        DataFreshness.isStale(service.verifiedAt, now: now(), after: service.staleAfterDays)
+    }
 
     var currentRoute: TransitRoute? {
         TransitEngine.route(from: originId, to: destinationId,

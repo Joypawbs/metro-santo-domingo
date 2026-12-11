@@ -90,13 +90,40 @@ struct RouteItineraryPanel: View {
                 .accessibilityLabel(app.t("Luego: ", "Then: ") + route.legs.dropFirst()
                     .map { LegLabel.spoken($0, lang: app.lang) }.joined(separator: ", "))
             }
-            Label(app.t("Planificado · no es posición en vivo · red verificada el \(app.red.lastVerifiedDate)",
-                        "Planned · not live positions · network verified \(app.red.lastVerifiedDate)"),
+            FareBreakdownLine(breakdown: FareCalculator.breakdown(for: route, fares: app.service.fares))
+            Label(app.t("Planificado · no es posición en vivo · datos del \(DataFreshness.display(app.service.verifiedAt, lang: .es))",
+                        "Planned · not live positions · data from \(DataFreshness.display(app.service.verifiedAt, lang: .en))"),
                   systemImage: "calendar.badge.clock")
-                .font(.caption2).foregroundStyle(Brand.subtle)
+                .font(.caption2).foregroundStyle(app.dataIsStale ? Brand.warn : Brand.subtle)
         }
         .padding(Space.m)
         .adaptiveGlass(.regular, in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
+    }
+}
+
+/// Cómo se cobra el viaje: "RD$20 + RD$15 = tope RD$35 en 90 min" o "RD$20 · con Multi 10: RD$18.50"
+struct FareBreakdownLine: View {
+    let breakdown: FareBreakdown
+    @EnvironmentObject private var app: AppState
+
+    var body: some View {
+        let f = app.service.fares
+        HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+            Image(systemName: breakdown.integrated ? "arrow.triangle.merge" : "tram.fill")
+                .foregroundStyle(.tint)
+            if breakdown.integrated {
+                let parts = breakdown.items.map { Money.rd($0.amountDOP) }.joined(separator: " + ")
+                Text(app.t("\(parts) = tope \(Money.rd(breakdown.totalDOP)) en \(f.integratedWindowMinutes) min, misma tarjeta recargable",
+                           "\(parts) = \(Money.rd(breakdown.totalDOP)) cap within \(f.integratedWindowMinutes) min, same reloadable card"))
+            } else if let m10 = breakdown.multi10PerTripDOP {
+                Text(app.t("\(Money.rd(breakdown.totalDOP)) por viaje · transbordos internos gratis · con Multi 10: \(Money.rd(m10))",
+                           "\(Money.rd(breakdown.totalDOP)) per ride · free internal transfers · with Multi 10: \(Money.rd(m10))"))
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(Brand.subtle)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
     }
 }
 

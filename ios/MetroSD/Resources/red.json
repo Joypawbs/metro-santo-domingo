@@ -144,9 +144,9 @@
    "corridorDescriptionEs": "María Montez (Km 9) ↔ Pablo Adón Guzmán (Entrada Los Alcarrizos)",
    "corridorDescriptionEn": "María Montez (Km 9) ↔ Pablo Adón Guzmán (Los Alcarrizos Entrance)",
    "operationalStatus": "OPERATIONAL",
-   "scheduleSummaryEs": "En servicio desde el 24 feb 2026; sin transbordo en María Montez desde el 10 ago 2026 y con tarifa regular de RD$20 desde el 17 ago 2026. Se valida la tarjeta al entrar y al salir. (TODO_VERIFICAR: OPRET no ha publicado un horario propio de la 2C desde la operación completa; se asume el del resto de la Línea 2)",
-   "scheduleSummaryEn": "In service since Feb 24, 2026; no transfer at María Montez since Aug 10, 2026, and regular RD$20 fare since Aug 17, 2026. Tap your card on entry and exit. (TODO_VERIFICAR: OPRET has not published separate 2C hours since full operation; Line 2 hours assumed)",
-   "verificationStatus": "TODO_VERIFICAR"
+   "scheduleSummaryEs": "En servicio desde el 24 feb 2026; sin transbordo en María Montez desde el 10 ago 2026 y con tarifa regular de RD$20 desde el 17 ago 2026. Se valida la tarjeta al entrar y al salir. Horario y frecuencia iguales a los de la Línea 2 (L-V 6:00 AM – 10:30 PM · sábados, domingos y feriados 6:00 AM – 10:00 PM), según la EMT (Diario Libre, 11 ago 2026).",
+   "scheduleSummaryEn": "In service since Feb 24, 2026; no transfer at María Montez since Aug 10, 2026, and regular RD$20 fare since Aug 17, 2026. Tap your card on entry and exit. Same hours and frequency as Line 2 (Mon–Fri 6:00 AM – 10:30 PM · Sat, Sun and holidays 6:00 AM – 10:00 PM), per EMT (Diario Libre, Aug 11, 2026).",
+   "verificationStatus": "VERIFIED"
   },
   {
    "id": "T1",
@@ -172,8 +172,8 @@
    "corridorDescriptionEs": "Los Alcarrizos (Autopista Duarte) ↔ Los Americanos",
    "corridorDescriptionEn": "Los Alcarrizos (Duarte Hwy) ↔ Los Americanos",
    "operationalStatus": "OPERATIONAL",
-   "scheduleSummaryEs": "Lunes a Viernes 6:00 AM – 10:30 PM · Fines de semana sujeto a horario SIT (TODO_VERIFICAR con FITRAM)",
-   "scheduleSummaryEn": "Mon–Fri 6:00 AM – 10:30 PM · Weekends subject to SIT schedule (TODO_VERIFICAR with FITRAM)",
+   "scheduleSummaryEs": "Lunes a Sábado 6:00 AM – 10:00 PM · Domingos 8:00 AM – 9:00 PM, según la EMT (Hoy, 14 jul 2026)",
+   "scheduleSummaryEn": "Mon–Sat 6:00 AM – 10:00 PM · Sun 8:00 AM – 9:00 PM, per EMT (Hoy, Jul 14, 2026)",
    "verificationStatus": "VERIFIED"
   },
   {

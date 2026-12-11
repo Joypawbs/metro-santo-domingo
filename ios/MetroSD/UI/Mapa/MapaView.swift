@@ -16,10 +16,6 @@ struct MapaView: View {
         center: CLLocationCoordinate2D(latitude: 18.505, longitude: -69.93),
         span: MKCoordinateSpan(latitudeDelta: 0.17, longitudeDelta: 0.17))
 
-    private var visibleStations: [Station] {
-        app.red.stations.filter { app.lineFilter == nil || $0.lineId == app.lineFilter }
-    }
-
     private var suggestions: [Station] {
         let q = foldForSearch(query.trimmingCharacters(in: .whitespaces))
         guard !q.isEmpty else { return [] }
@@ -37,8 +33,15 @@ struct MapaView: View {
             Task { await traceWalking(to: target) }
         }
         .safeAreaInset(edge: .top) { topBar }
-        .overlay(alignment: .bottomTrailing) { fabs }
-        .overlay(alignment: .bottom) { routeBanner }
+        .overlay(alignment: .bottom) {
+            // Los botones flotantes van encima del panel y lo siguen cuando cambia de alto
+            VStack(alignment: .trailing, spacing: Space.s) {
+                fabs
+                bottomPanel
+            }
+            .padding(.horizontal, Space.m)
+            .padding(.bottom, Space.s)
+        }
         .task {
             if let r = app.mapRoute { focus(on: r.orderedStations) }
         }
@@ -99,7 +102,16 @@ struct MapaView: View {
                 GlassGroup(spacing: 8) {
                     HStack(spacing: 8) {
                         GlassChip(title: app.t("Todas (\(app.red.stations.count))", "All (\(app.red.stations.count))"),
-                                  selected: app.lineFilter == nil) { Motion.run { app.lineFilter = nil } }
+                                  selected: app.lineFilter == nil && !app.contactlessOnly) {
+                            Motion.run { app.lineFilter = nil; app.contactlessOnly = false }
+                        }
+                        // Piloto de pago con Visa/Mastercard sin contacto, Apple Pay y Google Pay
+                        GlassChip(title: app.t("Tarjeta bancaria", "Bank card"), systemImage: "creditcard.fill",
+                                  selected: app.contactlessOnly, tint: Color(hex: "#0F5C8C")) {
+                            Motion.run { app.contactlessOnly.toggle() }
+                        }
+                        .accessibilityHint(app.t("Muestra solo las estaciones que aceptan tarjeta bancaria sin contacto",
+                                                 "Shows only stations that accept contactless bank cards"))
                         ForEach(app.red.lines.filter { line in app.red.stations.contains { $0.lineId == line.id } }) { line in
                             GlassChip(title: line.shortCode, lineId: line.id, selected: app.lineFilter == line.id,
                                       tint: Color(hex: line.colorHex)) {
@@ -142,8 +154,6 @@ struct MapaView: View {
                 .accessibilityLabel(app.t("Estación más cercana", "Nearest station"))
             }
         }
-        .padding(.trailing, Space.m)
-        .padding(.bottom, app.mapRoute == nil ? Space.l : 220) // encima del panel del itinerario
     }
 
     private func fab(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
@@ -157,13 +167,15 @@ struct MapaView: View {
 
     // MARK: Ruta dibujada
 
-    @ViewBuilder private var routeBanner: some View {
+    /// Con una ruta dibujada, su itinerario; si no, el estado del servicio de cada línea
+    @ViewBuilder private var bottomPanel: some View {
         if let r = app.mapRoute {
             // Itinerario planificado: tramos y aclaración de que no es posición en vivo
             RouteItineraryPanel(route: r) { Motion.run { app.mapRoute = nil } }
-            .padding(.horizontal, Space.m)
-            .padding(.bottom, Space.s)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+        } else {
+            LiveServicePanel()
+                .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 
@@ -225,15 +237,22 @@ struct StationPin: View {
     @EnvironmentObject private var app: AppState
 
     var body: some View {
+        let contactless = app.acceptsContactless(station.id)
         ZStack {
             Circle().fill(app.color(forLine: station.lineId).gradient)
             LineGlyph(lineId: station.lineId, size: 13).foregroundStyle(.white)
         }
         .frame(width: highlighted ? 30 : 24, height: highlighted ? 30 : 24)
         .overlay { Circle().strokeBorder(.white, lineWidth: highlighted ? 3 : 2) }
+        // Con el filtro de tarjeta bancaria, el distintivo en cada estación del piloto
+        .overlay(alignment: .topTrailing) {
+            if app.contactlessOnly && contactless { ContactlessBadge(compact: true).offset(x: 10, y: -8) }
+        }
         .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
         .opacity(station.operationalStatus == .operational ? 1 : 0.7)
-        .accessibilityLabel("\(station.officialName), \(station.lineId)")
+        .accessibilityLabel(contactless ? app.t("\(station.officialName), \(station.lineId), acepta tarjeta bancaria",
+                                                "\(station.officialName), \(station.lineId), accepts bank cards")
+                                        : "\(station.officialName), \(station.lineId)")
     }
 }
 

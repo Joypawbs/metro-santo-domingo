@@ -3,6 +3,8 @@ import SwiftUI
 @main
 struct MetroSDApp: App {
     @StateObject private var app: AppState
+    @Environment(\.scenePhase) private var scenePhase
+    private let offline: Bool
 
     init() {
         // Argumentos de arranque para las capturas del CI (simctl launch … -tab ruta)
@@ -10,7 +12,10 @@ struct MetroSDApp: App {
         if args.has("-reiniciar"), let id = Bundle.main.bundleIdentifier {
             UserDefaults.standard.removePersistentDomain(forName: id)
         }
-        let state = AppState()
+        // Las capturas usan los datos empaquetados de esta compilación (-sinRed)
+        offline = args.has("-sinRed")
+        let red = offline ? TransitNetwork.bundled : ServiceSync.initialNetwork()
+        let state = AppState(red: red, service: offline ? .bundled : ServiceSync.initialService(for: red))
         if let tab = args.value("-tab").flatMap(AppTab.init(rawValue:)) { state.tab = tab }
         if let lang = args.value("-idioma").flatMap(Lang.init(rawValue:)) { state.lang = lang }
         if let q = args.value("-pregunta") { state.pendingQuestion = q }
@@ -26,6 +31,10 @@ struct MetroSDApp: App {
         // Capturas del CI: modo "Más grande y claro" y la ruta actual dibujada en el mapa
         if args.has("-claro") { state.clearMode = true }
         if args.has("-rutaEnMapa") { state.mapRoute = state.currentRoute; state.tab = .mapa }
+        // Capturas del CI: un momento fijo (-hora 2026-12-14T08:15:00-04:00), panel de servicio abierto y filtro de pago bancario
+        if let h = args.value("-hora"), let d = ISO8601DateFormatter().date(from: h) { state.clockOffset = d.timeIntervalSinceNow }
+        if args.has("-servicio") { state.servicePanelExpanded = true }
+        if args.has("-filtroTarjeta") { state.contactlessOnly = true }
         state.launchSheet = args.value("-abrir")
         _app = StateObject(wrappedValue: state)
     }
@@ -38,6 +47,10 @@ struct MetroSDApp: App {
                 // Rango, no tamaño fijo: el ajuste de la app es el mínimo y el texto del sistema puede ir más allá
                 .dynamicTypeSize(app.textScale.dynamicType ... .accessibility3)
                 .environment(\.locale, Locale(identifier: app.lang == .es ? "es_DO" : "en_US"))
+                .task { if !offline { await ServiceSync.refresh(app) } }
+                .onChangeCompat(of: scenePhase) { phase in
+                    if phase == .active, !offline { Task { await ServiceSync.refresh(app) } }
+                }
         }
     }
 }

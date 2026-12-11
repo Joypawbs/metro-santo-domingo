@@ -15,6 +15,7 @@ los casos de referencia (`golden.json`) que los tests de Swift deben reproducir 
 | Datos inventados | No se inventan. La billetera empieza **vacía**: tú agregas tus tarjetas con el saldo que conoces. El pago NFC se marca como **simulación**, porque una app sin firmar no puede leer tarjetas reales. |
 | Nube | Se elimina Firebase (inicio de sesión con Google y Firestore). Las rutas guardadas, los reportes y el historial se guardan solo en el teléfono. |
 | Identificador | `com.joypawbs.metrosd`, que no se presenta como del gobierno. |
+| Datos actualizables | `ios/MetroSD/Resources/servicio.json` (horarios, intervalos por franja, tarifas, estaciones con pago bancario, avisos) con versión y fuentes. La app lee la copia de `main` por el raw de GitHub y solo la usa si es más nueva y válida; si no, la última copia buena o la empaquetada. `red.json` se actualiza igual y se aplica en el siguiente arranque. Cada dato dice si es oficial, de la EMT en prensa o estimado; nada es posición en vivo. Para publicar un cambio: editar `servicio.json`, subir `version` y `verifiedAt`, y unir a `main`. |
 
 ## Paridad con la web
 
