@@ -26,15 +26,18 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: El asistente debe funcionar antes de publicar
+      - name: Revisar el proxy de Gemini (opcional)
         run: |
-          [ -n "$METRO_PROXY_URL" ] || { echo "::error::Falta la variable METRO_PROXY_URL (ver proxy/README.md)"; exit 1; }
+          if [ -z "$METRO_PROXY_URL" ]; then
+            echo "::notice::Sin METRO_PROXY_URL: se publica con asistente solo local (ver proxy/README.md)"
+            exit 0
+          fi
           CODE=$(curl -s -o /tmp/r.json -w "%{http_code}" --max-time 60 \
             -H "Content-Type: application/json" -H "X-Client-Id: release-${{ github.run_id }}" \
             -d '{"task":"summary","prompt":"Di hola en una palabra."}' "$METRO_PROXY_URL/v1/generate")
           echo "El proxy respondió HTTP $CODE"; cat /tmp/r.json; echo
-          [ "$CODE" = "200" ] || { echo "::error::El proxy de Gemini no responde bien: no se publica"; exit 1; }
-      - name: Datos de la red desde el motor web
+          [ "$CODE" = "200" ] || { echo "::error::METRO_PROXY_URL está puesta pero el proxy no responde: no se publica"; exit 1; }
+      - name: Datos de la red desde el motor de referencia
         run: |
           npm ci
           npx tsx tools/exportar-datos.ts
@@ -57,7 +60,11 @@ jobs:
             || { grep -E "error:" build.log | sed 's|.*/ios/||' | sort -u | head -60; exit 1; }
           APP=build/device/Build/Products/Release-iphoneos/MetroSD.app
           PROXY=$(/usr/libexec/PlistBuddy -c "Print :MetroProxyURL" "$APP/Info.plist" 2>/dev/null || true)
-          [ "$PROXY" = "$METRO_PROXY_URL" ] || { echo "::error::La app no lleva la URL del proxy"; exit 1; }
+          if [ -n "$METRO_PROXY_URL" ]; then
+            [ "$PROXY" = "$METRO_PROXY_URL" ] || { echo "::error::La app no lleva la URL del proxy"; exit 1; }
+          else
+            echo "Asistente: sin proxy en la app (motor local)"
+          fi
           if grep -rqE 'AIza[0-9A-Za-z_-]{35}' "$APP"; then echo "::error::La app lleva una clave de Google: no se publica"; exit 1; fi
           MIN=$(/usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP/Info.plist")
           echo "Versión mínima de iOS en la app: $MIN"
