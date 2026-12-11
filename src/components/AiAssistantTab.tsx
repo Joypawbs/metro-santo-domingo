@@ -334,7 +334,7 @@ export const AiAssistantTab: React.FC<AiAssistantTabProps> = ({
 
   const samplePrompts = [
     '¿Cómo llego de Los Alcarrizos a la Plaza de la Bandera?',
-    '¿Cómo funciona la tarifa oficial de RD$35 y la ventana integrada de 90 minutos?',
+    '¿Cuánto cuesta el Metro y cómo funciona la tarifa integrada de 90 minutos?',
     '¿Cómo voy de Mamá Tingó a la UASD y qué accesibilidad tiene?',
     '¿Qué tarjetas bancarias sin contacto funcionan en los torniquetes?',
   ];

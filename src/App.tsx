@@ -370,7 +370,7 @@ export default function App() {
       {
         id: 'welcome_msg',
         role: 'assistant',
-        text: '¡Saludos! Soy el Asistente Oficial de Movilidad del Metro y Teleférico de Santo Domingo. Pregúntame cómo llegar entre estaciones (ej. "¿Cómo llego de Los Alcarrizos al Centro de los Héroes?"), sobre la tarifa oficial de RD$35 (incluyendo ventana integrada SIT de 90 min), o sobre ascensores y accesibilidad.',
+        text: '¡Saludos! Soy el Asistente Oficial de Movilidad del Metro y Teleférico de Santo Domingo. Pregúntame cómo llegar entre estaciones (ej. "¿Cómo llego de Los Alcarrizos al Centro de los Héroes?"), sobre la tarifa oficial (RD$20 en Metro y Teleférico, tope de RD$35 al combinar con autobuses en 90 minutos), o sobre ascensores y accesibilidad.',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         modelUsed: 'RAG Oficial OPRET/FITRAM',
       },
@@ -1085,7 +1085,7 @@ export default function App() {
                       Metro y Teleférico SD
                     </h1>
                     <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate font-mono-tabular">
-                      Tarifa RD$35 · SIT 90m · NORTIC
+                      Metro RD$20 · SIT RD$35 · NORTIC
                     </p>
                   </div>
                 </div>
@@ -1190,8 +1190,8 @@ export default function App() {
                       setActiveTab('WALLET');
                       showToast(
                         lang === 'es'
-                          ? 'Temporizador de 90 minutos (Tarifa Integrada RD$35) iniciado.'
-                          : '90-minute transfer window timer (RD$35 Integrated Fare) started.'
+                          ? 'Temporizador de 90 minutos (tope integrado RD$35) iniciado.'
+                          : '90-minute transfer window timer (RD$35 integrated cap) started.'
                       );
                     }}
                     onAskAiAboutRoute={(route) => {
@@ -1642,7 +1642,7 @@ export default function App() {
                   <div className="space-y-2.5 text-xs text-slate-300 leading-relaxed">
                     <p>
                       <strong className="text-white">1. Sin Cuenta Obligatoria:</strong> El
-                      planificador, tarifa oficial (RD$35 / SIT 90m), mapa dual y asistente IA son
+                      planificador, tarifa oficial (RD$20 / SIT RD$35 en 90m), mapa dual y asistente IA son
                       100% gratuitos y no exigen registro.
                     </p>
                     <p>

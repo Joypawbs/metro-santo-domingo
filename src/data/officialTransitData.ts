@@ -134,8 +134,8 @@ export interface OfficialTransitNetworkDataset {
 }
 
 export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
-  schemaVersion: '2026.11-SD-SIT-v1',
-  lastVerifiedDate: '2026-11-18',
+  schemaVersion: '2026.12-SD-SIT-v2',
+  lastVerifiedDate: '2026-12-11',
   managingEntities: [
     'OPRET (Oficina para el Reordenamiento del Transporte)',
     'FITRAM (Fideicomiso para el Desarrollo del Sistema de Transporte Masivo)',
@@ -150,55 +150,55 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
   fareRules: {
     metroSingle: {
       id: 'FARE_METRO_SINGLE',
-      nameEs: 'Viaje Metro / Teleférico (Red Interna)',
-      nameEn: 'Metro / Cable Car Ride (Internal Network)',
-      amountDOP: 35,
+      nameEs: 'Viaje Sencillo Metro / Teleférico',
+      nameEn: 'Single Metro / Cable Car Ride',
+      amountDOP: 20,
       currency: 'DOP',
       transferWindowMinutes: 0,
       appliesToModes: ['METRO', 'TELEFERICO'],
       requiresIntegratedTurnstile: false,
       descriptionEs:
-        'Tarifa oficial vigente de RD$35.00 para viajes dentro del Metro de Santo Domingo y Teleférico con transferencia interna gratuita por túnel/puente conectado (L1↔L2 en Juan Pablo Duarte o L2↔T1 en Eduardo Brito/Gualey) sin salir de los torniquetes.',
+        'Pasaje oficial de RD$20.00 por viaje en el Metro de Santo Domingo y el Teleférico (tarjeta recargable o de carga única), con transferencia interna gratuita por túnel/puente conectado (L1↔L2 en Juan Pablo Duarte o L2↔T1 en Eduardo Brito/Gualey) sin salir de los torniquetes. La tarifa integrada de RD$35 solo aplica al combinar con autobuses SIT/OMSA o el Teleférico de Los Alcarrizos.',
       descriptionEn:
-        'Official RD$35.00 fare for trips within the Santo Domingo Metro and Cable Car with free internal tunnel/bridge transfers (L1↔L2 at Juan Pablo Duarte or L2↔T1 at Eduardo Brito/Gualey) without exiting turnstiles.',
+        'Official RD$20.00 fare per ride on the Santo Domingo Metro and Cable Car (reloadable or single-load card), with free internal tunnel/bridge transfers (L1↔L2 at Juan Pablo Duarte or L2↔T1 at Eduardo Brito/Gualey) without exiting turnstiles. The RD$35 integrated fare only applies when combining with SIT/OMSA buses or the Los Alcarrizos Cable Car.',
       verificationStatus: 'VERIFIED',
-      officialSource: 'OPRET Tarifario Oficial Vigente',
-      verifiedAt: '2026-11-18',
+      officialSource: 'OPRET — Pasajes Individuales (opret.gob.do); El Caribe, 13 jul 2026',
+      verifiedAt: '2026-12-11',
     },
     integratedSit: {
       id: 'FARE_SIT_INTEGRATED_90M',
-      nameEs: 'Tarifa Integrada SIT (Ventana 90 Minutos)',
-      nameEn: 'SIT Integrated Fare (90-Minute Window)',
+      nameEs: 'Tarifa Integrada SIT (tope RD$35 en 90 minutos)',
+      nameEn: 'SIT Integrated Fare (RD$35 cap within 90 minutes)',
       amountDOP: 35,
       currency: 'DOP',
       transferWindowMinutes: 90,
       appliesToModes: ['METRO', 'TELEFERICO', 'CORREDOR_SIT'],
       requiresIntegratedTurnstile: true,
       descriptionEs:
-        'Tarifa oficial de RD$35.00 válida durante 90 minutos combinando Metro, Teleférico (incluyendo Línea 2 Los Alcarrizos), OMSA y corredores de autobuses incorporados al Sistema Integrado de Transporte (SIT) mediante pago electrónico.',
+        'Tope de RD$35.00 por trayecto al combinar Metro, Teleférico (incluido Los Alcarrizos), OMSA y corredores Núñez de Cáceres, Winston Churchill, Charles de Gaulle e Independencia, desde el 13 de julio de 2026. Se validan hasta tres entradas (dos transbordos) en 90 minutos con la misma tarjeta recargable: por ejemplo, el Metro cobra RD$20 y el autobús integrado completa RD$15; la tercera entrada no cobra. Los planes Multi 10 y Multi 20 no aplican.',
       descriptionEn:
-        'Official RD$35.00 fare valid for 90 minutes combining Metro, Cable Car (including Line 2 Los Alcarrizos), OMSA, and integrated bus corridors using electronic payment.',
+        'RD$35.00 cap per journey when combining Metro, Cable Car (including Los Alcarrizos), OMSA, and the Núñez de Cáceres, Winston Churchill, Charles de Gaulle, and Independencia corridors, since July 13, 2026. Up to three entries (two transfers) within 90 minutes on the same reloadable card: e.g. the Metro charges RD$20 and the integrated bus adds RD$15; the third entry is free. Multi 10 and Multi 20 plans do not apply.',
       verificationStatus: 'VERIFIED',
-      officialSource: 'FITRAM / Presidencia RD — Sistema Integrado de Transporte',
-      verifiedAt: '2026-11-18',
+      officialSource: 'El Caribe y El Día, 13 jul 2026 (tarifa integrada SIT)',
+      verifiedAt: '2026-12-11',
     },
     uiClarificationBannerEs:
-      'TARIFA OFICIAL VIGENTE: El pasaje oficial del Metro, Teleférico y Sistema Integrado de Transporte (SIT) es de RD$35.00 por viaje. Incluye transbordos internos gratuitos (L1↔L2 y L2↔T1) y ventana integrada de 90 minutos en estaciones y corredores con lectores SIT mediante pago electrónico.',
+      'TARIFA VIGENTE: El pasaje del Metro y el Teleférico es de RD$20.00 por viaje, con transbordos internos gratuitos (L1↔L2 y L2↔T1). Al combinar con autobuses SIT/OMSA o el Teleférico de Los Alcarrizos, la tarifa integrada pone un tope de RD$35.00 por trayecto: hasta tres entradas en 90 minutos con la misma tarjeta recargable.',
     uiClarificationBannerEn:
-      'OFFICIAL ACTIVE FARE: The official fare for the Santo Domingo Metro, Cable Car, and Integrated Transit System (SIT) is RD$35.00 per trip. Includes free internal transfers (L1↔L2 and L2↔T1) and a 90-minute multimodal window at SIT-enabled turnstiles/corridors.',
+      'CURRENT FARE: A Metro or Cable Car ride costs RD$20.00, with free internal transfers (L1↔L2 and L2↔T1). When combining with SIT/OMSA buses or the Los Alcarrizos Cable Car, the integrated fare caps the journey at RD$35.00: up to three entries within 90 minutes on the same reloadable card.',
   },
   paymentMethods: [
     {
       id: 'PAY_CARD_SIT_METRO',
       nameEs: 'Tarjeta Recargable Metro / SD GO (SIT)',
       nameEn: 'Reloadable Metro / SD GO Card (SIT)',
-      issuanceCostDOP: 200,
+      issuanceCostDOP: 60,
       supportsIntegratedWindow: true,
       notesEs:
-        'Permite recargas desde RD$35.00 y habilita el descuento automático de transbordo en la ventana de 90 minutos. (TODO_VERIFICAR: confirmar costo exacto de plástico con saldo incluido en boletería vigente).',
+        'La tarjeta cuesta RD$60.00 y se vende con una recarga mínima de RD$40.00 (2 viajes), RD$100.00 en total. Recargas libres de RD$20.00 a RD$7,000.00, y planes Multi 10 (RD$185) y Multi 20 (RD$360). Es la tarjeta que habilita la tarifa integrada de 90 minutos (los planes Multi no aplican a la integrada).',
       notesEn:
-        'Supports top-ups starting at RD$35.00 and enables automatic transfer tracking within the 90-minute window. (TODO_VERIFICAR: confirm exact plastic issuance cost with included balance at ticket booths).',
-      verificationStatus: 'TODO_VERIFICAR',
+        'The card costs RD$60.00 and is sold with a minimum RD$40.00 top-up (2 rides), RD$100.00 total. Free top-ups from RD$20.00 to RD$7,000.00, plus Multi 10 (RD$185) and Multi 20 (RD$360) plans. This card enables the 90-minute integrated fare (Multi plans do not apply to it).',
+      verificationStatus: 'VERIFIED',
     },
     {
       id: 'PAY_CONTACTLESS_EMV',
@@ -207,22 +207,22 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       issuanceCostDOP: 0,
       supportsIntegratedWindow: true,
       notesEs:
-        'Pago directo en torniquetes habilitados del Sistema Integrado sin comprar boleto físico. Reconoce transbordos usando la misma tarjeta.',
+        'Visa o Mastercard sin contacto, física o en Apple Pay / Google Pay, en los corredores SIT y en 11 estaciones piloto: Mamá Tingó, Juan Bosch y Centro de los Héroes (L1); María Montez, Pedro Francisco Bonó, Francisco Gregorio Billini, Ulises Francisco Espaillat, Pedro Mir, Eduardo Brito y Concepción Bona (L2); y Charles de Gaulle (Teleférico). En ese carril no se acepta la tarjeta del Metro, SD GO ni efectivo.',
       notesEn:
-        'Tap-to-pay directly on enabled Integrated System turnstiles without buying a paper ticket. Tracks transfers when tapping the same card.',
+        'Contactless Visa or Mastercard, physical or in Apple Pay / Google Pay, on SIT corridors and at 11 pilot stations: Mamá Tingó, Juan Bosch, and Centro de los Héroes (L1); María Montez, Pedro Francisco Bonó, Francisco Gregorio Billini, Ulises Francisco Espaillat, Pedro Mir, Eduardo Brito, and Concepción Bona (L2); and Charles de Gaulle (Cable Car). That lane does not accept Metro, SD GO cards, or cash.',
       verificationStatus: 'VERIFIED',
     },
     {
       id: 'PAY_SINGLE_BOLETO',
-      nameEs: 'Boleto Unitario Recargable (1 Viaje)',
-      nameEn: 'Single-Ride Paper/Reloadable Ticket',
+      nameEs: 'Tarjeta de Carga Única (cartón)',
+      nameEn: 'Single-Load Card (paper)',
       issuanceCostDOP: 15,
       supportsIntegratedWindow: false,
       notesEs:
-        'Válido para viajes unitarios de RD$35.00 en Metro. No aplica para la ventana de transbordo multimodal de 90 minutos. (TODO_VERIFICAR: costo del cartón unitario).',
+        'El cartón cuesta RD$15.00 más el pasaje: 1 viaje RD$35 en total, 2 viajes RD$55 y 24 horas ilimitadas RD$95. No sirve para la tarifa integrada de 90 minutos.',
       notesEn:
-        'Valid for single RD$35.00 Metro rides. Does not support the 90-minute multimodal transfer window. (TODO_VERIFICAR: unit ticket fee).',
-      verificationStatus: 'TODO_VERIFICAR',
+        'The paper card costs RD$15.00 plus the fare: 1 ride RD$35 total, 2 rides RD$55, and 24 unlimited hours RD$95. Not valid for the 90-minute integrated fare.',
+      verificationStatus: 'VERIFIED',
     },
   ],
   exemptions: [
@@ -258,8 +258,8 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       corridorDescriptionEs: 'Mamá Tingó (Villa Mella) ↔ Centro de los Héroes (La Feria)',
       corridorDescriptionEn: 'Mamá Tingó (Villa Mella) ↔ Centro de los Héroes (La Feria)',
       operationalStatus: 'OPERATIONAL',
-      scheduleSummaryEs: 'Lunes a Viernes 6:00 AM – 10:30 PM · Sábados y Domingos 6:00 AM – 10:00 PM (TODO_VERIFICAR días feriados oficiales)',
-      scheduleSummaryEn: 'Mon–Fri 6:00 AM – 10:30 PM · Sat–Sun 6:00 AM – 10:00 PM (TODO_VERIFICAR official holidays)',
+      scheduleSummaryEs: 'Lunes a Viernes 6:00 AM – 10:30 PM · Sábados, Domingos y feriados 6:00 AM – 10:00 PM (pueden cambiar en feriados especiales)',
+      scheduleSummaryEn: 'Mon–Fri 6:00 AM – 10:30 PM · Sat, Sun, and holidays 6:00 AM – 10:00 PM (may change on special holidays)',
       verificationStatus: 'VERIFIED',
     },
     {
@@ -272,8 +272,8 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       corridorDescriptionEs: 'María Montez (Km 9 Autopista Duarte) ↔ Concepción Bona (Santo Domingo Este)',
       corridorDescriptionEn: 'María Montez (Km 9 Duarte Hwy) ↔ Concepción Bona (Santo Domingo Este)',
       operationalStatus: 'OPERATIONAL',
-      scheduleSummaryEs: 'Lunes a Viernes 6:00 AM – 10:30 PM · Sábados y Domingos 6:00 AM – 10:00 PM (TODO_VERIFICAR días feriados oficiales)',
-      scheduleSummaryEn: 'Mon–Fri 6:00 AM – 10:30 PM · Sat–Sun 6:00 AM – 10:00 PM (TODO_VERIFICAR official holidays)',
+      scheduleSummaryEs: 'Lunes a Viernes 6:00 AM – 10:30 PM · Sábados, Domingos y feriados 6:00 AM – 10:00 PM (pueden cambiar en feriados especiales)',
+      scheduleSummaryEn: 'Mon–Fri 6:00 AM – 10:30 PM · Sat, Sun, and holidays 6:00 AM – 10:00 PM (may change on special holidays)',
       verificationStatus: 'VERIFIED',
     },
     {
@@ -285,9 +285,9 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       colorHex: '#F59E0B',
       corridorDescriptionEs: 'María Montez (Km 9) ↔ Pablo Adón Guzmán (Entrada Los Alcarrizos)',
       corridorDescriptionEn: 'María Montez (Km 9) ↔ Pablo Adón Guzmán (Los Alcarrizos Entrance)',
-      operationalStatus: 'IN_TESTING_OR_PHASED',
-      scheduleSummaryEs: 'TODO_VERIFICAR: Confirmar fecha oficial de operación comercial plena y horarios con OPRET.',
-      scheduleSummaryEn: 'TODO_VERIFICAR: Confirm official full commercial operation date and schedule with OPRET.',
+      operationalStatus: 'OPERATIONAL',
+      scheduleSummaryEs: 'En servicio desde el 24 feb 2026; sin transbordo en María Montez desde el 10 ago 2026 y con tarifa regular de RD$20 desde el 17 ago 2026. Se valida la tarjeta al entrar y al salir. (TODO_VERIFICAR: OPRET no ha publicado un horario propio de la 2C desde la operación completa; se asume el del resto de la Línea 2)',
+      scheduleSummaryEn: 'In service since Feb 24, 2026; no transfer at María Montez since Aug 10, 2026, and regular RD$20 fare since Aug 17, 2026. Tap your card on entry and exit. (TODO_VERIFICAR: OPRET has not published separate 2C hours since full operation; Line 2 hours assumed)',
       verificationStatus: 'TODO_VERIFICAR',
     },
     {
@@ -300,8 +300,8 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       corridorDescriptionEs: 'Gualey ↔ Sabana Perdida / Charles de Gaulle',
       corridorDescriptionEn: 'Gualey ↔ Sabana Perdida / Charles de Gaulle',
       operationalStatus: 'OPERATIONAL',
-      scheduleSummaryEs: 'Lunes a Viernes 6:00 AM – 10:30 PM · Sábados 6:00 AM – 9:00 PM · Domingos 8:00 AM – 9:00 PM (TODO_VERIFICAR mantenimientos programados)',
-      scheduleSummaryEn: 'Mon–Fri 6:00 AM – 10:30 PM · Sat 6:00 AM – 9:00 PM · Sun 8:00 AM – 9:00 PM (TODO_VERIFICAR scheduled maintenance)',
+      scheduleSummaryEs: 'Lunes a Viernes 6:00 AM – 10:30 PM · Sábados 6:00 AM – 9:00 PM · Domingos 8:00 AM – 9:00 PM (se suspende con lluvia fuerte o viento y en el mantenimiento anual)',
+      scheduleSummaryEn: 'Mon–Fri 6:00 AM – 10:30 PM · Sat 6:00 AM – 9:00 PM · Sun 8:00 AM – 9:00 PM (suspended in heavy rain or wind and during annual maintenance)',
       verificationStatus: 'VERIFIED',
     },
     {
@@ -1225,7 +1225,7 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
         statusNoteEn: 'TODO_VERIFICAR: Line 2C elevated station with planned elevators.',
         verificationStatus: 'TODO_VERIFICAR',
       },
-      operationalStatus: 'IN_TESTING_OR_PHASED',
+      operationalStatus: 'OPERATIONAL',
       verificationStatus: 'TODO_VERIFICAR',
     },
     {
@@ -1247,7 +1247,7 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
         statusNoteEn: 'TODO_VERIFICAR: Final OPRET accessibility certification.',
         verificationStatus: 'TODO_VERIFICAR',
       },
-      operationalStatus: 'IN_TESTING_OR_PHASED',
+      operationalStatus: 'OPERATIONAL',
       verificationStatus: 'TODO_VERIFICAR',
     },
     {
@@ -1269,7 +1269,7 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
         statusNoteEn: 'TODO_VERIFICAR: Final OPRET accessibility certification.',
         verificationStatus: 'TODO_VERIFICAR',
       },
-      operationalStatus: 'IN_TESTING_OR_PHASED',
+      operationalStatus: 'OPERATIONAL',
       verificationStatus: 'TODO_VERIFICAR',
     },
     {
@@ -1291,7 +1291,7 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
         statusNoteEn: 'TODO_VERIFICAR: Final OPRET accessibility certification.',
         verificationStatus: 'TODO_VERIFICAR',
       },
-      operationalStatus: 'IN_TESTING_OR_PHASED',
+      operationalStatus: 'OPERATIONAL',
       verificationStatus: 'TODO_VERIFICAR',
     },
     {
@@ -1322,7 +1322,7 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
         statusNoteEn: 'Intermodal terminal connected with Cable Car Line 2 (elevators and walkway).',
         verificationStatus: 'TODO_VERIFICAR',
       },
-      operationalStatus: 'IN_TESTING_OR_PHASED',
+      operationalStatus: 'OPERATIONAL',
       verificationStatus: 'TODO_VERIFICAR',
     },
 
@@ -1546,16 +1546,30 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
   officialNotices: [
     {
       id: 'NOTICE_SIT_35_PESOS',
-      titleEs: 'Vigencia de la Tarifa Integrada RD$35.00 (Ventana de 90 Minutos)',
-      titleEn: 'RD$35.00 Integrated Fare in Effect (90-Minute Transfer Window)',
+      titleEs: 'Metro a RD$20 y Tarifa Integrada con tope de RD$35 (90 minutos)',
+      titleEn: 'RD$20 Metro Fare and RD$35 Integrated Fare Cap (90 Minutes)',
       bodyEs:
-        'El Fideicomiso FITRAM y la OPRET recuerdan a los usuarios que la Tarifa Oficial de RD$35.00 permite viajar en el Metro de Santo Domingo y Teleférico (incluyendo transbordos internos gratuitos) y combinar el Teleférico de Los Alcarrizos (Línea 2), la OMSA y los corredores de autobuses integrados (Winston Churchill, Núñez de Cáceres y Charles de Gaulle) dentro de un lapso de 90 minutos pagando con tarjeta electrónica recargable o tarjeta bancaria sin contacto.',
+        'Desde el 13 de julio de 2026 rige la tarifa integrada: con la misma tarjeta recargable, un trayecto que combina Metro, Teleférico, OMSA y los corredores Núñez de Cáceres, Winston Churchill, Charles de Gaulle e Independencia cuesta como máximo RD$35, con hasta dos transbordos en 90 minutos. Quien usa solo el Metro sigue pagando RD$20, y los planes Multi 10 y Multi 20 no aplican a la tarifa integrada.',
       bodyEn:
-        'FITRAM and OPRET remind riders that the official RD$35.00 fare covers the Santo Domingo Metro and Cable Car (including free internal transfers) and lets you combine the Los Alcarrizos Cable Car (Line 2), OMSA, and integrated bus corridors (Winston Churchill, Núñez de Cáceres, and Charles de Gaulle) within a 90-minute window when paying with a reloadable transit card or contactless bank card.',
-      sourceEntity: 'FITRAM',
-      sourceUrl: 'https://fitram.gob.do',
-      publishedDate: '2026-11-10',
+        'Since July 13, 2026, the integrated fare is in effect: on the same reloadable card, a journey combining Metro, Cable Car, OMSA, and the Núñez de Cáceres, Winston Churchill, Charles de Gaulle, and Independencia corridors costs at most RD$35, with up to two transfers within 90 minutes. Metro-only riders still pay RD$20, and Multi 10 and Multi 20 plans do not apply to the integrated fare.',
+      sourceEntity: 'OPRET',
+      sourceUrl: 'https://www.opret.gob.do',
+      publishedDate: '2026-07-13',
       category: 'TARIFA_INTEGRADA',
+      isLiveTelemetry: false,
+    },
+    {
+      id: 'NOTICE_L2C_OPERACION_COMPLETA',
+      titleEs: 'Línea 2C en operación completa hasta Los Alcarrizos',
+      titleEn: 'Line 2C in Full Operation to Los Alcarrizos',
+      bodyEs:
+        'Desde el 10 de agosto de 2026 se viaja entre Los Alcarrizos y el resto de la Línea 2 sin cambiar de tren en María Montez. Desde el 17 de agosto de 2026 la 2C cobra la tarifa regular de RD$20, y hay que validar la tarjeta al entrar y al salir. Pablo Adón Guzmán conecta con el Teleférico de Los Alcarrizos.',
+      bodyEn:
+        'Since August 10, 2026, riders travel between Los Alcarrizos and the rest of Line 2 without changing trains at María Montez. Since August 17, 2026, Line 2C charges the regular RD$20 fare, and cards must be tapped on entry and exit. Pablo Adón Guzmán connects with the Los Alcarrizos Cable Car.',
+      sourceEntity: 'OPRET',
+      sourceUrl: 'https://www.opret.gob.do',
+      publishedDate: '2026-08-17',
+      category: 'EXTENSION_RED',
       isLiveTelemetry: false,
     },
     {

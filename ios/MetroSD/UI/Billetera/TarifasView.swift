@@ -116,9 +116,10 @@ struct TarifasView: View {
 
     private var calculator: some View {
         let unit = mode == .metroOnly ? f.metroSingle.amountDOP : f.integratedSit.amountDOP
-        // Sin tarifa integrada, Metro (RD$35) + autobús o teleférico aparte (RD$35) = RD$70, como en la web
-        let unintegrated = 70
-        let cardCost = needNewCard ? (app.red.paymentMethods.first { $0.id == "PAY_CARD_SIT_METRO" }?.issuanceCostDOP ?? 200) : 0
+        // Antes de la tarifa integrada (13 jul 2026) un viaje combinado costaba en promedio RD$55 (El Caribe), como en la web
+        let unintegrated = 55
+        let cardPrice = app.red.paymentMethods.first { $0.id == "PAY_CARD_SIT_METRO" }?.issuanceCostDOP ?? 60
+        let cardCost = needNewCard ? cardPrice : 0
         let trips = Int(tripsPerDay), days = Int(daysPerMonth)
         let daily = trips * unit
         let monthly = daily * days + cardCost
@@ -137,7 +138,7 @@ struct TarifasView: View {
                 LabeledContent(app.t("Días de viaje al mes", "Travel days per month"), value: "\(days)")
                 Slider(value: $daysPerMonth, in: 1...31, step: 1)
             }
-            Toggle(app.t("Necesito tarjeta nueva (\(Money.rd(cardCost == 0 ? 200 : cardCost)), por verificar)", "I need a new card (to verify)"), isOn: $needNewCard)
+            Toggle(app.t("Necesito tarjeta nueva (\(Money.rd(cardPrice)), incluye recarga mínima de RD$40)", "I need a new card (\(Money.rd(cardPrice)), includes RD$40 minimum top-up)"), isOn: $needNewCard)
             Divider()
             HStack {
                 stat(app.t("Por día", "Daily"), Money.rd(daily))

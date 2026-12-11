@@ -52,7 +52,7 @@ test('processNfcTap supports RD$0 free transfer and rejects insufficient balance
 
   const metroTap = processNfcTap(INITIAL_WALLET_CARDS, 'card_metro_opret', 'METRO_20');
   assert.equal(metroTap.success, true);
-  assert.equal(metroTap.chargedDOP, 35);
+  assert.equal(metroTap.chargedDOP, 20);
 
   const emptyCards = INITIAL_WALLET_CARDS.map((c) => ({ ...c, balanceDOP: 10 }));
   const failedTap = processNfcTap(emptyCards, 'card_metro_opret', 'METRO_20');
@@ -64,8 +64,8 @@ test('applyWalletTopUp credits Multi 10 bonus and createLinkedCard formats seria
   const multi10 = WALLET_TOPUP_OPTIONS.find((o) => o.id === 'MULTI_10')!;
   const topped = applyWalletTopUp(INITIAL_WALLET_CARDS, 'card_metro_opret', multi10);
   const card = topped.updatedCards.find((c) => c.id === 'card_metro_opret');
-  assert.equal(card?.balanceDOP, 490); // 140 + 350 credited
-  assert.equal(topped.activity?.amountDOP, 350);
+  assert.equal(card?.balanceDOP, 340); // 140 + 200 credited (Multi 10 OPRET: paga RD$185, recibe 10 viajes de RD$20)
+  assert.equal(topped.activity?.amountDOP, 200);
 
   const custom = createLinkedCard({
     title: 'Tarjeta Universitaria',

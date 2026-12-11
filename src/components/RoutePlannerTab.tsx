@@ -204,8 +204,8 @@ export const RoutePlannerTab: React.FC<RoutePlannerTabProps> = ({
       bus: false,
     },
     {
-      labelEs: 'Villa Mella → La Feria (RD$35)',
-      labelEn: 'Villa Mella → La Feria (RD$35)',
+      labelEs: 'Villa Mella → La Feria (RD$20)',
+      labelEn: 'Villa Mella → La Feria (RD$20)',
       from: 'L1_MAMA_TINGO',
       to: 'L1_CENTRO_DE_LOS_HEROES',
       bus: false,
@@ -507,8 +507,8 @@ export const RoutePlannerTab: React.FC<RoutePlannerTabProps> = ({
                 </div>
                 <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
                   {lang === 'es'
-                    ? 'Aplica Tarifa Integrada RD$35 (90 min)'
-                    : 'Applies RD$35 Integrated Fare (90m)'}
+                    ? 'Tarifa Integrada: tope RD$35 (90 min)'
+                    : 'Integrated Fare: RD$35 cap (90m)'}
                 </div>
               </div>
             </div>
@@ -571,11 +571,11 @@ export const RoutePlannerTab: React.FC<RoutePlannerTabProps> = ({
             <div className="font-bold mb-0.5">
               {primaryRoute.fareDOP === 35
                 ? lang === 'es'
-                  ? 'Tarifa Integrada SIT · RD$35.00 (90 min)'
-                  : 'SIT Integrated Fare · RD$35.00 (90m)'
+                  ? 'Tarifa Integrada SIT · tope RD$35.00 (90 min)'
+                  : 'SIT Integrated Fare · RD$35.00 cap (90m)'
                 : lang === 'es'
-                ? 'Viaje Red Interna · RD$35.00'
-                : 'Internal Network Fare · RD$35.00'}
+                ? `Viaje Red Interna · RD$${primaryRoute.fareDOP.toFixed(2)}`
+                : `Internal Network Fare · RD$${primaryRoute.fareDOP.toFixed(2)}`}
             </div>
             <p className="opacity-90">
               {lang === 'es'

@@ -74,10 +74,10 @@ export const FaresAndTimerTab: React.FC<FaresAndTimerTabProps> = ({
       ? dataset.fareRules.metroSingle.amountDOP
       : dataset.fareRules.integratedSit.amountDOP;
 
-  // Sin la tarifa integrada, un viaje multimodal Metro (RD$35) + Autobús/Teleférico separado (RD$35) costaría RD$70
-  const unintegratedMultimodalCost = 70;
+  // Antes de la tarifa integrada (13 jul 2026) un viaje combinado costaba en promedio RD$55 (El Caribe, 13 jul 2026)
+  const unintegratedMultimodalCost = 55;
   const cardCost = needNewCard
-    ? dataset.paymentMethods.find((p) => p.id === 'PAY_CARD_SIT_METRO')?.issuanceCostDOP || 200
+    ? dataset.paymentMethods.find((p) => p.id === 'PAY_CARD_SIT_METRO')?.issuanceCostDOP || 60
     : 0;
 
   const dailyTotalDOP = tripsPerDay * unitFareDOP;
@@ -135,8 +135,8 @@ export const FaresAndTimerTab: React.FC<FaresAndTimerTabProps> = ({
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-extrabold text-amber-950 dark:text-amber-200 truncate">
                 {lang === 'es'
-                  ? 'Aclaración Oficial · Tarifa RD$35 SIT'
-                  : 'Official Note · RD$35 SIT Fare'}
+                  ? 'Aclaración Oficial · Metro RD$20 / tope SIT RD$35'
+                  : 'Official Note · Metro RD$20 / SIT cap RD$35'}
               </div>
               <div className="text-[10px] text-amber-800/80 dark:text-amber-300/75 truncate">
                 {isClarificationOpen
@@ -239,8 +239,8 @@ export const FaresAndTimerTab: React.FC<FaresAndTimerTabProps> = ({
           <div className="text-[11px] text-slate-300 leading-snug">
             {windowStatus.isActive
               ? lang === 'es'
-                ? 'Transbordo activo entre Metro, Teleférico L1/L2, OMSA y Corredores SIT cubiertos por tus RD$35.00.'
-                : 'Active transfer across Metro, Cable Car L1/L2, OMSA, and SIT Corridors covered by RD$35.00.'
+                ? 'Transbordo activo entre Metro, Teleférico L1/L2, OMSA y Corredores SIT cubiertos por el tope de RD$35.00.'
+                : 'Active transfer across Metro, Cable Car L1/L2, OMSA, and SIT Corridors covered by the RD$35.00 cap.'
               : lang === 'es'
               ? 'Presiona "Activar 90 Min" al iniciar tu viaje multimodal.'
               : 'Press "Start 90 Min" when starting your multimodal ride.'}
@@ -281,8 +281,8 @@ export const FaresAndTimerTab: React.FC<FaresAndTimerTabProps> = ({
           </div>
           <h2 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight">
             {lang === 'es'
-              ? 'Tarifa Oficial RD$35 (Metro y SIT)'
-              : 'Official Fare RD$35 (Metro & SIT)'}
+              ? 'Tarifa Oficial: Metro RD$20 · Integrada RD$35'
+              : 'Official Fare: Metro RD$20 · Integrated RD$35'}
           </h2>
           <div className="obsidian-heading-accent mt-1.5" />
         </div>
@@ -379,8 +379,8 @@ export const FaresAndTimerTab: React.FC<FaresAndTimerTabProps> = ({
         >
           <span className="text-slate-700 dark:text-slate-200 font-medium">
             {lang === 'es'
-              ? 'Incluir nueva Tarjeta Recargable SIT/Metro (RD$200 ref.)'
-              : 'Include new Reloadable SIT/Metro Card (RD$200 ref.)'}
+              ? 'Incluir nueva Tarjeta Recargable SIT/Metro (RD$60, incluye recarga mínima de RD$40)'
+              : 'Include new Reloadable SIT/Metro Card (RD$60, includes RD$40 minimum top-up)'}
           </span>
           <span
             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-200 ${

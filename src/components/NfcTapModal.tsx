@@ -74,7 +74,7 @@ export const NfcTapModal: React.FC<NfcTapModalProps> = ({
       id: 'METRO_20',
       titleEs: 'Torniquete Metro / Telef.',
       titleEn: 'Metro / Cable Car Gate',
-      priceLabel: 'RD$35',
+      priceLabel: 'RD$20',
       hintEs: 'Viaje oficial red interna',
     },
     {
@@ -89,7 +89,7 @@ export const NfcTapModal: React.FC<NfcTapModalProps> = ({
       titleEs: 'Corredor SIT Integrado',
       titleEn: 'SIT Integrated Corridor',
       priceLabel: 'RD$35',
-      hintEs: 'Activa ventana de 90 min',
+      hintEs: 'Tope integrado · ventana de 90 min',
     },
   ];
 

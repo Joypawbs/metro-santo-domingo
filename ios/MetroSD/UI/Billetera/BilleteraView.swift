@@ -163,7 +163,7 @@ struct CardFace: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 0) {
-                    Text(app.t("\(Int(card.balanceDOP / 35)) viajes", "\(Int(card.balanceDOP / 35)) trips")).font(.caption.bold())
+                    Text(app.t("\(Int(card.balanceDOP / Double(app.red.fareRules.metroSingle.amountDOP))) viajes", "\(Int(card.balanceDOP / Double(app.red.fareRules.metroSingle.amountDOP))) trips")).font(.caption.bold())
                     Text(card.maskedSerial).font(.caption.weight(.semibold)).monoCompat()
                 }
             }

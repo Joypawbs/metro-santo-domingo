@@ -883,7 +883,7 @@ export const DualTransitMap: React.FC<DualTransitMapProps> = ({
                   <span className="truncate">{selectedStation.sector}</span>
                   <span>·</span>
                   <span className="font-mono-tabular text-sky-600 dark:text-sky-400 font-semibold shrink-0">
-                    Tarifa RD$35 · SIT 90m
+                    Metro RD$20 · SIT tope RD$35
                   </span>
                 </div>
               </div>
