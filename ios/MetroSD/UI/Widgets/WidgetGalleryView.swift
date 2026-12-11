@@ -93,7 +93,8 @@ private struct LockScreenGallery: View {
             VStack(spacing: 0) {
                 LastTrainWidgetView(snapshot: snapshot, date: now, family: .accessoryInline)
                     .font(.subheadline.weight(.semibold))
-                Text(now, style: .time).font(.system(size: 84, weight: .bold, design: .rounded))
+                // Como el reloj de la pantalla bloqueada: hora y minutos, sin a. m. / p. m.
+                Text(Self.lockClock.string(from: now)).font(.system(size: 84, weight: .bold, design: .rounded))
             }
             .foregroundStyle(.white)
             HStack(spacing: 10) {
@@ -118,6 +119,12 @@ private struct LockScreenGallery: View {
         .padding(.top, 20)
         .padding(.bottom, 12)
     }
+
+    private static let lockClock: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "h:mm"
+        return f
+    }()
 
     private func accessory<C: View>(width: CGFloat, @ViewBuilder _ content: () -> C) -> some View {
         content()
