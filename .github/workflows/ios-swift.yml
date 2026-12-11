@@ -129,11 +129,15 @@ jobs:
           shot hoja_estacion_sit -tab mapa -ventana -estacion L1_JUAN_PABLO_DUARTE -abrir estacion
           # Widgets y Live Activity: el simulador no deja agregar widgets ni bloquear la pantalla desde aquí,
           # así que -galeria dibuja las vistas de la extensión con los datos de la app
-          shot widgets_inicio -tab mapa -ventana -galeria inicio
+          shot widgets_inicio -idioma es -tab mapa -ventana -galeria inicio
           shot widgets_bloqueo -tab mapa -ventana -galeria bloqueo
           shot widgets_isla -tab mapa -ventana -galeria isla
           # Dynamic Island de verdad: la app inicia la Live Activity de la ventana SIT y pasa a segundo plano
-          shot widgets_app_ventana -tab billetera -ventana
+          xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+          xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -tab billetera -ventana > live.log 2>&1 &
+          for i in $(seq 1 20); do grep -q LIVE_ACTIVITY live.log && break; sleep 1; done
+          sleep 4
+          grep -o "LIVE_ACTIVITY=.*" live.log | head -3 || echo "LIVE_ACTIVITY=sin_registro"
           xcrun simctl launch "$UDID" com.apple.Preferences >/dev/null; sleep 5
           xcrun simctl io "$UDID" screenshot capturas/isla_dinamica.png
           # Asistente de verdad: una consulta y la línea ASISTENTE_FUENTE que imprime la app

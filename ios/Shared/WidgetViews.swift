@@ -148,12 +148,13 @@ struct FavoriteRouteWidgetView: View {
                 }
                 VStack(alignment: .trailing, spacing: 2) {
                     Spacer(minLength: 0)
-                    Text(fare).font(.system(size: 34, weight: .bold, design: .rounded)).minimumScaleFactor(0.7)
+                    Text(fare).font(.system(size: 34, weight: .bold, design: .rounded))
+                        .lineLimit(1).minimumScaleFactor(0.6)
                     Text(fareKind).font(.caption2.weight(.semibold)).foregroundStyle(r.integrated ? .green : .secondary)
                         .multilineTextAlignment(.trailing)
                     Text("~\(r.minutes) min").font(.caption).foregroundStyle(.secondary)
                 }
-                .frame(width: 110, alignment: .trailing)
+                .frame(width: 120, alignment: .trailing)
             }
         default:
             VStack(alignment: .leading, spacing: 5) {
@@ -200,14 +201,17 @@ struct SITWindowWidgetView: View {
         case .accessoryInline:
             Text("SIT ") + Text(timerInterval: range, countsDown: true)
         case .accessoryCircular:
-            ProgressView(timerInterval: range, countsDown: true) {
-                Image(systemName: "timer")
-            } currentValueLabel: {
-                Text(timerInterval: range, countsDown: true, showsHours: false)
-                    .font(.system(size: 12, weight: .bold, design: .rounded)).monospacedDigit()
+            ZStack {
+                AccessoryWidgetBackground()
+                VStack(spacing: 1) {
+                    Image(systemName: "timer").font(.caption.weight(.bold)).widgetAccentable()
+                    Text(timerInterval: range, countsDown: true, showsHours: false)
+                        .font(.system(size: 13, weight: .bold, design: .rounded)).monospacedDigit()
+                        .multilineTextAlignment(.center)
+                        .minimumScaleFactor(0.7)
+                }
+                .padding(.horizontal, 4)
             }
-            .progressViewStyle(.circular)
-            .widgetAccentable()
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 0) {
                 Text(t("Ventana SIT", "SIT window")).font(.headline).widgetAccentable()
@@ -397,6 +401,7 @@ struct SITWarningMarks: View {
     let window: SITWindowInfo
     let stage: SITStage
     let lang: String
+    var showsMessage = true
 
     var body: some View {
         let t = pick(lang)
@@ -404,9 +409,11 @@ struct SITWarningMarks: View {
             mark(15, reached: stage == .warning15 || stage == .critical5 || stage == .expired, color: .orange)
             mark(5, reached: stage == .critical5 || stage == .expired, color: .red)
             Spacer(minLength: 0)
-            Text(stage.message(t)).font(.caption2.weight(.semibold))
-                .foregroundStyle(stage == .normal ? Color.white.opacity(0.7) : stage.color)
-                .lineLimit(1)
+            if showsMessage {
+                Text(stage.message(t)).font(.caption2.weight(.semibold))
+                    .foregroundStyle(stage == .normal ? Color.white.opacity(0.7) : stage.color)
+                    .lineLimit(1)
+            }
         }
     }
 
@@ -417,6 +424,8 @@ struct SITWarningMarks: View {
             Text(window.warningDate(minutesLeft: minutes), style: .time)
         }
         .font(.caption2.weight(.medium))
+        .lineLimit(1)
+        .fixedSize()
     }
 }
 
@@ -448,13 +457,9 @@ enum SITIsland {
         let window: SITWindowInfo
         let stage: SITStage
         var body: some View {
-            ProgressView(timerInterval: window.startedAt...window.endsAt, countsDown: true) {
-                EmptyView()
-            } currentValueLabel: {
-                Image(systemName: "timer").font(.caption2)
-            }
-            .progressViewStyle(.circular)
-            .tint(stage.color)
+            Image(systemName: stage == .normal ? "timer" : "bell.badge.fill")
+                .foregroundStyle(stage.color)
+                .accessibilityLabel(Text(timerInterval: window.startedAt...window.endsAt, countsDown: true))
         }
     }
 
@@ -469,6 +474,9 @@ enum SITIsland {
                     .font(.caption.weight(.semibold)).foregroundStyle(stage.color)
                 Label(transfersText(window.transfersUsed, t), systemImage: "arrow.triangle.swap")
                     .font(.caption2)
+                Text(stage.message(t)).font(.caption2.weight(.semibold))
+                    .foregroundStyle(stage == .normal ? Color.white.opacity(0.7) : stage.color)
+                    .lineLimit(1)
             }
             .padding(.leading, 4)
         }
@@ -495,7 +503,7 @@ enum SITIsland {
                 ProgressView(timerInterval: window.startedAt...window.endsAt, countsDown: true,
                              label: { EmptyView() }, currentValueLabel: { EmptyView() })
                     .tint(stage.color)
-                SITWarningMarks(window: window, stage: stage, lang: lang)
+                SITWarningMarks(window: window, stage: stage, lang: lang, showsMessage: false)
             }
             .foregroundStyle(.white)
         }

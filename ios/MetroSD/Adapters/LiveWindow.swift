@@ -39,14 +39,23 @@ private enum LiveWindowController {
             update(window, alert: false)
             return
         }
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        // La línea LIVE_ACTIVITY la lee el CI (captura de la Dynamic Island)
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+            print("LIVE_ACTIVITY=desactivada")
+            return
+        }
         let state = Attributes.ContentState(window: window, stage: window.stage(at: .now))
         let attributes = Attributes(lang: lang)
-        if #available(iOS 16.2, *) {
-            _ = try? Activity.request(attributes: attributes, content: ActivityContent(state: state, staleDate: window.endsAt),
-                                      pushType: nil)
-        } else {
-            _ = try? Activity.request(attributes: attributes, contentState: state, pushType: nil)
+        do {
+            if #available(iOS 16.2, *) {
+                _ = try Activity.request(attributes: attributes, content: ActivityContent(state: state, staleDate: window.endsAt),
+                                         pushType: nil)
+            } else {
+                _ = try Activity.request(attributes: attributes, contentState: state, pushType: nil)
+            }
+            print("LIVE_ACTIVITY=iniciada")
+        } catch {
+            print("LIVE_ACTIVITY=error \(error)")
         }
         scheduleStageUpdates(window)
     }
@@ -89,7 +98,12 @@ private enum LiveWindowController {
     static func reconcile(_ window: SITWindowInfo?, lang: String, now: Date) {
         guard let window else { end(nil); return }
         guard window.isActive(at: now) else { end(window); return }
-        if activities.isEmpty { start(window, lang: lang) } else { update(window, alert: false) }
+        if activities.isEmpty {
+            start(window, lang: lang)
+        } else {
+            update(window, alert: false)
+            print("LIVE_ACTIVITY=actualizada")
+        }
     }
 
     /// Mientras la app sigue viva, cambia la etapa justo en los 15 y 5 minutos y termina al vencer

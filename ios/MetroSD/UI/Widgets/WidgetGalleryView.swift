@@ -20,7 +20,7 @@ private struct WidgetGalleryView: View {
     var body: some View {
         let snapshot = app.widgetSnapshot()
         ZStack {
-            LinearGradient(colors: [Color(hex: "#0B166F"), Color(hex: "#244098"), Color(hex: "#EB1B25").opacity(0.8)],
+            LinearGradient(colors: [Color(hex: "#0B166F"), Color(hex: "#244098"), Color(hex: "#B3262F")],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
                 .ignoresSafeArea()
             switch kind {
@@ -153,7 +153,6 @@ private struct IslandGallery: View {
             HStack(spacing: 8) {
                 Capsule().fill(.black).frame(width: 150, height: 37)
                 SITIsland.Minimal(window: base, stage: base.stage(at: now))
-                    .padding(6)
                     .frame(width: 37, height: 37)
                     .background(.black, in: Circle())
                 Spacer(minLength: 0)

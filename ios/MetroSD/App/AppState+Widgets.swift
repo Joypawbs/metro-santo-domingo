@@ -29,7 +29,7 @@ extension AppState {
                                    includeBusCorridor: saved?.busCorridor ?? includeBusCorridor)
         if let r = TransitEngine.route(from: saved?.originId ?? originId, to: saved?.destinationId ?? destinationId,
                                        options: options, in: red) {
-            favorite = .init(label: saved?.label ?? "\(r.origin.officialName) → \(r.destination.officialName)",
+            favorite = .init(label: saved?.label ?? t("A \(r.destination.officialName)", "To \(r.destination.officialName)"),
                              originName: r.origin.officialName, destinationName: r.destination.officialName,
                              fareDOP: r.fareDOP, minutes: r.totalMinutes, lineIds: r.linesUsed,
                              lineColorHexes: r.linesUsed.map { red.line($0)?.colorHex ?? "#64748B" },
