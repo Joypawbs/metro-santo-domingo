@@ -84,8 +84,8 @@ struct AsistenteView: View {
                     // Promete solo lo que puede cumplir: si Gemini no responde, lo dice cada burbuja
                     Text(Gemini.isAvailable ? app.t("Gemini con datos de OPRET y FITRAM · si no responde, contesta el motor local",
                                                     "Gemini with OPRET and FITRAM data · if it doesn’t answer, the local engine does")
-                                            : app.t("Solo motor local en esta instalación (sin clave de Gemini) · rutas y tarifas sin conexión",
-                                                    "Local engine only in this install (no Gemini key) · offline routes and fares"))
+                                            : app.t("Solo motor local en esta instalación (sin asistente en la nube) · rutas y tarifas sin conexión",
+                                                    "Local engine only in this install (no cloud assistant) · offline routes and fares"))
                         .font(.caption).foregroundStyle(Brand.subtle)
                     // Fecha de los datos que usa el asistente (aviso si pasaron más de 60 días)
                     DataFreshnessLabel(compact: true)

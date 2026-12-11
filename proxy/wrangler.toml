@@ -1,0 +1,22 @@
+# Proxy de Gemini para la app de iOS. Despliegue: proxy/README.md
+name = "metro-sd-gemini-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# La clave NO va aquí: `npx wrangler secret put GEMINI_API_KEY`
+
+# Límites por minuto (Workers Rate Limiting, incluido en el plan gratis). Una pregunta del
+# asistente puede costar hasta 6 llamadas (3 modelos x 2 intentos) si Gemini está saturado.
+[[ratelimits]]
+name = "IP_LIMITER"
+namespace_id = "1001"
+simple = { limit = 40, period = 60 }
+
+[[ratelimits]]
+name = "CLIENT_LIMITER"
+namespace_id = "1002"
+simple = { limit = 20, period = 60 }
+
+[observability]
+enabled = true

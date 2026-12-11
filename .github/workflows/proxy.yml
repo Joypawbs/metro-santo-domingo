@@ -1,0 +1,37 @@
+name: Proxy de Gemini (pruebas)
+
+# Proxy de la app de iOS (proxy/, Cloudflare Worker): tipos, pruebas y empaquetado sin desplegar.
+# No usa secretos: el despliegue lo hace el dueño de la cuenta con proxy/deploy.sh.
+
+on:
+  push:
+    branches: [main]
+    paths: ["proxy/**", ".github/workflows/proxy.yml"]
+  pull_request:
+    paths: ["proxy/**", ".github/workflows/proxy.yml"]
+
+concurrency:
+  group: proxy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: proxy
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: proxy/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Empaquetar el Worker (sin cuenta de Cloudflare)
+        run: npx wrangler deploy --dry-run --outdir dist

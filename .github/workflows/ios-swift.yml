@@ -20,41 +20,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Revisión de la clave en Linux: arranca al instante aunque no haya Mac libre
-  clave:
+  # Revisión del proxy de Gemini en Linux: arranca al instante aunque no haya Mac libre.
+  # La app ya no lleva clave; solo la URL del proxy (variable METRO_PROXY_URL, no es secreta).
+  proxy:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      METRO_PROXY_URL: ${{ vars.METRO_PROXY_URL }}
     steps:
-      - name: Revisar la clave de Gemini (sin mostrarla)
+      - name: Revisar el proxy de Gemini
         run: |
-          K="$GEMINI_API_KEY"
-          echo "largo=${#K}"
-          [[ "$K" == AIza* ]] && echo "empieza con AIza: sí" || echo "empieza con AIza: no"
-          [[ "$K" =~ [[:space:]] ]] && echo "tiene espacios o saltos de línea: sí" || echo "tiene espacios o saltos de línea: no"
-          [[ "$K" == *'"'* || "$K" == *"'"* ]] && echo "tiene comillas: sí" || echo "tiene comillas: no"
-          [[ "$K" == *=* ]] && echo "tiene '=': sí" || echo "tiene '=': no"
-          M=$(printf '%s' "$K" | grep -oE 'AIza[0-9A-Za-z_-]{35}' | head -1)
-          echo "contiene una clave con forma de Gemini: $([ -n "$M" ] && echo sí || echo no)"
-          # Qué dice Google de la clave tal cual (solo el estado y el motivo, nunca la clave)
-          curl -s -o /tmp/r.json -w "Google: HTTP %{http_code}\n" -H "x-goog-api-key: $K" \
-            "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1"
-          python3 -c 'import json;d=json.load(open("/tmp/r.json"));e=d.get("error",{});print("motivo:",e.get("status"),"|",(e.get("message") or "ok")[:160])' || true
-          # Los mismos modelos y endpoint que usa la app: código HTTP y cuánto tarda cada uno
+          if [ -z "$METRO_PROXY_URL" ]; then
+            echo "::notice::Sin variable METRO_PROXY_URL: la app compila con el asistente solo local (ver proxy/README.md)"
+            exit 0
+          fi
+          curl -s -o /tmp/h.json -w "proxy /health: HTTP %{http_code}\n" --max-time 20 "$METRO_PROXY_URL/health" || true
+          cat /tmp/h.json; echo
           for MODEL in gemini-3.1-flash-lite gemini-4-hydrogen; do
             curl -s -o /tmp/g.json -w "modelo $MODEL: HTTP %{http_code} en %{time_total}s\n" --max-time 60 \
-              -H "x-goog-api-key: $K" -H "Content-Type: application/json" \
-              -d '{"contents":[{"role":"user","parts":[{"text":"Di hola en una palabra."}]}]}' \
-              "https://generativelanguage.googleapis.com/v1beta/models/$MODEL:generateContent"
-            python3 -c 'import json;d=json.load(open("/tmp/g.json"));e=d.get("error",{});print("  motivo:",e.get("status") or "ok","|",(e.get("message") or "")[:160])' || true
+              -H "Content-Type: application/json" -H "X-Client-Id: ci-${{ github.run_id }}" \
+              -d "{\"task\":\"chat\",\"model\":\"$MODEL\",\"prompt\":\"Di hola en una palabra.\"}" \
+              "$METRO_PROXY_URL/v1/generate" || true
+            python3 -c 'import json;d=json.load(open("/tmp/g.json"));print("  ", d.get("error") or "ok")' || true
           done
 
   compilar:
     runs-on: xcode-27
     timeout-minutes: 50
     env:
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      METRO_PROXY_URL: ${{ vars.METRO_PROXY_URL }}
       BUNDLE: com.joypawbs.metrosd
     steps:
       - uses: actions/checkout@v4
@@ -97,8 +91,8 @@ jobs:
           [ $CODE -eq 0 ] || { tail -n 40 build.log; exit 1; }
           APP=$(find build/dd/Build/Products -name MetroSD.app -maxdepth 3 | head -1)
           echo "APP=$PWD/$APP" >> "$GITHUB_ENV"
-          LEN=$(/usr/libexec/PlistBuddy -c "Print :MetroGeminiKey" "$APP/Info.plist" 2>/dev/null | tr -d '\n' | wc -c | tr -d ' ')
-          echo "Asistente: clave de Gemini en la app: $LEN caracteres"
+          echo "Asistente: proxy en la app: $(/usr/libexec/PlistBuddy -c "Print :MetroProxyURL" "$APP/Info.plist" 2>/dev/null || echo ninguno)"
+          if grep -rqE 'AIza[0-9A-Za-z_-]{35}' "$APP"; then echo "::error::La app lleva una clave de Google"; exit 1; fi
       - name: Capturas de cada pestaña
         run: |
           xcrun simctl boot "$UDID" || true

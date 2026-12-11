@@ -10,7 +10,7 @@ los casos de referencia (`golden.json`) que los tests de Swift deben reproducir 
 | Tema | Decisión |
 |---|---|
 | Mapa | **MapKit**: sin API key, y sus controles ya traen Liquid Glass. Se elimina el modo dual Google Maps / OpenStreetMap. |
-| Asistente | **Gemini por REST** desde la app. La clave es el secreto `GEMINI_API_KEY` de GitHub y se inyecta al compilar; nunca está en el repo. Mismos modelos y la misma instrucción de sistema que `server.ts`. |
+| Asistente | **Gemini a través del proxy** de `proxy/` (Cloudflare Worker), que guarda la clave; la app solo lleva la URL (`METRO_PROXY_URL`). Mismos modelos y la misma instrucción de sistema que `server.ts`. |
 | Logo | Logos del Metro (la M, sin la palabra METRO) y del Teleférico (la góndola), que dio el dueño del proyecto, vectorizados en `ios/marca/`. La app dice en Ajustes que **no es oficial** y no está afiliada a OPRET ni a FITRAM. |
 | Datos inventados | No se inventan. La billetera empieza **vacía**: tú agregas tus tarjetas con el saldo que conoces. El pago NFC se marca como **simulación**, porque una app sin firmar no puede leer tarjetas reales. |
 | Nube | Se elimina Firebase (inicio de sesión con Google y Firestore). Las rutas guardadas, los reportes y el historial se guardan solo en el teléfono. |
