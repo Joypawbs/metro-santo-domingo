@@ -72,3 +72,28 @@ la estación más cercana (solo si ya diste permiso de ubicación) o el origen d
 español están en `MetroShortcuts.swift` y su traducción al inglés en `en.lproj/AppShortcuts.strings`, una por
 una con la misma clave. Las respuestas (`SiriAnswers.swift`) se escriben para la voz: sin markdown, sin "RD$"
 ni códigos de línea.
+
+## Widgets y Live Activity
+
+La extensión `ios/MetroSDWidgets` (WidgetKit) comparte con la app el código de `ios/Shared/` y lee lo que la app
+deja en el App Group `group.com.joypawbs.metrosd`. No carga `red.json`: la app le pasa la ruta, la tarifa y la
+estación ya calculadas.
+
+| Pieza | Qué muestra | Tamaños |
+|---|---|---|
+| Ruta favorita | Primera ruta guardada (o la del planificador) con su tarifa oficial y tiempo estimado | Pequeño, mediano, bloqueo rectangular y en línea |
+| Ventana SIT | Cuenta regresiva de 90 min, transbordos gratuitos usados y avisos de 15 y 5 min | Pequeño, bloqueo circular, rectangular y en línea |
+| Último tren | Hora de cierre desde tu estación (Ajustes → Widgets; por defecto, el origen de la ruta favorita), hora de Santo Domingo | Pequeño, bloqueo circular, rectangular y en línea |
+| Live Activity + Dynamic Island | La ventana SIT en la pantalla bloqueada y la isla (iOS 16.1 o más) | Bloqueo, compacta, mínima y expandida |
+
+- La Live Activity la inician y la terminan `AppState.startWindow` y `resetWindow`; al abrir la app se pone al día
+  (`LiveWindow.reconcile`). No hay servidor de push: el reloj corre solo y la etapa (15 / 5 min) cambia mientras la
+  app está viva; si no se vuelve a abrir, al final se muestra vencida (`staleDate`). Los avisos locales de 15 y 5 min
+  siguen como antes.
+- El horario de servicio está en `Shared/ServiceHours.swift`; `Commuter.serviceStatus` lo usa, así que las pruebas de
+  paridad con la web también cubren el widget de último tren.
+- IPA sin firmar: `ios/scripts/empaquetar-ipa.sh` comprueba que la extensión va dentro y firma ad hoc la app y la
+  extensión con el App Group, para que AltStore o Sideloadly lo pidan al volver a firmar. Si el instalador cambia el
+  nombre del App Group, los widgets piden abrir la app; la Live Activity no depende del App Group.
+- Capturas del CI: `-galeria inicio | bloqueo | isla` dibuja las vistas de la extensión con los datos de la app
+  (solo en Debug), y `isla_dinamica.png` es la Dynamic Island real del simulador.

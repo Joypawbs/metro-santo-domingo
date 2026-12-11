@@ -1,0 +1,503 @@
+import SwiftUI
+import WidgetKit
+
+// Vistas de los widgets y de la Live Activity. Se compilan en la extensión y en la app: la app las
+// usa en la galería de capturas del CI (-galeria), así la captura es el mismo código del widget.
+
+extension Color {
+    /// Igual que Color(hex:) de la app, con otro nombre para que no choquen al compilar juntas
+    init(widgetHex hex: String) {
+        let s = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+        let v = UInt64(s, radix: 16) ?? 0x64748B
+        self.init(.sRGB, red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255,
+                  blue: Double(v & 0xFF) / 255, opacity: 1)
+    }
+}
+
+extension SITStage {
+    var color: Color {
+        switch self {
+        case .normal: .green
+        case .warning15: .orange
+        case .critical5: .red
+        case .expired: .gray
+        }
+    }
+
+    func message(_ t: (String, String) -> String) -> String {
+        switch self {
+        case .normal: t("Transbordos cubiertos", "Transfers covered")
+        case .warning15: t("Quedan menos de 15 min", "Under 15 min left")
+        case .critical5: t("¡Quedan menos de 5 min!", "Under 5 min left!")
+        case .expired: t("Ventana vencida", "Window expired")
+        }
+    }
+}
+
+private func transfersText(_ n: Int, _ t: (String, String) -> String) -> String {
+    n == 1 ? t("1 transbordo", "1 transfer") : t("\(n) transbordos", "\(n) transfers")
+}
+
+private func pick(_ lang: String) -> (String, String) -> String {
+    { es, en in lang == "en" ? en : es }
+}
+
+// MARK: Piezas comunes
+
+struct WidgetHeader: View {
+    let title: String
+    let symbol: String
+    var tint: Color = .accentColor
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: symbol).font(.caption2.weight(.bold)).foregroundStyle(tint)
+            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+            Spacer(minLength: 0)
+            Image("MetroM").resizable().renderingMode(.template).scaledToFit()
+                .frame(width: 14, height: 14).foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+struct LineChips: View {
+    let ids: [String]
+    let hexes: [String]
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(Array(ids.enumerated()), id: \.offset) { i, id in
+                Text(id)
+                    .font(.caption2.weight(.heavy))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 2)
+                    .background(Color(widgetHex: i < hexes.count ? hexes[i] : "#64748B"), in: Capsule())
+            }
+        }
+        .accessibilityLabel(ids.joined(separator: ", "))
+    }
+}
+
+/// Sin datos de la app todavía (recién instalada o sin App Group)
+struct WidgetEmptyState: View {
+    let symbol: String
+    let title: String
+    let hint: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            WidgetHeader(title: title, symbol: symbol)
+            Spacer(minLength: 0)
+            Text(hint).font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+}
+
+// MARK: Ruta favorita con tarifa
+
+struct FavoriteRouteWidgetView: View {
+    let snapshot: WidgetSnapshot?
+    let family: WidgetFamily
+
+    var body: some View {
+        if let s = snapshot, let r = s.favorite {
+            content(r, t: pick(s.lang))
+        } else {
+            switch family {
+            case .accessoryInline: Label("Metro SD", systemImage: "star")
+            case .accessoryRectangular:
+                VStack(alignment: .leading) {
+                    Text("Metro SD").font(.headline).widgetAccentable()
+                    Text("Guarda una ruta en la app").font(.caption)
+                }
+            default:
+                WidgetEmptyState(symbol: "star.fill", title: "Ruta favorita",
+                                 hint: "Abre Metro SD y guarda una ruta para verla aquí con su tarifa.")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func content(_ r: WidgetSnapshot.FavoriteRoute, t: (String, String) -> String) -> some View {
+        let title = r.isSaved ? t("Ruta favorita", "Favorite route") : t("Tu ruta", "Your route")
+        let fare = "RD$\(r.fareDOP)"
+        let fareKind = r.integrated ? t("Tarifa integrada · 90 min", "Integrated fare · 90 min") : t("Tarifa Metro", "Metro fare")
+        switch family {
+        case .accessoryInline:
+            Label("\(fare) · \(r.label)", systemImage: "star.fill")
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 1) {
+                Text(r.label).font(.headline).lineLimit(1).widgetAccentable()
+                Text("\(fare) · ~\(r.minutes) min").font(.subheadline.weight(.semibold))
+                Text("\(r.originName) → \(r.destinationName)").font(.caption).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        case .systemMedium:
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    WidgetHeader(title: title, symbol: "star.fill", tint: .yellow)
+                    Text(r.label).font(.headline).lineLimit(1)
+                    VStack(alignment: .leading, spacing: 3) {
+                        stop(r.originName, symbol: "circle.circle.fill")
+                        stop(r.destinationName, symbol: "mappin.circle.fill")
+                    }
+                    Spacer(minLength: 0)
+                    LineChips(ids: r.lineIds, hexes: r.lineColorHexes)
+                }
+                VStack(alignment: .trailing, spacing: 2) {
+                    Spacer(minLength: 0)
+                    Text(fare).font(.system(size: 34, weight: .bold, design: .rounded)).minimumScaleFactor(0.7)
+                    Text(fareKind).font(.caption2.weight(.semibold)).foregroundStyle(r.integrated ? .green : .secondary)
+                        .multilineTextAlignment(.trailing)
+                    Text("~\(r.minutes) min").font(.caption).foregroundStyle(.secondary)
+                }
+                .frame(width: 110, alignment: .trailing)
+            }
+        default:
+            VStack(alignment: .leading, spacing: 5) {
+                WidgetHeader(title: title, symbol: "star.fill", tint: .yellow)
+                Text(r.label).font(.headline).lineLimit(2).minimumScaleFactor(0.8)
+                Text("\(r.originName) → \(r.destinationName)").font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                Spacer(minLength: 0)
+                LineChips(ids: r.lineIds, hexes: r.lineColorHexes)
+                HStack(alignment: .lastTextBaseline) {
+                    Text(fare).font(.system(size: 26, weight: .bold, design: .rounded))
+                    Spacer(minLength: 0)
+                    Text("~\(r.minutes) min").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func stop(_ name: String, symbol: String) -> some View {
+        Label { Text(name).lineLimit(1) } icon: { Image(systemName: symbol).foregroundStyle(.secondary) }
+            .font(.caption)
+    }
+}
+
+// MARK: Ventana SIT
+
+struct SITWindowWidgetView: View {
+    let snapshot: WidgetSnapshot?
+    let date: Date
+    let family: WidgetFamily
+
+    var body: some View {
+        let t = pick(snapshot?.lang ?? "es")
+        if let w = snapshot?.window, w.isActive(at: date) {
+            active(w, stage: w.stage(at: date), t: t)
+        } else {
+            idle(expired: snapshot?.window != nil, t: t)
+        }
+    }
+
+    @ViewBuilder
+    private func active(_ w: SITWindowInfo, stage: SITStage, t: (String, String) -> String) -> some View {
+        let range = w.startedAt...w.endsAt
+        switch family {
+        case .accessoryInline:
+            Text("SIT ") + Text(timerInterval: range, countsDown: true)
+        case .accessoryCircular:
+            ProgressView(timerInterval: range, countsDown: true) {
+                Image(systemName: "timer")
+            } currentValueLabel: {
+                Text(timerInterval: range, countsDown: true, showsHours: false)
+                    .font(.system(size: 12, weight: .bold, design: .rounded)).monospacedDigit()
+            }
+            .progressViewStyle(.circular)
+            .widgetAccentable()
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 0) {
+                Text(t("Ventana SIT", "SIT window")).font(.headline).widgetAccentable()
+                Text(timerInterval: range, countsDown: true)
+                    .font(.system(.title3, design: .rounded).weight(.bold)).monospacedDigit()
+                Text("\(transfersText(w.transfersUsed, t)) · \(stage.message(t))").font(.caption).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        default:
+            VStack(alignment: .leading, spacing: 6) {
+                WidgetHeader(title: t("Ventana SIT", "SIT window"), symbol: "timer", tint: stage.color)
+                Spacer(minLength: 0)
+                Text(timerInterval: range, countsDown: true)
+                    .font(.system(size: 32, weight: .bold, design: .rounded)).monospacedDigit()
+                    .foregroundStyle(stage == .normal ? Color.primary : stage.color)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                ProgressView(timerInterval: range, countsDown: true, label: { EmptyView() }, currentValueLabel: { EmptyView() })
+                    .tint(stage.color)
+                Label(transfersText(w.transfersUsed, t), systemImage: "arrow.triangle.swap")
+                    .font(.caption.weight(.semibold))
+                Text(stage.message(t)).font(.caption2.weight(.semibold))
+                    .foregroundStyle(stage == .normal ? Color.secondary : stage.color)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func idle(expired: Bool, t: (String, String) -> String) -> some View {
+        let state = expired ? t("Vencida", "Expired") : t("Sin iniciar", "Not started")
+        switch family {
+        case .accessoryInline:
+            Text("SIT · \(state)")
+        case .accessoryCircular:
+            ZStack {
+                AccessoryWidgetBackground()
+                VStack(spacing: 0) {
+                    Image(systemName: "timer").font(.headline)
+                    Text("SIT").font(.caption2.weight(.bold))
+                }
+            }
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 1) {
+                Text(t("Ventana SIT", "SIT window")).font(.headline).widgetAccentable()
+                Text(state).font(.subheadline.weight(.semibold))
+                Text(t("Iníciala en la app", "Start it in the app")).font(.caption)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        default:
+            VStack(alignment: .leading, spacing: 6) {
+                WidgetHeader(title: t("Ventana SIT", "SIT window"), symbol: "timer", tint: .secondary)
+                Spacer(minLength: 0)
+                Image(systemName: expired ? "timer.circle" : "timer").font(.title).foregroundStyle(.secondary)
+                Text(state).font(.headline)
+                Text(t("Tarifa integrada de 90 min: iníciala en Metro SD al pasar el torniquete.",
+                       "90-min integrated fare: start it in Metro SD at the turnstile."))
+                    .font(.caption2).foregroundStyle(.secondary).lineLimit(3)
+            }
+        }
+    }
+}
+
+// MARK: Último tren
+
+struct LastTrainWidgetView: View {
+    let snapshot: WidgetSnapshot?
+    let date: Date
+    let family: WidgetFamily
+
+    var body: some View {
+        if let s = snapshot, let st = s.station {
+            content(st, lt: ServiceHours.lastTrain(st.mode, at: date), t: pick(s.lang))
+        } else {
+            switch family {
+            case .accessoryInline: Label("Metro SD", systemImage: "tram.fill")
+            case .accessoryCircular:
+                ZStack { AccessoryWidgetBackground(); Image(systemName: "tram.fill") }
+            case .accessoryRectangular:
+                VStack(alignment: .leading) {
+                    Text("Último tren").font(.headline).widgetAccentable()
+                    Text("Abre Metro SD").font(.caption)
+                }
+            default:
+                WidgetEmptyState(symbol: "tram.fill", title: "Último tren",
+                                 hint: "Abre Metro SD para elegir tu estación.")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func content(_ st: WidgetSnapshot.Station, lt: ServiceHours.LastTrain, t: (String, String) -> String) -> some View {
+        let symbol = st.mode == .metro ? "tram.fill" : "cablecar.fill"
+        let time = ServiceHours.clock(lt.lastDeparture)
+        let opens = lt.opensAt.map(ServiceHours.clock) ?? ""
+        switch family {
+        case .accessoryInline:
+            Label(lt.isOpen ? "\(time) · \(st.name)" : "\(t("Abre", "Opens")) \(opens) · \(st.name)", systemImage: symbol)
+        case .accessoryCircular:
+            ZStack {
+                AccessoryWidgetBackground()
+                VStack(spacing: 0) {
+                    Image(systemName: lt.isOpen ? symbol : "moon.zzz.fill").font(.caption)
+                    Text(String((lt.isOpen ? time : opens).split(separator: " ").first ?? ""))
+                        .font(.system(size: 13, weight: .bold, design: .rounded)).minimumScaleFactor(0.7)
+                }
+            }
+            .widgetAccentable()
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 1) {
+                Text("\(t("Último tren", "Last train")) · \(st.lineId)").font(.headline).widgetAccentable()
+                Text(st.name).font(.caption).lineLimit(1)
+                if lt.isOpen {
+                    Text("\(time) · ") + Text(lt.lastDeparture, style: .relative)
+                } else {
+                    Text("\(t("Cerrado · abre", "Closed · opens")) \(opens)")
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity, alignment: .leading)
+        default:
+            VStack(alignment: .leading, spacing: 4) {
+                WidgetHeader(title: t("Último tren", "Last train"), symbol: symbol, tint: Color(widgetHex: st.lineColorHex))
+                Text(st.name).font(.headline).lineLimit(2).minimumScaleFactor(0.8)
+                LineChips(ids: [st.lineId], hexes: [st.lineColorHex])
+                Spacer(minLength: 0)
+                if lt.isOpen {
+                    Text(time).font(.system(size: 26, weight: .bold, design: .rounded))
+                    (Text(t("Cierra en ", "Closes in ")) + Text(lt.lastDeparture, style: .relative))
+                        .font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+                } else {
+                    Text(t("Cerrado", "Closed")).font(.system(size: 22, weight: .bold, design: .rounded)).foregroundStyle(.red)
+                    Text("\(t("Abre", "Opens")) \(opens)").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                }
+                Text(t("Hora de Santo Domingo", "Santo Domingo time")).font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+// MARK: Live Activity
+
+/// Pantalla bloqueada (y aviso en iPhone sin Dynamic Island)
+struct SITLiveActivityView: View {
+    let window: SITWindowInfo
+    let stage: SITStage
+    let lang: String
+
+    var body: some View {
+        let t = pick(lang)
+        let range = window.startedAt...window.endsAt
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image("MetroM").resizable().renderingMode(.template).scaledToFit()
+                    .frame(width: 18, height: 18).foregroundStyle(.white)
+                    .accessibilityHidden(true)
+                Text(t("Ventana SIT · 90 min", "SIT window · 90 min")).font(.subheadline.weight(.semibold))
+                Spacer(minLength: 0)
+                Label(transfersText(window.transfersUsed, t), systemImage: "arrow.triangle.swap")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(.white.opacity(0.15), in: Capsule())
+            }
+            HStack(alignment: .firstTextBaseline) {
+                if stage == .expired {
+                    Text(stage.message(t)).font(.title2.bold())
+                } else {
+                    Text(timerInterval: range, countsDown: true)
+                        .font(.system(size: 40, weight: .bold, design: .rounded)).monospacedDigit()
+                        .foregroundStyle(stage == .normal ? Color.white : stage.color)
+                }
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(t("Vence", "Ends")).font(.caption2).foregroundStyle(.white.opacity(0.7))
+                    Text(window.endsAt, style: .time).font(.headline)
+                }
+            }
+            ProgressView(timerInterval: range, countsDown: true, label: { EmptyView() }, currentValueLabel: { EmptyView() })
+                .tint(stage.color)
+            SITWarningMarks(window: window, stage: stage, lang: lang)
+        }
+        .foregroundStyle(.white)
+        .padding(16)
+    }
+}
+
+/// Avisos de 15 y 5 minutos con su hora; el que ya llegó se marca
+struct SITWarningMarks: View {
+    let window: SITWindowInfo
+    let stage: SITStage
+    let lang: String
+
+    var body: some View {
+        let t = pick(lang)
+        HStack(spacing: 10) {
+            mark(15, reached: stage == .warning15 || stage == .critical5 || stage == .expired, color: .orange)
+            mark(5, reached: stage == .critical5 || stage == .expired, color: .red)
+            Spacer(minLength: 0)
+            Text(stage.message(t)).font(.caption2.weight(.semibold))
+                .foregroundStyle(stage == .normal ? Color.white.opacity(0.7) : stage.color)
+                .lineLimit(1)
+        }
+    }
+
+    private func mark(_ minutes: Int, reached: Bool, color: Color) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: reached ? "bell.badge.fill" : "bell").foregroundStyle(reached ? color : .white.opacity(0.7))
+            Text("\(minutes) min ·")
+            Text(window.warningDate(minutesLeft: minutes), style: .time)
+        }
+        .font(.caption2.weight(.medium))
+    }
+}
+
+/// Partes de la Dynamic Island
+enum SITIsland {
+    struct CompactLeading: View {
+        let stage: SITStage
+        var body: some View {
+            HStack(spacing: 3) {
+                Image(systemName: "timer").foregroundStyle(stage.color)
+                Text("SIT").font(.caption2.weight(.heavy))
+            }
+        }
+    }
+
+    struct CompactTrailing: View {
+        let window: SITWindowInfo
+        let stage: SITStage
+        var body: some View {
+            Text(timerInterval: window.startedAt...window.endsAt, countsDown: true, showsHours: false)
+                .font(.callout.weight(.semibold)).monospacedDigit()
+                .foregroundStyle(stage == .normal ? Color.white : stage.color)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 52)
+        }
+    }
+
+    struct Minimal: View {
+        let window: SITWindowInfo
+        let stage: SITStage
+        var body: some View {
+            ProgressView(timerInterval: window.startedAt...window.endsAt, countsDown: true) {
+                EmptyView()
+            } currentValueLabel: {
+                Image(systemName: "timer").font(.caption2)
+            }
+            .progressViewStyle(.circular)
+            .tint(stage.color)
+        }
+    }
+
+    struct ExpandedLeading: View {
+        let window: SITWindowInfo
+        let stage: SITStage
+        let lang: String
+        var body: some View {
+            let t = pick(lang)
+            VStack(alignment: .leading, spacing: 2) {
+                Label(t("Ventana SIT", "SIT window"), systemImage: "timer")
+                    .font(.caption.weight(.semibold)).foregroundStyle(stage.color)
+                Label(transfersText(window.transfersUsed, t), systemImage: "arrow.triangle.swap")
+                    .font(.caption2)
+            }
+            .padding(.leading, 4)
+        }
+    }
+
+    struct ExpandedTrailing: View {
+        let window: SITWindowInfo
+        let stage: SITStage
+        var body: some View {
+            Text(timerInterval: window.startedAt...window.endsAt, countsDown: true)
+                .font(.system(.title2, design: .rounded).weight(.bold)).monospacedDigit()
+                .foregroundStyle(stage == .normal ? Color.white : stage.color)
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: 110, alignment: .trailing)
+        }
+    }
+
+    struct ExpandedBottom: View {
+        let window: SITWindowInfo
+        let stage: SITStage
+        let lang: String
+        var body: some View {
+            VStack(spacing: 6) {
+                ProgressView(timerInterval: window.startedAt...window.endsAt, countsDown: true,
+                             label: { EmptyView() }, currentValueLabel: { EmptyView() })
+                    .tint(stage.color)
+                SITWarningMarks(window: window, stage: stage, lang: lang)
+            }
+            .foregroundStyle(.white)
+        }
+    }
+}
