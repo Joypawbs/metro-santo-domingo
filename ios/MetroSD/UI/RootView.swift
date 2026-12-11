@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject private var app: AppState
+    @Environment(\.scenePhase) private var scenePhase
 
     /// wallet.bifold es de iOS 17
     private static var walletSymbol: String {
@@ -37,7 +38,10 @@ struct RootView: View {
             }
         }
         .overlay(alignment: .top) { ToastView() }
+        // Widgets y Live Activity al día al volver a la app (la ventana pudo vencer mientras tanto)
+        .onChangeCompat(of: scenePhase) { if $0 == .active { app.refreshWidgetsAndLiveActivity() } }
         .task {
+            app.refreshWidgetsAndLiveActivity()
             if let name = app.launchSheet {
                 app.launchSheet = nil
                 try? await Task.sleep(for: .milliseconds(400))

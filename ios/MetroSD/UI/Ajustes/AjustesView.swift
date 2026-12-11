@@ -53,6 +53,23 @@ struct AjustesView: View {
                 }
             }
 
+            Section {
+                Picker(selection: $app.widgetStationId) {
+                    Text(app.t("Origen de tu ruta favorita", "Origin of your favorite route")).tag(String?.none)
+                    ForEach(app.red.stations) { st in
+                        Text("\(st.officialName) · \(st.lineId)").tag(String?.some(st.id))
+                    }
+                } label: {
+                    Label(app.t("Estación del último tren", "Last-train station"), systemImage: "tram.fill")
+                }
+                .pickerStyle(.navigationLink)
+            } header: {
+                Text(app.t("Widgets", "Widgets"))
+            } footer: {
+                Text(app.t("Los widgets de la pantalla de inicio y bloqueada muestran tu ruta favorita con su tarifa, la ventana SIT y el último tren desde esta estación. Durante la ventana SIT también verás la cuenta regresiva en la pantalla bloqueada y en la Dynamic Island.",
+                           "Home and Lock Screen widgets show your favorite route with its fare, the SIT window and the last train from this station. During the SIT window you'll also see the countdown on the Lock Screen and in the Dynamic Island."))
+            }
+
             Section(app.t("Datos", "Data")) {
                 Button { app.sheet = nil; Task { try? await Task.sleep(for: .milliseconds(350)); app.sheet = .transparency } } label: {
                     Label(app.t("Transparencia de datos", "Data transparency"), systemImage: "checkmark.shield")

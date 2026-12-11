@@ -1,5 +1,6 @@
 import SwiftUI
 import Observation
+import Combine
 
 enum AppTab: String, CaseIterable, Codable, Hashable {
     case mapa, ruta, billetera, estaciones, asistente
@@ -121,6 +122,10 @@ final class AppState: ObservableObject {
     // Ventana SIT de 90 minutos
     @Published var timerStartedAt: Date? { didSet { LocalStore.save(timerStartedAt, "timerStartedAt") } }
 
+    // Widgets: estación del último tren (nil = origen de la ruta favorita)
+    @Published var widgetStationId: String? { didSet { LocalStore.save(widgetStationId, "widgetStationId") } }
+    private var widgetSync: AnyCancellable?
+
     // Billetera
     @Published var cards: [WalletCard] { didSet { LocalStore.save(cards, "cards") } }
     @Published var selectedCardId: String? { didSet { LocalStore.save(selectedCardId, "selectedCardId") } }
@@ -150,6 +155,7 @@ final class AppState: ObservableObject {
         savedRoutes = LocalStore.load([SavedRoute].self, "savedRoutes") ?? []
         shortcuts = LocalStore.load([FrequentShortcut].self, "shortcuts") ?? FrequentShortcut.defaults
         timerStartedAt = LocalStore.load(Date.self, "timerStartedAt")
+        widgetStationId = LocalStore.load(String.self, "widgetStationId")
         cards = LocalStore.load([WalletCard].self, "cards") ?? []
         selectedCardId = LocalStore.load(String.self, "selectedCardId")
         activity = LocalStore.load([WalletActivity].self, "activity") ?? []
@@ -159,6 +165,7 @@ final class AppState: ObservableObject {
         // Una ruta guardada que ya no existe en la red no debe romper el planificador
         if red.station(originId) == nil { originId = "T2_LOS_ALCARRIZOS" }
         if red.station(destinationId) == nil { destinationId = "L1_AMIN_ABEL" }
+        widgetSync = startWidgetSync()
     }
 
     func t(_ es: String, _ en: String) -> String { lang.pick(es, en) }
@@ -202,11 +209,13 @@ final class AppState: ObservableObject {
         timerStartedAt = now
         showToast(t("Ventana SIT de 90 min iniciada", "90-min SIT window started"))
         Task { await WindowAlerts.schedule(start: now, windowMinutes: windowMinutes, lang: lang) }
+        if let window = sitWindow { LiveWindow.start(window, lang: lang) }
     }
 
     func resetWindow() {
         timerStartedAt = nil
         WindowAlerts.cancel()
+        LiveWindow.end()
     }
 
     func windowStatus(at now: Date) -> TransferWindowStatus {
@@ -235,7 +244,7 @@ final class AppState: ObservableObject {
         if r.success {
             cards = r.cards
             if let a = r.activity { activity.insert(a, at: 0); activity = Array(activity.prefix(30)) }
-            if r.startsTimer { startWindow() }
+            if r.startsTimer { startWindow() } else if let window = sitWindow, window.isActive(at: .now) { LiveWindow.update(window) }
         }
         return r
     }

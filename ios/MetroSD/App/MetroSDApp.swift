@@ -44,6 +44,7 @@ struct MetroSDApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .overlay { WidgetGalleryOverlay() }
                 .environmentObject(app)
                 .preferredColorScheme(app.theme.scheme)
                 // Rango, no tamaño fijo: el ajuste de la app es el mínimo y el texto del sistema puede ir más allá

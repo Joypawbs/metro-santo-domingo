@@ -80,14 +80,11 @@ enum Commuter {
         let current = p.hour * 60 + p.minute
         let dayType: DayType = p.dayOfWeek == 0 ? .sunday : (p.dayOfWeek == 6 ? .saturday : .weekday)
 
-        // Metro: L-V 6:00 AM – 10:30 PM; sábado y domingo 6:00 AM – 10:00 PM
-        let metroOpenMin = 6 * 60
-        let metroCloseMin = dayType == .weekday ? 22 * 60 + 30 : 22 * 60
+        // Horas en ios/Shared/BuiltInHours.swift (las mismas que usa el widget de último tren)
+        let (metroOpenMin, metroCloseMin) = BuiltInHours.span(.metro, dayOfWeek: p.dayOfWeek)
         let metroOpen = current >= metroOpenMin && current < metroCloseMin
 
-        // Teleférico: L-S 6:00 AM – 9:00 PM; domingo 8:00 AM – 9:00 PM
-        let teleOpenMin = dayType == .sunday ? 8 * 60 : 6 * 60
-        let teleCloseMin = 21 * 60
+        let (teleOpenMin, teleCloseMin) = BuiltInHours.span(.teleferico, dayOfWeek: p.dayOfWeek)
         let teleOpen = current >= teleOpenMin && current < teleCloseMin
 
         return ServiceStatus(

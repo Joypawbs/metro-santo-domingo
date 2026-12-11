@@ -46,7 +46,7 @@ jobs:
 
   compilar:
     runs-on: xcode-27
-    timeout-minutes: 50
+    timeout-minutes: 60
     env:
       METRO_PROXY_URL: ${{ vars.METRO_PROXY_URL }}
       BUNDLE: com.joypawbs.metrosd
@@ -93,6 +93,7 @@ jobs:
           echo "APP=$PWD/$APP" >> "$GITHUB_ENV"
           echo "Asistente: proxy en la app: $(/usr/libexec/PlistBuddy -c "Print :MetroProxyURL" "$APP/Info.plist" 2>/dev/null || echo ninguno)"
           if grep -rqE 'AIza[0-9A-Za-z_-]{35}' "$APP"; then echo "::error::La app lleva una clave de Google"; exit 1; fi
+          [ -d "$APP/PlugIns/MetroSDWidgets.appex" ] || { echo "::error::Falta la extensión de widgets en la app"; exit 1; }
       - name: Capturas de cada pestaña
         run: |
           xcrun simctl boot "$UDID" || true
@@ -126,6 +127,19 @@ jobs:
           shot estaciones_sit -tab estaciones -ventana
           # Hoja con la Ventana SIT activa (pie fijo: WhatsApp, Compartir, Ruta a pie)
           shot hoja_estacion_sit -tab mapa -ventana -estacion L1_JUAN_PABLO_DUARTE -abrir estacion
+          # Widgets y Live Activity: el simulador no deja agregar widgets ni bloquear la pantalla desde aquí,
+          # así que -galeria dibuja las vistas de la extensión con los datos de la app
+          shot widgets_inicio -idioma es -tab mapa -ventana -galeria inicio
+          shot widgets_bloqueo -tab mapa -ventana -galeria bloqueo
+          shot widgets_isla -tab mapa -ventana -galeria isla
+          # Dynamic Island de verdad: la app inicia la Live Activity de la ventana SIT y pasa a segundo plano
+          xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+          xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -tab billetera -ventana > live.log 2>&1 &
+          for i in $(seq 1 20); do grep -q LIVE_ACTIVITY live.log && break; sleep 1; done
+          sleep 4
+          grep -o "LIVE_ACTIVITY=.*" live.log | head -3 || echo "LIVE_ACTIVITY=sin_registro"
+          xcrun simctl launch "$UDID" com.apple.Preferences >/dev/null; sleep 5
+          xcrun simctl io "$UDID" screenshot capturas/isla_dinamica.png
           # Asistente de verdad: una consulta y la línea ASISTENTE_FUENTE que imprime la app
           xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
           xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -reiniciar -tab asistente -ventana -alFinal \
@@ -167,6 +181,15 @@ jobs:
           shot hoja_salidas_oscuro -tab mapa -sinRed -hora "$PICO" -estacion L1_JUAN_PABLO_DUARTE -abrir estacion
           xcrun simctl ui "$UDID" appearance "${{ inputs.apariencia || 'light' }}"
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i metrosd && echo "::warning::La app se cerró (ver .ips)" || echo "Sin cierres"
+      - name: IPA sin firmar (igual que el release, con la extensión de widgets)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project MetroSD.xcodeproj -scheme MetroSD -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/device \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build-device.log 2>&1 \
+            || { grep -E "error:" build-device.log | sed 's|.*/ios/||' | sort -u | head -60; exit 1; }
+          scripts/empaquetar-ipa.sh build/device/Build/Products/Release-iphoneos/MetroSD.app build/MetroSD-pr-ios-sin-firmar.ipa
       - uses: actions/upload-artifact@v4
         if: always()
         with:

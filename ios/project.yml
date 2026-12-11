@@ -27,6 +27,14 @@ targets:
       - path: MetroSD/AppIcon.icon
         type: file
         buildPhase: resources
+      # Modelos y vistas que comparte con los widgets
+      - path: Shared
+    dependencies:
+      - target: MetroSDWidgets
+    entitlements:
+      path: MetroSD/MetroSD.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.joypawbs.metrosd]
     info:
       path: MetroSD/Info.plist
       properties:
@@ -45,6 +53,8 @@ targets:
         NSMicrophoneUsageDescription: "Metro SD usa el micrófono solo mientras dictas una pregunta al asistente."
         NSSpeechRecognitionUsageDescription: "Metro SD convierte tu voz en texto para preguntarle al asistente."
         LSApplicationQueriesSchemes: [whatsapp]
+        # Ventana SIT en la pantalla bloqueada y la Dynamic Island (iOS 16.1 o más)
+        NSSupportsLiveActivities: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.joypawbs.metrosd
@@ -52,6 +62,34 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
+  # Widgets (inicio y pantalla bloqueada) y Live Activity de la ventana SIT. Leen lo que deja la app
+  # en el App Group; no cargan red.json. Se instala desde iOS 16 y la Live Activity pide iOS 16.1.
+  MetroSDWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: MetroSDWidgets
+      - path: Shared
+      - path: MetroSD/Assets.xcassets
+    info:
+      path: MetroSDWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Metro SD
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: MetroSDWidgets/MetroSDWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.joypawbs.metrosd]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.joypawbs.metrosd.widgets
+        PRODUCT_NAME: MetroSDWidgets
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
   # Pruebas de paridad: comparan el motor Swift con los casos que genera el motor web (golden.json)
   MetroSDTests:
     type: bundle.unit-test
