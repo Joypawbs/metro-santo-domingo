@@ -22,6 +22,15 @@ enum ServiceDay: String, Codable, Hashable, Sendable, CaseIterable {
         let d = SDTimeParts(date).dayOfWeek
         self = d == 0 ? .sunday : (d == 6 ? .saturday : .weekday)
     }
+
+    /// Los días feriados oficiales usan el horario de domingo/feriado
+    init(_ date: Date, holidays: [String]) {
+        if !holidays.isEmpty, holidays.contains(DayClock.isoDate(date)) {
+            self = .sunday
+        } else {
+            self.init(date)
+        }
+    }
 }
 
 struct ServiceHours: Codable, Hashable, Sendable {
@@ -125,8 +134,13 @@ struct RemoteNotice: Codable, Hashable, Sendable, Identifiable {
         return true
     }
 
-    func applies(to lines: [String]) -> Bool {
-        lineIds.isEmpty || lines.isEmpty || lineIds.contains { lines.contains($0) }
+    func applies(to lines: [String], stationId: String? = nil) -> Bool {
+        let lineMatches = lineIds.isEmpty || lines.isEmpty || lineIds.contains { lines.contains($0) }
+        guard lineMatches else { return false }
+        if let sids = stationIds, !sids.isEmpty, let stationId {
+            return sids.contains(stationId)
+        }
+        return true
     }
 
     private static func parse(_ s: String) -> Date? { ISO8601DateFormatter().date(from: s) }
@@ -149,6 +163,7 @@ struct ServiceData: Codable, Hashable, Sendable {
     let fares: FareTable
     let contactless: ContactlessInfo
     let notices: [RemoteNotice]
+    var holidays: [String]? = nil
     let sources: [DataSource]
 
     /// La versión de servicio.json que esta app sabe leer
@@ -157,6 +172,7 @@ struct ServiceData: Codable, Hashable, Sendable {
     func line(_ id: String) -> LineService? { lines.first { $0.lineId == id } }
     func source(_ id: String) -> DataSource? { sources.first { $0.id == id } }
     func acceptsContactless(_ stationId: String) -> Bool { contactless.stationIds.contains(stationId) }
+    func isHoliday(_ date: Date) -> Bool { (holidays ?? []).contains(DayClock.isoDate(date)) }
 
     /// true si esta versión es más nueva que la otra ("2026.12.11-2" > "2026.12.11-1")
     func isNewer(than other: ServiceData) -> Bool {
@@ -199,6 +215,14 @@ enum DayClock {
         return ((c.hour ?? 0) % 24) * 3600 + (c.minute ?? 0) * 60 + (c.second ?? 0)
     }
 
+    /// "2026-12-14" en hora de Santo Domingo
+    static func isoDate(_ date: Date) -> String {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = SDTimeParts.timeZone
+        let c = cal.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 1, c.day ?? 1)
+    }
+
     /// 400 → "06:40" (pasa de las 24 h si hace falta: 1450 → "00:10")
     static func hhmm(minutes: Int) -> String {
         let m = ((minutes % 1440) + 1440) % 1440
@@ -221,6 +245,7 @@ struct LineNow: Hashable, Sendable {
     /// Franja de intervalo de este momento (solo si está abierta)
     let headway: HeadwayBand?
     let continuous: Bool
+    var isHoliday: Bool = false
 
     /// Espera máxima estimada en minutos (redondeada hacia arriba); nil si cerrada o continua
     var maxWaitMinutes: Int? {
@@ -239,13 +264,15 @@ struct EstimatedPasses: Hashable, Sendable {
 }
 
 enum LiveService {
-    static func status(of line: LineService, at date: Date) -> LineNow {
-        let day = ServiceDay(date)
+    static func status(of line: LineService, at date: Date, holidays: [String] = []) -> LineNow {
+        let holiday = !holidays.isEmpty && holidays.contains(DayClock.isoDate(date))
+        let day = ServiceDay(date, holidays: holidays)
         let nowMin = DayClock.seconds(date) / 60
         let today = line.hours(on: day)
         if let t = today, nowMin >= t.openMinute, nowMin < t.closeMinute {
             return LineNow(lineId: line.lineId, isOpen: true, minutesToClose: t.closeMinute - nowMin, minutesToOpen: nil,
-                           today: t, headway: headway(of: line, day: day, minute: nowMin), continuous: line.continuous)
+                           today: t, headway: headway(of: line, day: day, minute: nowMin), continuous: line.continuous,
+                           isHoliday: holiday)
         }
         var toOpen: Int?
         var opensAt: String?
@@ -255,12 +282,12 @@ enum LiveService {
         } else {
             // El próximo día que opere (normalmente mañana)
             for offset in 1...7 {
-                let d = ServiceDay(date.addingTimeInterval(Double(offset) * 86_400))
+                let d = ServiceDay(date.addingTimeInterval(Double(offset) * 86_400), holidays: holidays)
                 if let h = line.hours(on: d) { toOpen = (offset - 1) * 1440 + (1440 - nowMin) + h.openMinute; opensAt = h.open; break }
             }
         }
         return LineNow(lineId: line.lineId, isOpen: false, minutesToClose: nil, minutesToOpen: toOpen, opensAt: opensAt,
-                       today: today, headway: nil, continuous: line.continuous)
+                       today: today, headway: nil, continuous: line.continuous, isHoliday: holiday)
     }
 
     static func headway(of line: LineService, day: ServiceDay, minute: Int) -> HeadwayBand? {
@@ -271,12 +298,12 @@ enum LiveService {
     /// Próximos pasos estimados por una estación en cada dirección: salidas desde la cabecera cada
     /// intervalo desde la apertura, más el tiempo de recorrido proporcional. No es un horario oficial.
     static func passes(at station: Station, line: LineService, red: TransitNetwork, now date: Date,
-                       count: Int = 3) -> [EstimatedPasses] {
+                       holidays: [String] = [], count: Int = 3) -> [EstimatedPasses] {
         guard !line.continuous else { return [] }
         let stations = red.stations.filter { $0.lineId == line.lineId }.sorted { $0.order < $1.order }
         guard stations.count > 1, let index = stations.firstIndex(where: { $0.id == station.id }),
               let first = stations.first, let last = stations.last else { return [] }
-        let day = ServiceDay(date)
+        let day = ServiceDay(date, holidays: holidays)
         guard let hours = line.hours(on: day) else { return [] }
         let now = DayClock.seconds(date)
         let hop = Double(line.endToEndMinutes * 60) / Double(stations.count - 1)
@@ -304,8 +331,8 @@ enum LiveService {
     }
 
     /// Avisos de servicio vigentes para estas líneas (vacío = toda la red)
-    static func activeNotices(_ data: ServiceData, lines: [String] = [], at date: Date) -> [RemoteNotice] {
-        data.notices.filter { $0.isActive(at: date) && $0.applies(to: lines) }
+    static func activeNotices(_ data: ServiceData, lines: [String] = [], stationId: String? = nil, at date: Date) -> [RemoteNotice] {
+        data.notices.filter { $0.isActive(at: date) && $0.applies(to: lines, stationId: stationId) }
     }
 }
 

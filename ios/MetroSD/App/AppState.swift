@@ -1,5 +1,4 @@
 import SwiftUI
-import Observation
 import Combine
 
 enum AppTab: String, CaseIterable, Codable, Hashable {
@@ -65,10 +64,58 @@ struct ChatMessage: Codable, Hashable, Identifiable {
     var text: String
     var links: [GroundingLink] = []
     var routeStationIds: [String]? = nil
+    var routeIncludeBusCorridor: Bool? = nil
+    var routeRequireStepFree: Bool? = nil
     var source: String? = nil
     /// Por qué respondió el motor local (los chats guardados antes no lo traen: queda nil)
     var fallback: FallbackReason? = nil
     var date = Date()
+}
+
+/// Pedido de ruta a pie hacia una estación (el `id` distinto dispara aunque sea la misma estación)
+struct WalkingRequest: Equatable {
+    let id = UUID()
+    let station: Station
+    var from: Coordinates? = nil
+}
+
+/// Caminata calculada hasta la estación de origen ("Desde aquí") para estimar puerta a puerta
+struct OriginWalk: Equatable {
+    let stationId: String
+    let distanceMeters: Int
+    let walkingMinutes: Int
+}
+
+/// Seguimiento paso a paso de un viaje iniciado por el usuario
+struct ActiveTrip: Equatable {
+    let route: TransitRoute
+    var currentIndex: Int = 0
+    var startedAt: Date = .now
+
+    var currentStation: Station {
+        route.orderedStations[min(max(0, currentIndex), route.orderedStations.count - 1)]
+    }
+
+    var nextStation: Station? {
+        currentIndex + 1 < route.orderedStations.count ? route.orderedStations[currentIndex + 1] : nil
+    }
+
+    var remainingStops: Int { max(0, route.orderedStations.count - 1 - currentIndex) }
+
+    var remainingMinutes: Int {
+        guard currentIndex < route.segments.count else { return 0 }
+        let sum = route.segments[currentIndex...].reduce(0.0) { $0 + $1.minutes }
+        return Int(sum.rounded(.up))
+    }
+
+    var nextTransferStopIndex: Int? {
+        guard currentIndex < route.segments.count else { return nil }
+        return (currentIndex..<route.segments.count).first { route.segments[$0].isTransfer }
+    }
+
+    var stopsUntilNextTransfer: Int? {
+        nextTransferStopIndex.map { max(0, $0 - currentIndex) }
+    }
 }
 
 @MainActor
@@ -77,9 +124,21 @@ final class AppState: ObservableObject {
 
     // Interfaz
     @Published var tab: AppTab = .mapa
-    @Published var lang: Lang { didSet { LocalStore.save(lang, "lang") } }
+    @Published var lang: Lang {
+        didSet {
+            LocalStore.save(lang, "lang")
+            if oldValue != lang, let start = timerStartedAt, windowStatus(at: .now).isActive {
+                Task { await WindowAlerts.schedule(start: start, windowMinutes: windowMinutes, lang: lang, requestPermission: false) }
+            }
+        }
+    }
     @Published var theme: ThemeChoice { didSet { LocalStore.save(theme, "theme") } }
-    @Published var textScale: TextScale { didSet { LocalStore.save(textScale, "textScale") } }
+    @Published var textScale: TextScale {
+        didSet {
+            LocalStore.save(textScale, "textScale")
+            if textScale != .xlarge && clearMode { clearMode = false }
+        }
+    }
     /// "Más grande y claro": texto al 130 % (o más si el sistema lo pide) y la ruta con lo esencial primero
     @Published var clearMode: Bool {
         didSet {
@@ -107,15 +166,18 @@ final class AppState: ObservableObject {
     @Published var contactlessOnly = false
     @Published var servicePanelExpanded = false
     @Published var selectedStationId: String?
-    @Published var walkingTarget: Station?
+    @Published var walkingRequest: WalkingRequest?
+    @Published var pinnedStationIds: [String] { didSet { LocalStore.save(pinnedStationIds, "pinnedStationIds") } }
 
-    // Planificador
+    // Planificador y viaje activo
     @Published var originId: String { didSet { LocalStore.save(originId, "originId") } }
     @Published var destinationId: String { didSet { LocalStore.save(destinationId, "destinationId") } }
     @Published var requireStepFree: Bool { didSet { LocalStore.save(requireStepFree, "stepFree") } }
     @Published var includeBusCorridor: Bool { didSet { LocalStore.save(includeBusCorridor, "busCorridor") } }
     @Published var savedRoutes: [SavedRoute] { didSet { LocalStore.save(savedRoutes, "savedRoutes") } }
     @Published var shortcuts: [FrequentShortcut] { didSet { LocalStore.save(shortcuts, "shortcuts") } }
+    @Published var originWalk: OriginWalk?
+    @Published var activeTrip: ActiveTrip?
     /// Ruta que el mapa debe dibujar ("Ver en el mapa")
     @Published var mapRoute: TransitRoute?
 
@@ -154,6 +216,7 @@ final class AppState: ObservableObject {
         includeBusCorridor = LocalStore.load(Bool.self, "busCorridor") ?? false
         savedRoutes = LocalStore.load([SavedRoute].self, "savedRoutes") ?? []
         shortcuts = LocalStore.load([FrequentShortcut].self, "shortcuts") ?? FrequentShortcut.defaults
+        pinnedStationIds = LocalStore.load([String].self, "pinnedStationIds") ?? []
         timerStartedAt = LocalStore.load(Date.self, "timerStartedAt")
         widgetStationId = LocalStore.load(String.self, "widgetStationId")
         cards = LocalStore.load([WalletCard].self, "cards") ?? []
@@ -165,6 +228,7 @@ final class AppState: ObservableObject {
         // Una ruta guardada que ya no existe en la red no debe romper el planificador
         if red.station(originId) == nil { originId = "T2_LOS_ALCARRIZOS" }
         if red.station(destinationId) == nil { destinationId = "L1_AMIN_ABEL" }
+        pinnedStationIds = pinnedStationIds.filter { red.station($0) != nil }
         widgetSync = startWidgetSync()
     }
 
@@ -185,6 +249,18 @@ final class AppState: ObservableObject {
 
     func acceptsContactless(_ stationId: String) -> Bool { service.acceptsContactless(stationId) }
 
+    func isPinned(_ stationId: String) -> Bool { pinnedStationIds.contains(stationId) }
+
+    func togglePin(_ stationId: String) {
+        if let i = pinnedStationIds.firstIndex(of: stationId) {
+            pinnedStationIds.remove(at: i)
+            showToast(t("Estación desfijada", "Station unpinned"))
+        } else {
+            pinnedStationIds.insert(stationId, at: 0)
+            showToast(t("Estación fijada", "Station pinned"))
+        }
+    }
+
     /// Líneas con servicio que se muestran en el panel (las planificadas no)
     var servicedLines: [LineService] {
         service.lines.filter { red.line($0.lineId).map { $0.operationalStatus != .planned } ?? false }
@@ -200,22 +276,54 @@ final class AppState: ObservableObject {
                             in: red)
     }
 
+    // MARK: Enlaces profundos (Widgets)
+
+    func handleDeepLink(_ url: URL) {
+        guard url.scheme == "metrosd" else { return }
+        switch url.host {
+        case "ruta":
+            tab = .ruta
+        case "billetera":
+            tab = .billetera
+        case "mapa":
+            tab = .mapa
+        case "estacion":
+            let id = url.pathComponents.dropFirst().first ?? ""
+            if red.station(id) != nil {
+                tab = .mapa
+                sheet = .station(id)
+            } else {
+                tab = .estaciones
+            }
+        default:
+            break
+        }
+    }
+
     // MARK: Ventana de 90 minutos
 
-    var windowMinutes: Int { red.fareRules.integratedSit.transferWindowMinutes }
+    var windowMinutes: Int { service.fares.integratedWindowMinutes }
 
     func startWindow() {
         let now = Date()
         timerStartedAt = now
-        showToast(t("Ventana SIT de 90 min iniciada", "90-min SIT window started"))
+        let window = sitWindow
+        SITWindowStore.save(window, at: now)
+        LocalStore.save(now, "timerUpdatedAt")
+        showToast(t("Ventana SIT de \(windowMinutes) min iniciada", "\(windowMinutes)-min SIT window started"))
         Task { await WindowAlerts.schedule(start: now, windowMinutes: windowMinutes, lang: lang) }
-        if let window = sitWindow { LiveWindow.start(window, lang: lang) }
+        if let window { LiveWindow.start(window, lang: lang) }
+        publishWidgets()
     }
 
     func resetWindow() {
+        let now = Date()
         timerStartedAt = nil
+        SITWindowStore.save(nil, at: now)
+        LocalStore.save(now, "timerUpdatedAt")
         WindowAlerts.cancel()
         LiveWindow.end()
+        publishWidgets()
     }
 
     func windowStatus(at now: Date) -> TransferWindowStatus {
@@ -232,6 +340,12 @@ final class AppState: ObservableObject {
         showToast(t("Tarjeta agregada", "Card added"))
     }
 
+    func updateCard(_ id: String, title: String, last4: String, type: WalletCardType, theme: CardTheme, balance: Double) {
+        cards = WalletLogic.updateCard(cards: cards, cardId: id, title: title, last4: last4,
+                                       type: type, theme: theme, balance: balance, lang: lang)
+        showToast(t("Tarjeta actualizada", "Card updated"))
+    }
+
     func deleteCard(_ id: String) {
         cards.removeAll { $0.id == id }
         if selectedCardId == id { selectedCardId = cards.first?.id }
@@ -240,24 +354,43 @@ final class AppState: ObservableObject {
     @discardableResult
     func simulateTap(_ scenario: NfcScenario, stationName: String) -> WalletLogic.TapResult? {
         guard let card = selectedCard else { return nil }
-        let r = WalletLogic.tap(cards: cards, cardId: card.id, scenario: scenario, stationName: stationName)
+        let r = WalletLogic.tap(cards: cards, cardId: card.id, scenario: scenario,
+                                stationName: stationName, fares: service.fares, lang: lang)
         if r.success {
             cards = r.cards
             if let a = r.activity { activity.insert(a, at: 0); activity = Array(activity.prefix(30)) }
-            if r.startsTimer { startWindow() } else if let window = sitWindow, window.isActive(at: .now) { LiveWindow.update(window) }
+            if r.startsTimer {
+                startWindow()
+            } else if let window = sitWindow, window.isActive(at: .now) {
+                let now = Date()
+                SITWindowStore.save(window, at: now)
+                LocalStore.save(now, "timerUpdatedAt")
+                LiveWindow.update(window)
+                publishWidgets()
+            }
         }
         return r
     }
 
     func topUp(_ option: TopUpOption) {
         guard let card = selectedCard else { return }
-        let r = WalletLogic.topUp(cards: cards, cardId: card.id, option: option)
+        let r = WalletLogic.topUp(cards: cards, cardId: card.id, option: option, lang: lang)
         cards = r.cards
         if let a = r.activity { activity.insert(a, at: 0); activity = Array(activity.prefix(30)) }
         showToast(t("Recarga anotada: \(option.label)", "Top-up recorded: \(option.label)"))
     }
 
-    // MARK: Rutas
+    func topUpCustom(_ amountDOP: Double) {
+        guard let card = selectedCard else { return }
+        let r = WalletLogic.topUpCustom(cards: cards, cardId: card.id, amountDOP: amountDOP, lang: lang)
+        cards = r.cards
+        if let a = r.activity { activity.insert(a, at: 0); activity = Array(activity.prefix(30)) }
+        let amount = r.activity?.amountDOP ?? amountDOP
+        let label = amount.rounded() == amount ? "RD$\(Int(amount))" : String(format: "RD$%.2f", amount)
+        showToast(t("Recarga anotada: \(label)", "Top-up recorded: \(label)"))
+    }
+
+    // MARK: Rutas y viaje en curso
 
     func saveCurrentRoute(label: String) {
         let name = label.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -276,8 +409,33 @@ final class AppState: ObservableObject {
     }
 
     func showOnMap(_ route: TransitRoute) {
+        lineFilter = nil
+        contactlessOnly = false
         mapRoute = route
         tab = .mapa
+    }
+
+    func startTrip(_ route: TransitRoute) {
+        activeTrip = ActiveTrip(route: route, currentIndex: 0, startedAt: now())
+        mapRoute = route
+        showToast(t("Viaje iniciado: \(route.origin.officialName) → \(route.destination.officialName)",
+                    "Trip started: \(route.origin.officialName) → \(route.destination.officialName)"))
+    }
+
+    func advanceTrip() {
+        guard var trip = activeTrip else { return }
+        if trip.currentIndex + 1 < trip.route.orderedStations.count {
+            trip.currentIndex += 1
+            activeTrip = trip
+        } else {
+            let dest = trip.route.destination.officialName
+            activeTrip = nil
+            showToast(t("Llegaste a \(dest)", "Arrived at \(dest)"))
+        }
+    }
+
+    func endTrip() {
+        activeTrip = nil
     }
 
     func ask(_ question: String) {
@@ -288,10 +446,11 @@ final class AppState: ObservableObject {
     // MARK: Comunidad
 
     func report(_ stationId: String, crowd: CrowdLevel? = nil, elevatorIssue: Bool? = nil) {
-        var r = reports[stationId] ?? CommunityReport(crowdOverride: nil, elevatorIssue: false, reportedAt: .now)
+        let current = now()
+        var r = activeReport(stationId, now: current) ?? CommunityReport(crowdOverride: nil, elevatorIssue: false, reportedAt: current)
         if let crowd { r.crowdOverride = crowd }
         if let elevatorIssue { r.elevatorIssue = elevatorIssue }
-        r.reportedAt = .now
+        r.reportedAt = current
         reports[stationId] = r
         showToast(t("Reporte guardado en este teléfono", "Report saved on this phone"))
     }
@@ -303,6 +462,12 @@ final class AppState: ObservableObject {
         activity = []
         savedRoutes = []
         shortcuts = FrequentShortcut.defaults
+        pinnedStationIds = []
+        widgetStationId = nil
+        mapRoute = nil
+        activeTrip = nil
+        originWalk = nil
+        walkingRequest = nil
         reports = [:]
         validations = []
         chat = []

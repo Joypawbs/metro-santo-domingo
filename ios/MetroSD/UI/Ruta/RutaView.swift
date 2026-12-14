@@ -1,9 +1,11 @@
 import SwiftUI
 
 /// Planificador sin conexión: destinos frecuentes, origen y destino, opciones (sin escalones,
-/// corredor SIT), tarifa con su regla, comparación, línea de tiempo con transbordos y favoritas.
+/// corredor SIT), tarifa con su regla, puerta a puerta, contactless, viaje en curso y favoritas.
 struct RutaView: View {
     @EnvironmentObject private var app: AppState
+    @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var editingShortcuts = false
     @State private var locating = false
     @State private var showOptions = false
@@ -31,6 +33,9 @@ struct RutaView: View {
             VStack(alignment: .leading, spacing: Space.l) {
                 // Cerrado, cierre en menos de una hora o clima si el viaje usa el Teleférico
                 ServiceBanner(lines: route?.linesUsed ?? [], includeWeather: true)
+                if let trip = app.activeTrip {
+                    activeTripCard(trip)
+                }
                 // Primer pantallazo: origen → destino → resumen grande → acciones. Atajos y recorrido, debajo.
                 selector
                 if let route {
@@ -38,9 +43,11 @@ struct RutaView: View {
                     shortcuts
                     // En "Más grande y claro" el recorrido largo se abre a pedido
                     if app.clearMode && !showTimeline {
+                        let stopsLabel = route.orderedStations.count == 1
+                            ? app.t("1 parada", "1 stop")
+                            : app.t("\(route.orderedStations.count) paradas", "\(route.orderedStations.count) stops")
                         Button { Motion.run { showTimeline = true } } label: {
-                            Label(app.t("Ver recorrido · \(route.orderedStations.count) paradas",
-                                        "Show itinerary · \(route.orderedStations.count) stops"), systemImage: "list.bullet")
+                            Label(app.t("Ver recorrido · \(stopsLabel)", "Show itinerary · \(stopsLabel)"), systemImage: "list.bullet")
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .adaptiveGlassButton()
@@ -62,10 +69,113 @@ struct RutaView: View {
         .task {
             // Si hay una opción activa, se ve abierta: nada queda escondido sin querer
             if app.requireStepFree || app.includeBusCorridor { showOptions = true }
+            #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-desdeAqui") { await fromHere() }
+            #endif
         }
         .navigationTitle(app.t("Planificar ruta", "Plan a route"))
         .toolbar { SettingsToolbarButton() }
+    }
+
+    // MARK: Viaje en curso
+
+    private func activeTripCard(_ trip: ActiveTrip) -> some View {
+        let st = trip.currentStation
+        let shareText: String = {
+            let vehicle = st.isTeleferico ? app.t("el Teleférico", "the Cable Car") : app.t("el Metro", "the Metro")
+            if trip.remainingStops == 0 {
+                return app.t("Llegué a la estación \(st.officialName).", "I arrived at \(st.officialName) station.")
+            }
+            return app.t(
+                "Voy en \(vehicle) por la estación \(st.officialName) rumbo a \(trip.route.destination.officialName), llego en aprox. \(max(1, trip.remainingMinutes)) min.",
+                "I'm on \(vehicle) passing \(st.officialName) heading to \(trip.route.destination.officialName), arriving in approx. \(max(1, trip.remainingMinutes)) min."
+            )
+        }()
+        var waComponents = URLComponents(string: "https://wa.me/")!
+        waComponents.queryItems = [URLQueryItem(name: "text", value: shareText)]
+
+        return VStack(alignment: .leading, spacing: Space.s) {
+            HStack {
+                Label(app.t("Viaje en curso", "Active trip"), systemImage: "location.north.line.fill")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(.tint)
+                Spacer()
+                Button(app.t("Terminar", "End")) { Motion.run { app.endTrip() } }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Brand.danger)
+            }
+            Text("\(trip.route.origin.officialName) → \(trip.route.destination.officialName)")
+                .font(.caption).foregroundStyle(Brand.subtle)
+
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(app.t("Estación actual", "Current station")).font(.caption2).foregroundStyle(Brand.subtle)
+                    Text(st.officialName).font(.headline)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(app.t("Falta", "Left")).font(.caption2).foregroundStyle(Brand.subtle)
+                    Text(trip.remainingStops == 0
+                         ? app.t("Destino", "Arrived")
+                         : app.t("\(trip.remainingStops) par. · ~\(trip.remainingMinutes) min",
+                                 "\(trip.remainingStops) st. · ~\(trip.remainingMinutes) min"))
+                        .font(.subheadline.bold()).monospacedDigit()
+                }
+            }
+
+            if trip.remainingStops == 0 {
+                Label(app.t("¡Llegaste a tu destino!", "You arrived at your destination!"), systemImage: "checkmark.circle.fill")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(Brand.ok)
+            } else if trip.remainingStops <= 2 {
+                Label(trip.remainingStops == 1
+                      ? app.t("¡Prepárate! Bájate en la próxima estación: \(trip.route.destination.officialName).",
+                              "Get ready! Get off at the next stop: \(trip.route.destination.officialName).")
+                      : app.t("Faltan \(trip.remainingStops) paradas para llegar a \(trip.route.destination.officialName).",
+                              "\(trip.remainingStops) stops left until \(trip.route.destination.officialName)."),
+                      systemImage: "bell.badge.fill")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(Brand.warn)
+            } else if let xferStops = trip.stopsUntilNextTransfer, xferStops <= 2,
+                      let xferIdx = trip.nextTransferStopIndex {
+                let xferStation = trip.route.orderedStations[xferIdx]
+                Label(xferStops == 0
+                      ? app.t("Haz el transbordo ahora en \(xferStation.officialName).",
+                              "Transfer now at \(xferStation.officialName).")
+                      : app.t("En \(xferStops) parada(s) toca transbordo en \(xferStation.officialName).",
+                              "Transfer in \(xferStops) stop(s) at \(xferStation.officialName)."),
+                      systemImage: "arrow.triangle.swap")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(.tint)
+            } else if let next = trip.nextStation {
+                Text(app.t("Siguiente parada: \(next.officialName)", "Next stop: \(next.officialName)"))
+                    .font(.footnote).foregroundStyle(Brand.subtle)
+            }
+
+            HStack(spacing: Space.s) {
+                Button { Motion.run { app.advanceTrip() } } label: {
+                    Label(trip.remainingStops <= 1 ? app.t("Llegué", "Arrived") : app.t("Siguiente parada", "Next stop"),
+                          systemImage: "forward.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .adaptiveGlassButton(prominent: true)
+
+                Button { Task { await app.syncActiveTripWithLocation() } } label: {
+                    Image(systemName: "scope")
+                }
+                .adaptiveGlassButton()
+                .accessibilityLabel(app.t("Ubicarme en la ruta con GPS", "Locate on route with GPS"))
+
+                if let url = waComponents.url {
+                    Button { openURL(url) } label: {
+                        Image(systemName: "message.fill")
+                    }
+                    .adaptiveGlassButton()
+                    .tint(Color(hex: "#128C4A"))
+                    .accessibilityLabel(app.t("Avisar por WhatsApp", "Share on WhatsApp"))
+                }
+            }
+            .controlSize(.regular)
+        }
+        .padding(Space.m)
+        .surface(Radius.panel, tint: .accentColor)
     }
 
     // MARK: Viaje en la mano
@@ -73,8 +183,12 @@ struct RutaView: View {
     private func fromHere() async {
         locating = true
         defer { locating = false }
-        guard let n = await app.nearestToMe() else { return }
-        Motion.run { app.originId = n.station.id }
+        guard let res = await app.nearestToMeWithLocation() else { return }
+        let n = res.nearest
+        Motion.run {
+            app.originId = n.station.id
+            app.originWalk = OriginWalk(stationId: n.station.id, distanceMeters: n.distanceMeters, walkingMinutes: n.walkingMinutes)
+        }
         app.showToast(app.t("Origen: \(n.station.officialName) · \(n.walkingMinutes) min a pie",
                             "Origin: \(n.station.officialName) · \(n.walkingMinutes) min walk"))
     }
@@ -126,7 +240,7 @@ struct RutaView: View {
                                     }
                                     app.showToast(app.t("\(s.labelEs) actualizado", "\(s.labelEn) updated"))
                                 } else {
-                                    Motion.run { app.originId = s.originId; app.destinationId = s.destinationId }
+                                    Motion.run { app.originId = s.originId; app.destinationId = s.destinationId; app.originWalk = nil }
                                 }
                             }
                             .accessibilityHint(app.red.station(s.destinationId)?.officialName ?? "")
@@ -139,6 +253,7 @@ struct RutaView: View {
                                         app.originId = p.from
                                         app.destinationId = p.to
                                         app.includeBusCorridor = p.bus
+                                        app.originWalk = nil
                                     }
                                 }
                             }
@@ -160,12 +275,18 @@ struct RutaView: View {
             VStack(spacing: 0) {
                 HStack {
                     VStack(spacing: 0) {
-                        StationPicker(title: app.t("Origen", "From"), selection: $app.originId)
+                        StationPicker(title: app.t("Origen", "From"), selection: Binding(
+                            get: { app.originId },
+                            set: { app.originId = $0; app.originWalk = nil }
+                        ))
                         Divider().padding(.vertical, Space.s)
                         StationPicker(title: app.t("Destino", "To"), selection: $app.destinationId)
                     }
                     Button {
-                        Motion.run(Motion.snappy) { (app.originId, app.destinationId) = (app.destinationId, app.originId) }
+                        Motion.run(Motion.snappy) {
+                            (app.originId, app.destinationId) = (app.destinationId, app.originId)
+                            app.originWalk = nil
+                        }
                     } label: { Image(systemName: "arrow.up.arrow.down").font(.body.weight(.semibold)) }
                     .adaptiveGlassButton()
                     .accessibilityLabel(app.t("Invertir origen y destino", "Swap origin and destination"))
@@ -217,6 +338,13 @@ struct RutaView: View {
         let alt = TransitEngine.route(from: app.originId, to: app.destinationId,
                                       options: RouteOptions(requireStepFree: app.requireStepFree, includeBusCorridor: !app.includeBusCorridor),
                                       in: app.red)
+        let now = app.now()
+        let elevatorAlerts = r.orderedStations.filter { app.activeReport($0.id, now: now)?.elevatorIssue == true }
+        let stopsText = r.orderedStations.count == 1
+            ? app.t("1 parada", "1 stop")
+            : app.t("\(r.orderedStations.count) paradas", "\(r.orderedStations.count) stops")
+        let originContactless = app.acceptsContactless(r.origin.id)
+
         return VStack(alignment: .leading, spacing: Space.m) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -235,21 +363,64 @@ struct RutaView: View {
                     if id != r.linesUsed.last { Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.secondary) }
                 }
                 Spacer()
-                Text(app.t("\(r.orderedStations.count) paradas", "\(r.orderedStations.count) stops")).font(.caption).foregroundStyle(Brand.subtle)
+                Text(stopsText).font(.caption).foregroundStyle(Brand.subtle)
             }
-            if let card = app.selectedCard, card.balanceDOP < Double(r.fareDOP) {
+
+            if let walk = app.originWalk, walk.stationId == r.origin.id {
+                let totalDoor = walk.walkingMinutes + r.totalMinutes
+                let etaMinutes = (DayClock.seconds(now) / 60 + totalDoor) % 1440
+                let etaClock = Clock.display(DayClock.hhmm(minutes: etaMinutes))
+                HStack(alignment: .center, spacing: Space.s) {
+                    Image(systemName: "figure.walk.motion").foregroundStyle(.blue)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(app.t("Puerta a puerta: ~\(totalDoor) min · Llegada ~\(etaClock)",
+                                   "Door to door: ~\(totalDoor) min · Arrival ~\(etaClock)"))
+                            .font(.subheadline.weight(.semibold))
+                        Text(app.t("\(walk.walkingMinutes) min a pie (\(walk.distanceMeters) m) + \(r.totalMinutes) min en red",
+                                   "\(walk.walkingMinutes) min walk (\(walk.distanceMeters) m) + \(r.totalMinutes) min transit"))
+                            .font(.caption).foregroundStyle(Brand.subtle)
+                    }
+                    Spacer()
+                    Button(app.t("Caminata", "Walk")) {
+                        app.walkingRequest = WalkingRequest(station: r.origin, from: nil)
+                        app.tab = .mapa
+                    }
+                    .adaptiveGlassButton()
+                    .font(.caption.weight(.semibold))
+                }
+            }
+
+            if let card = app.selectedCard, card.type != .bank, card.balanceDOP < Double(r.fareDOP) {
                 balanceWarning(card: card, fare: r.fareDOP)
             }
-            // Acciones justo después de las líneas: se ven sin bajar (antes quedaban bajo la barra
-            // de pestañas, detrás de la explicación de tarifa). Principal a todo el ancho; las otras debajo
+
+            if !elevatorAlerts.isEmpty {
+                Label(app.t("Ascensor reportado con falla en: \(elevatorAlerts.map(\.officialName).joined(separator: ", "))",
+                            "Elevator issue reported at: \(elevatorAlerts.map(\.officialName).joined(separator: ", "))"),
+                      systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Brand.warn)
+            }
+
+            // Acciones justo después de las líneas: se ven sin bajar
+            let rowLayout = (app.clearMode || typeSize.isAccessibilitySize)
+                ? AnyLayout(VStackLayout(spacing: 8))
+                : AnyLayout(HStackLayout(spacing: 8))
             GlassGroup(spacing: 8) {
                 VStack(spacing: 8) {
-                    Button { app.showOnMap(r) } label: {
-                        Label(app.t("Ver en el mapa", "View on map"), systemImage: "map").frame(maxWidth: .infinity)
+                    rowLayout {
+                        Button { app.showOnMap(r) } label: {
+                            Label(app.t("Ver en el mapa", "View on map"), systemImage: "map").frame(maxWidth: .infinity)
+                        }
+                        .adaptiveGlassButton(prominent: true)
+
+                        Button { Motion.run { app.startTrip(r) } } label: {
+                            Label(app.t("Iniciar viaje", "Start trip"), systemImage: "play.fill").frame(maxWidth: .infinity)
+                        }
+                        .adaptiveGlassButton()
                     }
-                    .adaptiveGlassButton(prominent: true)
-                    .controlSize(.large)
-                    HStack(spacing: 8) {
+
+                    rowLayout {
                         if r.requires90MinTimer {
                             Button { app.startWindow() } label: {
                                 Label(app.t("Iniciar 90 min", "Start 90 min"), systemImage: "timer").frame(maxWidth: .infinity)
@@ -264,11 +435,27 @@ struct RutaView: View {
                         }
                         .adaptiveGlassButton()
                     }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                    .controlSize(.large) // objetivos táctiles de 44 pt o más
                 }
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+                .controlSize(.large) // objetivos táctiles de 44 pt o más
             }
+
+            HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                Image(systemName: originContactless ? "creditcard.fill" : "creditcard")
+                    .foregroundStyle(originContactless ? Color(hex: "#0F5C8C") : Brand.subtle)
+                Text(originContactless
+                     ? (r.requires90MinTimer
+                        ? app.t("En \(r.origin.officialName) aceptan Visa/Mastercard y Apple Pay; usa la misma tarjeta en los transbordos SIT.",
+                                "\(r.origin.officialName) accepts Visa/Mastercard & Apple Pay; keep the same card for SIT transfers.")
+                        : app.t("En \(r.origin.officialName) puedes entrar directo con Apple Pay o tarjeta bancaria sin contacto.",
+                                "At \(r.origin.officialName) you can tap Apple Pay or a contactless bank card."))
+                     : app.t("En \(r.origin.officialName) usa tarjeta Metro/SIT o boleto (sin piloto bancario).",
+                             "At \(r.origin.officialName) use a Metro/SIT card or ticket (no bank-card pilot)."))
+                    .font(.caption).foregroundStyle(Brand.subtle)
+            }
+
             Text(r.fareExplanation(app.lang)).font(.footnote).foregroundStyle(Brand.subtle)
             if !r.corridorNames.isEmpty {
                 Label(r.corridorNames.joined(separator: " · "), systemImage: "bus").font(.footnote)
@@ -297,13 +484,15 @@ struct RutaView: View {
     }
 
     private func timeline(_ r: TransitRoute) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let now = app.now()
+        return VStack(alignment: .leading, spacing: 0) {
             SectionHeader(app.t("Recorrido", "Itinerary")).padding(.bottom, Space.s)
             ForEach(Array(r.orderedStations.enumerated()), id: \.offset) { i, st in
                 let seg = i > 0 ? r.segments[i - 1] : nil
                 if let seg, seg.isTransfer {
                     TransferCallout(from: seg.from, to: seg.to, segment: seg)
                 }
+                let hasElevatorAlert = app.activeReport(st.id, now: now)?.elevatorIssue == true
                 HStack(alignment: .top, spacing: Space.s) {
                     VStack(spacing: 0) {
                         Rectangle().fill(i == 0 ? .clear : app.color(forLine: st.lineId)).frame(width: 4, height: 10)
@@ -319,6 +508,10 @@ struct RutaView: View {
                         Text(st.officialName).font(i == 0 || i == r.orderedStations.count - 1 ? .body.bold() : .subheadline)
                         if i == 0 { Text(app.t("Abordaje", "Boarding")).font(.caption).foregroundStyle(Brand.subtle) }
                         if i == r.orderedStations.count - 1 { Text(app.t("Llegada", "Arrival")).font(.caption).foregroundStyle(Brand.subtle) }
+                        if hasElevatorAlert {
+                            Label(app.t("Ascensor reportado", "Elevator alert"), systemImage: "exclamationmark.triangle.fill")
+                                .font(.caption2.weight(.semibold)).foregroundStyle(Brand.warn)
+                        }
                     }
                     .padding(.top, 6)
                     Spacer()
@@ -352,7 +545,7 @@ struct RutaView: View {
                 SectionHeader(app.t("Rutas guardadas", "Saved routes"), subtitle: app.t("En este teléfono", "On this phone"))
                 ForEach(app.savedRoutes) { s in
                     HStack {
-                        Button { Motion.run { app.apply(s) } } label: {
+                        Button { Motion.run { app.apply(s); app.originWalk = nil } } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(s.label).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
                                 Text("\(app.red.station(s.originId)?.officialName ?? "?") → \(app.red.station(s.destinationId)?.officialName ?? "?")")
@@ -384,14 +577,17 @@ struct TransferCallout: View {
     @EnvironmentObject private var app: AppState
 
     var body: some View {
-        let info = Self.info(from: from, to: to, lang: app.lang)
+        let info = Self.info(from: from, to: to, segment: segment, lang: app.lang)
+        let isBus = segment.transferType == .busCorridor
+        let mins = String(format: "%g", segment.minutes)
         HStack(spacing: Space.s) {
-            Image(systemName: info.free ? "arrow.triangle.swap" : "arrow.left.arrow.right.circle")
-                .foregroundStyle(info.free ? Brand.ok : Brand.warn)
+            Image(systemName: isBus ? "bus.fill" : (info.free ? "arrow.triangle.swap" : "arrow.left.arrow.right.circle"))
+                .foregroundStyle(isBus ? Brand.warn : (info.free ? Brand.ok : Brand.warn))
             VStack(alignment: .leading, spacing: 2) {
                 Text(info.title).font(.subheadline.bold())
                 Text(info.subtitle).font(.caption).foregroundStyle(Brand.subtle)
-                Text(app.t("\(String(format: "%g", segment.minutes)) min caminando", "\(String(format: "%g", segment.minutes)) min walk"))
+                Text(isBus ? app.t("\(mins) min en autobús", "\(mins) min by bus")
+                           : app.t("\(mins) min caminando", "\(mins) min walk"))
                     .font(.caption2).foregroundStyle(Brand.subtle)
             }
         }
@@ -399,15 +595,21 @@ struct TransferCallout: View {
         .padding(.leading, Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .leading) {
-            Capsule().fill(info.free ? Brand.ok : Brand.warn).frame(width: 3)
+            Capsule().fill(isBus ? Brand.warn : (info.free ? Brand.ok : Brand.warn)).frame(width: 3)
         }
         .padding(.leading, 26)
         .padding(.vertical, 4)
     }
 
-    /// Mismo criterio que getTransferBadgeInfo de la web
-    static func info(from a: Station, to b: Station, lang: Lang) -> (title: String, subtitle: String, free: Bool) {
+    /// Mismo criterio que getTransferBadgeInfo de la web, corrigiendo L2↔L2C y corredores
+    static func info(from a: Station, to b: Station, segment: RouteSegment? = nil, lang: Lang) -> (title: String, subtitle: String, free: Bool) {
         let pair = "\(a.lineId)->\(b.lineId)"
+        if segment?.transferType == .busCorridor {
+            let name = segment?.corridorName ?? lang.pick("Corredor OMSA / SIT", "OMSA / SIT corridor")
+            return (name,
+                    lang.pick("Conexión en autobús integrada dentro de la ventana de 90 min",
+                              "Integrated bus connection within the 90-min window"), true)
+        }
         if ["L1->L2", "L2->L1"].contains(pair) || a.officialName.contains("Juan Pablo Duarte") {
             return (lang.pick("Transbordo gratuito · Juan Pablo Duarte", "Free transfer · Juan Pablo Duarte"),
                     lang.pick("Cambio interno \(a.lineId) → \(b.lineId) sin salir de torniquetes (RD$0 adicional)",
@@ -418,7 +620,12 @@ struct TransferCallout: View {
                     lang.pick("Conexión integrada \(a.lineId) ↔ \(b.lineId) incluida en tu pasaje",
                               "Integrated transfer \(a.lineId) ↔ \(b.lineId) included in fare"), true)
         }
-        if ["T2->L2C", "L2C->T2", "L2C->L2", "L2->L2C"].contains(pair) || a.officialName.contains("Alcarrizos") || a.officialName.contains("Pablo Adón") {
+        if ["L2->L2C", "L2C->L2"].contains(pair) {
+            return (lang.pick("Continuación L2 ↔ L2C · María Montez (Km 9)", "L2 ↔ L2C link · María Montez (Km 9)"),
+                    lang.pick("Conexión directa \(a.lineId) → \(b.lineId) sin salir de torniquetes (RD$20)",
+                              "Direct connection \(a.lineId) → \(b.lineId) inside gates (RD$20)"), true)
+        }
+        if ["T2->L2C", "L2C->T2"].contains(pair) || a.officialName.contains("Alcarrizos") || a.officialName.contains("Pablo Adón") {
             return (lang.pick("Transbordo SIT · Los Alcarrizos", "SIT transfer · Los Alcarrizos"),
                     lang.pick("Enlace \(a.lineId) → \(b.lineId) cubierto dentro de la ventana integrada de 90 min",
                               "Link \(a.lineId) → \(b.lineId) covered within the 90-min integrated window"), true)

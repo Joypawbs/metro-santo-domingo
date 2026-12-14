@@ -158,6 +158,37 @@ final class WidgetTests: XCTestCase {
         s = app.widgetSnapshot()
         XCTAssertEqual(s.station?.id, "L1_JUAN_PABLO_DUARTE")
         XCTAssertEqual(s.station?.mode, .metro)
+        XCTAssertNotNil(s.station?.schedule)
+        XCTAssertFalse(s.station?.holidays?.isEmpty ?? true)
         XCTAssertNil(s.window)
+    }
+
+    func testBuiltInHoursForStationUsesLineScheduleAndHolidays() {
+        let t1Station = WidgetSnapshot.Station(
+            id: "T1_GUALEY",
+            name: "Gualey",
+            lineId: "T1",
+            lineColorHex: "#0284C7",
+            mode: .teleferico,
+            schedule: [
+                .init(days: ["weekday"], open: "06:00", close: "22:30"),
+                .init(days: ["saturday"], open: "06:00", close: "21:00"),
+                .init(days: ["sunday"], open: "08:00", close: "21:00"),
+            ],
+            holidays: ["2026-12-25"]
+        )
+        // Viernes 9:15 PM: T1 sigue abierto hasta las 10:30 PM
+        let friNight = BuiltInHours.lastTrain(for: t1Station, at: sd("2026-12-11T21:15"))
+        XCTAssertTrue(friNight.isOpen)
+        XCTAssertEqual(friNight.lastDeparture, sd("2026-12-11T22:30"))
+
+        // Sábado 9:15 PM: T1 cerró 9:00 PM y abre domingo 8:00 AM
+        let satNight = BuiltInHours.lastTrain(for: t1Station, at: sd("2026-12-12T21:15"))
+        XCTAssertFalse(satNight.isOpen)
+        XCTAssertEqual(satNight.opensAt, sd("2026-12-13T08:00"))
+
+        // Viernes feriado 25 dic 9:15 PM: horario de domingo/feriado (cierra 9:00 PM)
+        let holidayNight = BuiltInHours.lastTrain(for: t1Station, at: sd("2026-12-25T21:15"))
+        XCTAssertFalse(holidayNight.isOpen)
     }
 }

@@ -2,8 +2,8 @@ import AppIntents
 import CoreLocation
 import Foundation
 
-// Acciones de Siri y Atajos. Todas responden con los datos empaquetados en el teléfono
-// (red.json y el planificador local): funcionan sin conexión y sin abrir la app.
+// Acciones de Siri y Atajos. Todas responden con los datos guardados en el teléfono
+// (ServiceSync si hubo actualización, o los empaquetados): funcionan sin conexión y sin abrir la app.
 
 // MARK: - Estación (o lugar conocido que lleva a una estación)
 
@@ -28,18 +28,18 @@ struct StationEntity: AppEntity {
 
 struct StationQuery: EntityStringQuery {
     func entities(for identifiers: [StationEntity.ID]) async throws -> [StationEntity] {
-        let red = TransitNetwork.bundled
+        let red = ServiceSync.initialNetwork()
         return identifiers.compactMap { red.station($0) }.map { StationEntity($0, in: red) }
     }
 
     /// "la UASD", "Megacentro", "Ágora Mall" o el nombre de la estación
     func entities(matching string: String) async throws -> [StationEntity] {
-        let red = TransitNetwork.bundled
+        let red = ServiceSync.initialNetwork()
         return SiriAnswers.stations(matching: string, in: red).map { StationEntity($0, in: red) }
     }
 
     func suggestedEntities() async throws -> [StationEntity] {
-        let red = TransitNetwork.bundled
+        let red = ServiceSync.initialNetwork()
         return red.stations.filter { $0.operationalStatus != .planned }.map { StationEntity($0, in: red) }
     }
 }
@@ -50,11 +50,12 @@ struct StationQuery: EntityStringQuery {
 /// ubicación, sin pedirlo desde Siri) o el origen guardado en el planificador.
 @MainActor
 enum MyStation {
-    static func resolve(_ chosen: StationEntity?, in red: TransitNetwork) async -> (station: Station, source: SiriAnswers.StartSource)? {
+    static func resolve(_ chosen: StationEntity?, in red: TransitNetwork, onlyStepFree: Bool = false) async -> (station: Station, source: SiriAnswers.StartSource)? {
         if let chosen, let st = red.station(chosen.id) { return (st, .chosen) }
         // Más de 5 km de la estación más cercana: la persona no está en la red, mejor el planificador
         if let loc = await locate(),
-           let near = TransitEngine.nearestStation(lat: loc.coordinate.latitude, lng: loc.coordinate.longitude, in: red),
+           let near = TransitEngine.nearestStation(lat: loc.coordinate.latitude, lng: loc.coordinate.longitude,
+                                                  in: red, onlyStepFree: onlyStepFree),
            near.distanceMeters <= 5_000 {
             return (near.station, .nearby(walkingMinutes: near.walkingMinutes))
         }
@@ -70,29 +71,12 @@ enum MyStation {
         }
         if let last = manager.location, last.timestamp.timeIntervalSinceNow > -600 { return last }
         // Siri no espera mucho: sin una ubicación en 4 segundos se usa el planificador
-        return await withCheckedContinuation { (continuation: CheckedContinuation<CLLocation?, Never>) in
-            let once = ResumeOnce(continuation)
-            Task { @MainActor in once.resume(await LocationProvider.shared.current()) }
-            Task {
-                try? await Task.sleep(nanoseconds: 4_000_000_000)
-                once.resume(nil)
-            }
-        }
+        return await LocationProvider.shared.current(timeoutSeconds: 4)
     }
-}
 
-private final class ResumeOnce: @unchecked Sendable {
-    private let lock = NSLock()
-    private var continuation: CheckedContinuation<CLLocation?, Never>?
-
-    init(_ continuation: CheckedContinuation<CLLocation?, Never>) { self.continuation = continuation }
-
-    func resume(_ value: CLLocation?) {
-        lock.lock()
-        let c = continuation
-        continuation = nil
-        lock.unlock()
-        c?.resume(returning: value)
+    static var savedOptions: RouteOptions {
+        RouteOptions(requireStepFree: LocalStore.load(Bool.self, "stepFree") ?? false,
+                     includeBusCorridor: LocalStore.load(Bool.self, "busCorridor") ?? false)
     }
 }
 
@@ -105,9 +89,16 @@ struct SITWindowIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let red = TransitNetwork.bundled
-        let text = SiriAnswers.window(startedAt: LocalStore.load(Date.self, "timerStartedAt"),
-                                      windowMinutes: red.fareRules.integratedSit.transferWindowMinutes,
+        let red = ServiceSync.initialNetwork()
+        let service = ServiceSync.initialService(for: red)
+        let startedAt: Date?
+        if let record = SITWindowStore.load() {
+            startedAt = record.window?.startedAt
+        } else {
+            startedAt = LocalStore.load(Date.self, "timerStartedAt")
+        }
+        let text = SiriAnswers.window(startedAt: startedAt,
+                                      windowMinutes: service.fares.integratedWindowMinutes,
                                       lang: SiriAnswers.deviceLang)
         return .result(value: text, dialog: "\(text)")
     }
@@ -130,14 +121,15 @@ struct RouteToPlaceIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let red = TransitNetwork.bundled
+        let red = ServiceSync.initialNetwork()
         let lang = SiriAnswers.deviceLang
-        guard let start = await MyStation.resolve(origin, in: red) else {
+        let options = MyStation.savedOptions
+        guard let start = await MyStation.resolve(origin, in: red, onlyStepFree: options.requireStepFree) else {
             throw $origin.needsValueError("¿Desde qué estación sales?")
         }
         let text: String
         if let target = red.station(destination.id),
-           let route = TransitEngine.route(from: start.station.id, to: target.id, in: red) {
+           let route = TransitEngine.route(from: start.station.id, to: target.id, options: options, in: red) {
             text = SiriAnswers.startIntro(start.station, start.source, lang: lang) + SiriAnswers.route(route, in: red, lang: lang)
         } else if let target = red.station(destination.id) {
             text = SiriAnswers.noRoute(from: start.station, to: target, lang: lang)
@@ -162,12 +154,13 @@ struct LastTrainIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let red = TransitNetwork.bundled
+        let red = ServiceSync.initialNetwork()
+        let service = ServiceSync.initialService(for: red)
         let lang = SiriAnswers.deviceLang
         guard let start = await MyStation.resolve(station, in: red) else {
             throw $station.needsValueError("¿Desde qué estación?")
         }
-        let text = SiriAnswers.lastTrain(from: start.station, in: red, lang: lang)
+        let text = SiriAnswers.lastTrain(from: start.station, in: red, service: service, lang: lang)
         return .result(value: text, dialog: "\(text)")
     }
 }
@@ -189,14 +182,15 @@ struct TripFareIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let red = TransitNetwork.bundled
+        let red = ServiceSync.initialNetwork()
         let lang = SiriAnswers.deviceLang
-        guard let start = await MyStation.resolve(origin, in: red) else {
+        let options = MyStation.savedOptions
+        guard let start = await MyStation.resolve(origin, in: red, onlyStepFree: options.requireStepFree) else {
             throw $origin.needsValueError("¿Desde qué estación sales?")
         }
         let text: String
         if let target = red.station(destination.id),
-           let route = TransitEngine.route(from: start.station.id, to: target.id, in: red) {
+           let route = TransitEngine.route(from: start.station.id, to: target.id, options: options, in: red) {
             text = SiriAnswers.startIntro(start.station, start.source, lang: lang) + SiriAnswers.fare(route, in: red, lang: lang)
         } else if let target = red.station(destination.id) {
             text = SiriAnswers.noRoute(from: start.station, to: target, lang: lang)

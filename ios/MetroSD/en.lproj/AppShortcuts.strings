@@ -4,6 +4,10 @@
 "¿Cuánto tiempo me queda en ${applicationName}?" = "How much transfer time do I have left in ${applicationName}?";
 "Ventana SIT en ${applicationName}" = "Check my SIT window in ${applicationName}";
 
+"Inicia mi ventana SIT en ${applicationName}" = "Start my SIT window in ${applicationName}";
+"Iniciar ventana de 90 minutos en ${applicationName}" = "Start 90-minute window in ${applicationName}";
+"Empezar tarifa integrada en ${applicationName}" = "Start integrated fare in ${applicationName}";
+
 "¿Cómo llego a ${destination} con ${applicationName}?" = "How do I get to ${destination} with ${applicationName}?";
 "Cómo llegar a ${destination} en ${applicationName}" = "Directions to ${destination} in ${applicationName}";
 "Ruta a ${destination} en ${applicationName}" = "Route to ${destination} in ${applicationName}";

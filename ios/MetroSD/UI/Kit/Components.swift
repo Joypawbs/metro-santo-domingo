@@ -103,6 +103,8 @@ struct StationRow: View {
     var trailing: String? = nil
     /// Accesible sin escalones verificado (Ley 5-13)
     var stepFree = false
+    /// Muestra distintivo de tarjeta bancaria sin contacto
+    var contactless = false
     @EnvironmentObject private var app: AppState
 
     var body: some View {
@@ -118,6 +120,12 @@ struct StationRow: View {
             }
             Spacer(minLength: 0)
             if let trailing { Text(trailing).font(.caption).foregroundStyle(Brand.subtle).monospacedDigit() }
+            if contactless {
+                Image(systemName: "creditcard.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color(hex: "#0F5C8C"))
+                    .accessibilityLabel(app.t("Acepta tarjeta bancaria", "Accepts bank card"))
+            }
             if stepFree {
                 Image(systemName: "figure.roll")
                     .font(.body.weight(.semibold))
@@ -129,24 +137,115 @@ struct StationRow: View {
     }
 }
 
-/// Selector de estación (origen/destino, atajos)
+/// Selector de estación con hoja buscable por nombre, sector o lugar conocido (UASD, Megacentro…)
 struct StationPicker: View {
     let title: String
     @Binding var selection: String
     @EnvironmentObject private var app: AppState
+    @State private var showing = false
+
+    private var selected: Station? { app.red.station(selection) }
 
     var body: some View {
-        Picker(title, selection: $selection) {
-            ForEach(app.red.lines) { line in
-                let stations = app.red.stations.filter { $0.lineId == line.id }
-                if !stations.isEmpty {
-                    Section(app.t(line.nameEs, line.nameEn)) {
-                        ForEach(stations) { Text($0.officialName).tag($0.id) }
+        Button { showing = true } label: {
+            HStack(spacing: Space.s) {
+                Text(title).foregroundStyle(.primary)
+                Spacer(minLength: Space.s)
+                if let st = selected {
+                    LineBadge(lineId: st.lineId, compact: true)
+                    Text(st.officialName)
+                        .foregroundStyle(Brand.subtle)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .frame(minHeight: 36)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $showing) {
+            SearchableStationPickerSheet(title: title, selection: $selection)
+        }
+    }
+}
+
+private struct SearchableStationPickerSheet: View {
+    let title: String
+    @Binding var selection: String
+    @EnvironmentObject private var app: AppState
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+
+    private var pinned: [Station] {
+        app.pinnedStationIds.compactMap { app.red.station($0) }
+    }
+
+    private var filtered: [Station] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+        let matched = SiriAnswers.stations(matching: trimmed, in: app.red)
+        let q = foldForSearch(trimmed)
+        let extra = app.red.stations.filter { st in
+            !matched.contains(where: { $0.id == st.id }) &&
+            (foldForSearch(st.officialName).contains(q) || foldForSearch(st.sector).contains(q) || foldForSearch(st.lineId).contains(q))
+        }
+        return matched + extra
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    if !pinned.isEmpty {
+                        Section(app.t("Estaciones fijadas", "Pinned stations")) {
+                            ForEach(pinned) { st in row(st) }
+                        }
                     }
+                    ForEach(app.red.lines) { line in
+                        let stations = app.red.stations.filter { $0.lineId == line.id }
+                        if !stations.isEmpty {
+                            Section(app.t(line.nameEs, line.nameEn)) {
+                                ForEach(stations) { st in row(st) }
+                            }
+                        }
+                    }
+                } else {
+                    ForEach(filtered) { st in row(st) }
+                }
+            }
+            .overlay {
+                if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && filtered.isEmpty {
+                    SearchEmptyView(text: query)
+                }
+            }
+            .searchable(text: $query, prompt: app.t("Estación, sector o lugar (ej. UASD)", "Station, area or place (e.g. UASD)"))
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(app.t("Cerrar", "Close")) { dismiss() }
                 }
             }
         }
-        .pickerStyle(.navigationLink)
+    }
+
+    private func row(_ st: Station) -> some View {
+        Button {
+            selection = st.id
+            dismiss()
+        } label: {
+            HStack(spacing: Space.s) {
+                StationRow(station: st, stepFree: st.accessibility.stepFreeVerified,
+                           contactless: app.acceptsContactless(st.id))
+                if st.id == selection {
+                    Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(.tint)
+                }
+            }
+        }
+        .foregroundStyle(.primary)
     }
 }
 

@@ -59,7 +59,7 @@ struct WindowAccessory: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
-            let s = app.windowStatus(at: ctx.date)
+            let s = app.windowStatus(at: app.now(ctx.date))
             let color: Color = switch s.urgency {
             case .critical5, .expired: Brand.danger
             case .warning15: Brand.warn
@@ -89,7 +89,9 @@ struct WindowAccessory: View {
                 .padding(.horizontal, Space.m)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(app.t("Ventana SIT: quedan \(s.remainingFormatted)", "SIT window: \(s.remainingFormatted) left"))
+            .accessibilityLabel(s.isActive
+                                ? app.t("Ventana SIT: quedan \(s.remainingFormatted)", "SIT window: \(s.remainingFormatted) left")
+                                : app.t("Ventana SIT vencida", "SIT window expired"))
         }
     }
 }
@@ -131,17 +133,14 @@ struct SettingsToolbarButton: ToolbarContent {
 }
 
 /// Ventana SIT encima de la barra de pestañas:
-/// - iOS 26.1 o más: accesorio de la barra, que se oculta con isEnabled
-/// - iOS 26.0: accesorio, agregado solo mientras corre
-/// - antes de iOS 26: tarjeta flotante sobre la barra (no hay accesorio)
+/// - iOS 26.1 o más: accesorio de la barra, que se oculta con isEnabled sin reconstruir TabView
+/// - antes de iOS 26.1 (incluido iOS 26.0): píldora flotante sobre la barra
 private struct WindowAccessoryModifier: ViewModifier {
     let active: Bool
 
     func body(content: Content) -> some View {
         if #available(iOS 26.1, *) {
             content.tabViewBottomAccessory(isEnabled: active) { PlacedWindowAccessory() }
-        } else if #available(iOS 26, *) {
-            if active { content.tabViewBottomAccessory { PlacedWindowAccessory() } } else { content }
         } else {
             content.overlay(alignment: .bottom) {
                 if active {

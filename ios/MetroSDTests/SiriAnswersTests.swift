@@ -169,10 +169,25 @@ final class SiriAnswersTests: XCTestCase {
         let s = Commuter.serviceStatus(now: ahora)
         XCTAssertTrue(s.metroOpen)
         let es = SiriAnswers.lastTrain(from: red.station("L1_MAMA_TINGO")!, now: ahora, in: red, lang: .es)
-        XCTAssertTrue(es.hasPrefix("La Línea 1 del Metro cierra hoy a las \(Clock.display(s.metroClosingLabel))"), es)
+        XCTAssertTrue(es.hasPrefix("La Línea 1 del Metro cierra hoy a las 10:30 PM"), es)
         XCTAssertTrue(es.contains("la última salida desde Mamá Tingó"), es)
-        let cable = SiriAnswers.lastTrain(from: red.station("T1_GUALEY")!, now: ahora, in: red, lang: .en)
-        XCTAssertTrue(cable.hasPrefix("Cable Car Line 1 closes at \(Clock.display(s.telefericoClosingLabel)) today"), cable)
+        let cableT1 = SiriAnswers.lastTrain(from: red.station("T1_GUALEY")!, now: ahora, in: red, lang: .en)
+        XCTAssertTrue(cableT1.hasPrefix("Cable Car Line 1 closes at 10:30 PM today"), cableT1)
+        let cableT2 = SiriAnswers.lastTrain(from: red.station("T2_LOS_ALCARRIZOS")!, now: ahora, in: red, lang: .en)
+        XCTAssertTrue(cableT2.hasPrefix("Cable Car Line 2 closes at 10:00 PM today"), cableT2)
+
+        // Sábado de noche: Teleférico T1 cierra 9:00 PM y el domingo abre 8:00 AM (10 h 30 min)
+        let satNight = fecha("2026-12-12T21:30:00-04:00")
+        let t1Closed = SiriAnswers.lastTrain(from: red.station("T1_GUALEY")!, now: satNight, in: red, lang: .es)
+        XCTAssertTrue(t1Closed.contains("10 horas y 30 minutos"), t1Closed)
+        assertSpeakable(t1Closed)
+
+        // Feriado oficial (25 dic 2026 es viernes, pero usa horario de domingo/feriado)
+        let christmas = fecha("2026-12-25T19:00:00-04:00")
+        let holidayReply = SiriAnswers.lastTrain(from: red.station("L1_MAMA_TINGO")!, now: christmas, in: red, lang: .es)
+        XCTAssertTrue(holidayReply.contains("10:00 PM"), holidayReply)
+        XCTAssertTrue(holidayReply.contains("feriado"), holidayReply)
+        assertSpeakable(holidayReply)
     }
 
     func testUltimoTrenSinServicioDiceCuandoAbre() {
@@ -207,7 +222,7 @@ final class SiriPhrasesTests: XCTestCase {
         let url = try XCTUnwrap(Bundle.main.url(forResource: "AppShortcuts", withExtension: "strings",
                                                 subdirectory: nil, localization: "en"))
         let phrases = try XCTUnwrap(NSDictionary(contentsOf: url) as? [String: String])
-        XCTAssertEqual(phrases.count, 16)
+        XCTAssertEqual(phrases.count, 19)
         func params(_ s: String) -> [String] {
             let re = try! NSRegularExpression(pattern: #"\$\{(\w+)\}"#)
             return re.matches(in: s, range: NSRange(s.startIndex..., in: s))

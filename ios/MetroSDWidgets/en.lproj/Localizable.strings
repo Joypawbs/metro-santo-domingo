@@ -1,0 +1,23 @@
+/* Widgets, Live Activity and Control Center localization in English. */
+
+"Ruta favorita" = "Favorite route";
+"Tu ruta guardada con la tarifa oficial y el tiempo estimado." = "Your saved route with the official fare and estimated time.";
+
+"Ventana SIT" = "SIT window";
+"Tiempo que queda de la tarifa integrada de 90 minutos." = "Time left on your 90-minute integrated fare.";
+
+"Último tren" = "Last train";
+"Hora del último tren desde tu estación (hora de Santo Domingo)." = "Last train departure from your station (Santo Domingo time).";
+
+"Iniciar ventana SIT" = "Start SIT window";
+"Inicia el temporizador de 90 minutos de la tarifa integrada del SIT." = "Starts the 90-minute SIT integrated fare timer.";
+"Inicia el temporizador de 90 minutos y la actividad en vivo de la ventana SIT." = "Starts the 90-minute timer and Live Activity for the SIT window.";
+"Inicia la ventana integrada de 90 minutos al pasar el torniquete." = "Starts the 90-minute integrated fare window when tapping at the gate.";
+
+"Anotar transbordo gratuito" = "Record free transfer";
+"Suma un transbordo gratuito a tu ventana SIT activa." = "Adds a free transfer to your active SIT window.";
+"Suma un transbordo gratuito a la ventana SIT en curso." = "Adds a free transfer to the current SIT window.";
+
+"Reiniciar ventana SIT" = "Reset SIT window";
+"Detiene el temporizador actual de la ventana SIT." = "Stops the current SIT window timer.";
+"Detiene la ventana SIT y cierra la actividad en vivo." = "Stops the SIT window and ends the Live Activity.";

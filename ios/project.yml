@@ -53,6 +53,9 @@ targets:
         NSMicrophoneUsageDescription: "Metro SD usa el micrófono solo mientras dictas una pregunta al asistente."
         NSSpeechRecognitionUsageDescription: "Metro SD convierte tu voz en texto para preguntarle al asistente."
         LSApplicationQueriesSchemes: [whatsapp]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.joypawbs.metrosd
+            CFBundleURLSchemes: [metrosd]
         # Ventana SIT en la pantalla bloqueada y la Dynamic Island (iOS 16.1 o más)
         NSSupportsLiveActivities: true
     settings:
@@ -75,6 +78,8 @@ targets:
       path: MetroSDWidgets/Info.plist
       properties:
         CFBundleDisplayName: Metro SD
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations: [es, en]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:

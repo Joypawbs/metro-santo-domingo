@@ -42,16 +42,26 @@ extension TransitRoute {
     func role(of station: Station) -> PinRole? {
         if station.id == origin.id { return .origin }
         if station.id == destination.id { return .destination }
-        if segments.contains(where: { $0.isTransfer && ($0.from.id == station.id || $0.to.id == station.id) }) { return .transfer }
+        for seg in segments where seg.isTransfer {
+            if seg.from.id == station.id { return .transfer }
+            if seg.to.id == station.id && SiriAnswers.spokenName(seg.from) != SiriAnswers.spokenName(seg.to) {
+                return .transfer
+            }
+        }
         return nil
     }
 }
 
-/// Panel del itinerario en el mapa: tramos, primer tramo destacado y la aclaración de que es un plan
+/// Panel del itinerario en el mapa: tramos, primer tramo destacado, viaje en curso y aclaración de que es un plan
 struct RouteItineraryPanel: View {
     let route: TransitRoute
     let onClose: () -> Void
     @EnvironmentObject private var app: AppState
+
+    private var stopsText: String {
+        let n = route.orderedStations.count
+        return n == 1 ? app.t("1 parada", "1 stop") : app.t("\(n) paradas", "\(n) stops")
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
@@ -59,37 +69,70 @@ struct RouteItineraryPanel: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(route.origin.officialName) → \(route.destination.officialName)")
                         .font(.subheadline.bold()).lineLimit(2)
-                    Text("\(Money.rd(route.fareDOP)) · ~\(route.totalMinutes) min · \(route.orderedStations.count) \(app.t("paradas", "stops"))")
+                    Text("\(Money.rd(route.fareDOP)) · ~\(route.totalMinutes) min · \(stopsText)")
                         .font(.caption).foregroundStyle(Brand.subtle)
                 }
                 Spacer(minLength: 0)
+                if let trip = app.activeTrip, trip.route == route {
+                    Button(app.t("Terminar", "End")) { Motion.run { app.endTrip() } }
+                        .adaptiveGlassButton()
+                        .font(.caption.weight(.semibold))
+                } else {
+                    Button(app.t("Iniciar", "Start")) { Motion.run { app.startTrip(route) } }
+                        .adaptiveGlassButton()
+                        .font(.caption.weight(.semibold))
+                }
                 Button(action: onClose) { Image(systemName: "xmark") }
                     .adaptiveGlassButton()
                     .accessibilityLabel(app.t("Quitar ruta del mapa", "Clear route from map"))
             }
-            // Siguiente tramo = el primero del plan (sin ubicación en vivo no se sabe más)
-            if let first = route.legs.first {
-                HStack(spacing: Space.xs) {
-                    Text(app.t("Primero", "First")).font(.caption.weight(.semibold)).foregroundStyle(Brand.subtle)
-                    LegLabel(leg: first, detailed: true)
-                }
-                .accessibilityElement(children: .combine)
-            }
-            if route.legs.count > 1 {
-                ScrollView(.horizontal) {
-                    HStack(spacing: Space.xs) {
-                        ForEach(Array(route.legs.dropFirst().enumerated()), id: \.offset) { _, leg in
-                            Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Brand.subtle)
-                            LegLabel(leg: leg, detailed: false)
+
+            if let trip = app.activeTrip, trip.route == route {
+                HStack(spacing: Space.s) {
+                    Image(systemName: "location.north.line.fill").foregroundStyle(.tint)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(app.t("Ahora: \(trip.currentStation.officialName)", "Now: \(trip.currentStation.officialName)"))
+                            .font(.caption.weight(.semibold)).lineLimit(1)
+                        if let next = trip.nextStation {
+                            Text(app.t("Sigue: \(next.officialName) · quedan ~\(trip.remainingMinutes) min",
+                                       "Next: \(next.officialName) · ~\(trip.remainingMinutes) min left"))
+                                .font(.caption2).foregroundStyle(Brand.subtle).lineLimit(1)
+                        } else {
+                            Text(app.t("Última estación", "Final stop")).font(.caption2).foregroundStyle(Brand.ok)
                         }
                     }
-                    .padding(.trailing, Space.l)
+                    Spacer(minLength: 0)
+                    Button(app.t("Siguiente", "Next")) { Motion.run { app.advanceTrip() } }
+                        .adaptiveGlassButton(prominent: true)
+                        .font(.caption.weight(.semibold))
                 }
-                .scrollIndicators(.hidden)
-                .chipRowFade()
-                .accessibilityLabel(app.t("Luego: ", "Then: ") + route.legs.dropFirst()
-                    .map { LegLabel.spoken($0, lang: app.lang) }.joined(separator: ", "))
+                .padding(.vertical, 2)
+            } else {
+                // Siguiente tramo = el primero del plan (sin ubicación en vivo no se sabe más)
+                if let first = route.legs.first {
+                    HStack(spacing: Space.xs) {
+                        Text(app.t("Primero", "First")).font(.caption.weight(.semibold)).foregroundStyle(Brand.subtle)
+                        LegLabel(leg: first, detailed: true)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                if route.legs.count > 1 {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: Space.xs) {
+                            ForEach(Array(route.legs.dropFirst().enumerated()), id: \.offset) { _, leg in
+                                Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Brand.subtle)
+                                LegLabel(leg: leg, detailed: false)
+                            }
+                        }
+                        .padding(.trailing, Space.l)
+                    }
+                    .scrollIndicators(.hidden)
+                    .chipRowFade()
+                    .accessibilityLabel(app.t("Luego: ", "Then: ") + route.legs.dropFirst()
+                        .map { LegLabel.spoken($0, lang: app.lang) }.joined(separator: ", "))
+                }
             }
+
             FareBreakdownLine(breakdown: FareCalculator.breakdown(for: route, fares: app.service.fares))
             Label(app.t("Planificado · no es posición en vivo · datos del \(DataFreshness.display(app.service.verifiedAt, lang: .es))",
                         "Planned · not live positions · data from \(DataFreshness.display(app.service.verifiedAt, lang: .en))"),
@@ -139,8 +182,9 @@ struct LegLabel: View {
             switch leg.kind {
             case .ride:
                 LineBadge(lineId: leg.lineId)
-                Text(detailed ? app.t("hasta \(leg.to.officialName) · \(leg.stops) parada(s)",
-                                      "to \(leg.to.officialName) · \(leg.stops) stop(s)")
+                let stopsLabel = leg.stops == 1 ? app.t("1 parada", "1 stop") : app.t("\(leg.stops) paradas", "\(leg.stops) stops")
+                Text(detailed ? app.t("hasta \(leg.to.officialName) · \(stopsLabel)",
+                                      "to \(leg.to.officialName) · \(stopsLabel)")
                               : leg.to.officialName)
             case .bus(let name):
                 Image(systemName: "bus.fill").foregroundStyle(Brand.warn)

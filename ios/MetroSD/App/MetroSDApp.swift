@@ -7,15 +7,23 @@ struct MetroSDApp: App {
     private let offline: Bool
 
     init() {
+        #if DEBUG
         // Argumentos de arranque para las capturas del CI (simctl launch … -tab ruta)
         let args = LaunchArgs()
         if args.has("-reiniciar"), let id = Bundle.main.bundleIdentifier {
             UserDefaults.standard.removePersistentDomain(forName: id)
         }
         // Las capturas usan los datos empaquetados de esta compilación (-sinRed)
-        offline = args.has("-sinRed")
+        let isOffline = args.has("-sinRed")
+        #else
+        let isOffline = false
+        #endif
+        offline = isOffline
+
         let red = offline ? TransitNetwork.bundled : ServiceSync.initialNetwork()
         let state = AppState(red: red, service: offline ? .bundled : ServiceSync.initialService(for: red))
+
+        #if DEBUG
         if let tab = args.value("-tab").flatMap(AppTab.init(rawValue:)) { state.tab = tab }
         if let lang = args.value("-idioma").flatMap(Lang.init(rawValue:)) { state.lang = lang }
         if let q = args.value("-pregunta") { state.pendingQuestion = q }
@@ -36,6 +44,8 @@ struct MetroSDApp: App {
         if args.has("-servicio") { state.servicePanelExpanded = true }
         if args.has("-filtroTarjeta") { state.contactlessOnly = true }
         state.launchSheet = args.value("-abrir")
+        #endif
+
         _app = StateObject(wrappedValue: state)
         // Frases de Siri con el nombre de cada estación ("¿Cómo llego a Mamá Tingó…?")
         MetroShortcuts.updateAppShortcutParameters()
@@ -54,6 +64,7 @@ struct MetroSDApp: App {
                 .onChangeCompat(of: scenePhase) { phase in
                     if phase == .active, !offline { Task { await ServiceSync.refresh(app) } }
                 }
+                .onOpenURL { app.handleDeepLink($0) }
         }
     }
 }

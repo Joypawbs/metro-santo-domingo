@@ -2,7 +2,7 @@ import Foundation
 import Speech
 import AVFoundation
 
-/// Dictado por voz para el asistente (es-DO). Copiado de BravoVa. Pide permiso de micrófono y de reconocimiento la
+/// Dictado por voz para el asistente (es-DO o en-US). Pide permiso de micrófono y de reconocimiento la
 /// primera vez; si el iPhone lo permite, reconoce en el propio teléfono.
 @MainActor
 final class Dictation: ObservableObject {
@@ -18,25 +18,42 @@ final class Dictation: ObservableObject {
     @Published private(set) var text = ""
     @Published private(set) var error: String?
 
-    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "es-DO")) ?? SFSpeechRecognizer(locale: Locale(identifier: "es-ES"))
     private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
 
-    func toggle() async {
-        if isRecording { stop() } else { await start() }
+    private static func makeRecognizer(lang: Lang) -> SFSpeechRecognizer? {
+        if lang == .en {
+            return SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+                ?? SFSpeechRecognizer(locale: Locale(identifier: "en-GB"))
+        }
+        return SFSpeechRecognizer(locale: Locale(identifier: "es-DO"))
+            ?? SFSpeechRecognizer(locale: Locale(identifier: "es-ES"))
     }
 
-    func start() async {
+    func toggle(lang: Lang = .es) async {
+        if isRecording { stop() } else { await start(lang: lang) }
+    }
+
+    func start(lang: Lang = .es) async {
         error = nil
         let speech = await withCheckedContinuation { c in
             SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0) }
         }
-        guard speech == .authorized else { error = "Activa el reconocimiento de voz en Ajustes para dictar."; return }
-        guard await Self.micPermission() else {
-            error = "Activa el micrófono en Ajustes para dictar."; return
+        guard speech == .authorized else {
+            error = lang.pick("Activa el reconocimiento de voz en Ajustes para dictar.",
+                              "Enable speech recognition in Settings to dictate.")
+            return
         }
-        guard let recognizer, recognizer.isAvailable else { error = "El dictado no está disponible ahora."; return }
+        guard await Self.micPermission() else {
+            error = lang.pick("Activa el micrófono en Ajustes para dictar.",
+                              "Enable microphone access in Settings to dictate.")
+            return
+        }
+        guard let recognizer = Self.makeRecognizer(lang: lang), recognizer.isAvailable else {
+            error = lang.pick("El dictado no está disponible ahora.", "Dictation isn't available right now.")
+            return
+        }
 
         do {
             let session = AVAudioSession.sharedInstance()
@@ -48,7 +65,7 @@ final class Dictation: ObservableObject {
             if recognizer.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
             request = req
 
-            Self.installTap(on: engine.inputNode, feeding: req)
+            try Self.installTap(on: engine.inputNode, feeding: req)
             engine.prepare()
             try engine.start()
             text = ""
@@ -60,15 +77,19 @@ final class Dictation: ObservableObject {
                 if done { self.stop() }
             }
         } catch {
-            self.error = "No se pudo iniciar el dictado."
+            self.error = lang.pick("No se pudo iniciar el dictado.", "Couldn't start dictation.")
             stop()
         }
     }
 
-    /// Fuera del actor principal: el audio llega en otro hilo.
-    nonisolated private static func installTap(on input: AVAudioInputNode, feeding req: SFSpeechAudioBufferRecognitionRequest) {
+    /// Fuera del actor principal: el audio llega en otro hilo. Valida el formato para evitar excepciones si no hay entrada válida.
+    nonisolated private static func installTap(on input: AVAudioInputNode, feeding req: SFSpeechAudioBufferRecognitionRequest) throws {
         input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { buffer, _ in
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            throw NSError(domain: "MetroSD.Dictation", code: -1)
+        }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
             req.append(buffer)
         }
     }

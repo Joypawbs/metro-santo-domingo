@@ -23,11 +23,16 @@ struct NfcSheet: View {
                     reader
                     Picker(app.t("Torniquete", "Gate"), selection: $scenario) {
                         ForEach(NfcScenario.allCases, id: \.self) { s in
-                            Text("\(s.title(app.lang)) · \(Money.rd(s.cost))").tag(s)
+                            Text("\(s.title(app.lang)) · \(Money.rd(s.cost(fares: app.service.fares)))").tag(s)
                         }
                     }
                     .pickerStyle(.menu)
                     StationPickerMenu(selection: $station)
+                    if card.type == .bank {
+                        Text(app.t("Tarjeta bancaria: anota el paso y la ventana SIT sin llevar saldo bancario en la app.",
+                                   "Bank card: logs the tap and SIT window without tracking a bank balance in the app."))
+                            .font(.caption).foregroundStyle(Brand.subtle).multilineTextAlignment(.center)
+                    }
                     Button {
                         Task { await tap() }
                     } label: {

@@ -1,0 +1,110 @@
+import XCTest
+@testable import MetroSD
+
+final class AppFixesTests: XCTestCase {
+    private let red = TransitNetwork.bundled
+
+    func testOldChatMessagesDecodeAndMetroRouteKeeps20DOP() throws {
+        let legacyJSON = Data(#"[{"id":"5F1B7C2E-8D3A-4B6F-9E21-0A1B2C3D4E5F","fromUser":false,"text":"Hola","links":[],"date":0}]"#.utf8)
+        let decoded = try JSONDecoder().decode([ChatMessage].self, from: legacyJSON)
+        XCTAssertEqual(decoded.count, 1)
+        XCTAssertNil(decoded[0].routeIncludeBusCorridor)
+        XCTAssertNil(decoded[0].routeRequireStepFree)
+
+        let metroRoute = try XCTUnwrap(TransitEngine.route(
+            from: "L1_MAMA_TINGO", to: "L1_AMIN_ABEL",
+            options: RouteOptions(requireStepFree: false, includeBusCorridor: false), in: red
+        ))
+        XCTAssertEqual(metroRoute.fareDOP, 20)
+        XCTAssertFalse(metroRoute.externalBusCorridorUsed)
+    }
+
+    @MainActor
+    func testExpiredCommunityReportDoesNotResurrectElevatorIssue() {
+        let app = AppState(red: red, service: .bundled)
+        let oldReports = app.reports
+        defer { app.reports = oldReports }
+
+        let id = "L1_JUAN_PABLO_DUARTE"
+        app.reports[id] = CommunityReport(
+            crowdOverride: .horaPico,
+            elevatorIssue: true,
+            reportedAt: Date().addingTimeInterval(-3600)
+        )
+        XCTAssertNil(app.activeReport(id))
+
+        app.report(id, crowd: .fluido)
+        let fresh = app.activeReport(id)
+        XCTAssertEqual(fresh?.crowdOverride, .fluido)
+        XCTAssertEqual(fresh?.elevatorIssue, false)
+    }
+
+    func testBankCardTapCustomTopUpAndCardUpdate() {
+        let bank = WalletLogic.newCard(title: "Mi Visa", last4: "4242", type: .bank, theme: .obsidian, balance: 500, lang: .en)
+        XCTAssertEqual(bank.balanceDOP, 0)
+
+        let tapRes = WalletLogic.tap(cards: [bank], cardId: bank.id, scenario: .sit, stationName: "Pedro Mir",
+                                     fares: ServiceData.bundled.fares, lang: .en)
+        XCTAssertTrue(tapRes.success)
+        XCTAssertTrue(tapRes.startsTimer)
+        XCTAssertEqual(tapRes.cards.first?.balanceDOP, 0)
+
+        let metro = WalletLogic.newCard(title: "", last4: "12", type: .metro, theme: .blue, balance: 40, lang: .en)
+        XCTAssertEqual(metro.title, "My SIT Card")
+        XCTAssertEqual(metro.last4, "0012")
+
+        let lowCustom = WalletLogic.topUpCustom(cards: [metro], cardId: metro.id, amountDOP: 5, lang: .en)
+        XCTAssertEqual(lowCustom.cards.first?.balanceDOP, 60)
+
+        let updated = WalletLogic.updateCard(cards: lowCustom.cards, cardId: metro.id, title: "Trabajo",
+                                             last4: "9876", type: .sit, theme: .emerald, balance: 120, lang: .es)
+        XCTAssertEqual(updated.first?.title, "Trabajo")
+        XCTAssertEqual(updated.first?.last4, "9876")
+        XCTAssertEqual(updated.first?.type, .sit)
+        XCTAssertEqual(updated.first?.balanceDOP, 120)
+
+        let enOptions = TopUpOption.options(fares: ServiceData.bundled.fares, lang: .en)
+        XCTAssertEqual(enOptions.first?.badge, "5 rides · RD$20 each")
+    }
+
+    @MainActor
+    func testL2ToL2CTransferCalloutIsMariaMontezNotAlcarrizos() throws {
+        let mariaMontez = try XCTUnwrap(red.station("L2_MARIA_MONTEZ"))
+        let pedroMartinez = try XCTUnwrap(red.station("L2C_PEDRO_MARTINEZ"))
+        let info = TransferCallout.info(from: mariaMontez, to: pedroMartinez, lang: .es)
+        XCTAssertTrue(info.title.contains("María Montez"), info.title)
+        XCTAssertFalse(info.title.contains("Los Alcarrizos"), info.title)
+    }
+
+    func testSpeakerCleanForSpeechStripsLinksAndUrls() {
+        let input = "Consulta **tarifas** en [OPRET](https://www.opret.gob.do) o https://fitram.gob.do ahora."
+        let clean = Speaker.cleanForSpeech(input)
+        XCTAssertFalse(clean.contains("https://"), clean)
+        XCTAssertFalse(clean.contains("**"), clean)
+        XCTAssertTrue(clean.contains("OPRET"), clean)
+    }
+
+    func testActiveTripCalculations() throws {
+        let route = try XCTUnwrap(TransitEngine.route(from: "T2_LOS_ALCARRIZOS", to: "L1_AMIN_ABEL", in: red))
+        var trip = ActiveTrip(route: route, currentIndex: 0)
+        XCTAssertEqual(trip.remainingStops, route.orderedStations.count - 1)
+        XCTAssertEqual(trip.remainingMinutes, route.totalMinutes)
+        XCTAssertNotNil(trip.nextTransferStopIndex)
+        trip.currentIndex = route.orderedStations.count - 1
+        XCTAssertEqual(trip.remainingStops, 0)
+        XCTAssertEqual(trip.remainingMinutes, 0)
+    }
+
+    func testMapGeometryConnectsL2CAndSeparatesDuartePins() throws {
+        let l2c = MapGeometry.lineCoordinates("L2C", in: red)
+        let mariaMontez = try XCTUnwrap(red.station("L2_MARIA_MONTEZ"))
+        XCTAssertEqual(l2c.first?.latitude, mariaMontez.coordinates.lat)
+        XCTAssertEqual(l2c.first?.longitude, mariaMontez.coordinates.lng)
+
+        let jpd1 = try XCTUnwrap(red.station("L1_JUAN_PABLO_DUARTE"))
+        let jpd2 = try XCTUnwrap(red.station("L2_JUAN_PABLO_DUARTE"))
+        let c1 = MapGeometry.displayCoordinate(for: jpd1, in: red, filter: nil)
+        let c2 = MapGeometry.displayCoordinate(for: jpd2, in: red, filter: nil)
+        XCTAssertNotEqual(c1.longitude, c2.longitude)
+    }
+}

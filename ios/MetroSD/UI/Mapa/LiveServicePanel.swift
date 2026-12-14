@@ -10,7 +10,7 @@ struct LiveServicePanel: View {
         TimelineView(.periodic(from: .now, by: 5)) { ctx in
             let now = app.now(ctx.date)
             let lines = app.servicedLines.filter { app.lineFilter == nil || $0.lineId == app.lineFilter }
-            let states = lines.map { LiveService.status(of: $0, at: now) }
+            let states = lines.map { LiveService.status(of: $0, at: now, holidays: app.service.holidays ?? []) }
             VStack(alignment: .leading, spacing: Space.s) {
                 header(now: now, states: states)
                 if app.servicePanelExpanded {

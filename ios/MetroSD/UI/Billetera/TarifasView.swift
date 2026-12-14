@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Tarifas y ventana de 90 minutos: aclaración oficial con audio, temporizador, calculadora de
-/// presupuesto, medios de pago, exenciones y avisos con resumen de IA.
+/// Tarifas y ventana de 90 minutos: aclaración oficial con audio, temporizador, calculadora con
+/// comparativa Multi 10 / Multi 20, medios de pago, exenciones y avisos con resumen de IA.
 struct TarifasView: View {
     enum TripMode: String, CaseIterable { case metroOnly, integrated }
     @EnvironmentObject private var app: AppState
@@ -15,6 +15,7 @@ struct TarifasView: View {
     @State private var summarizing: String?
 
     private var f: FareRules { app.red.fareRules }
+    private var sf: FareTable { app.service.fares }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.l) {
@@ -27,6 +28,7 @@ struct TarifasView: View {
             exemptions
             notices
         }
+        .onDisappear { speaker.stop() }
     }
 
     // MARK: Aclaración oficial
@@ -36,18 +38,18 @@ struct TarifasView: View {
         return VStack(alignment: .leading, spacing: Space.s) {
             HStack {
                 Button { Motion.run(Motion.snappy) { clarificationOpen.toggle() } } label: {
-                    Label(app.t("Nota oficial · Tarifa \(Money.rd(f.integratedSit.amountDOP))", "Official note · \(Money.rd(f.integratedSit.amountDOP)) fare"),
+                    Label(app.t("Nota oficial · Tarifa \(Money.rd(sf.integratedCapDOP))", "Official note · \(Money.rd(sf.integratedCapDOP)) fare"),
                           systemImage: "info.circle.fill")
                         .font(.subheadline.bold())
                     Spacer()
                     Image(systemName: "chevron.down").rotationEffect(.degrees(clarificationOpen ? 180 : 0))
                 }
                 .buttonStyle(.plain)
-                Button { Task { await speaker.toggle(text, lang: app.lang) } } label: {
-                    Image(systemName: speaker.isSpeaking ? "stop.fill" : "speaker.wave.2.fill")
+                Button { Task { await speaker.toggle(text, id: "clarification", lang: app.lang) } } label: {
+                    Image(systemName: speaker.speakingId == "clarification" ? "stop.fill" : "speaker.wave.2.fill")
                 }
                 .adaptiveGlassButton()
-                .accessibilityLabel(speaker.isSpeaking ? app.t("Detener audio", "Stop audio") : app.t("Escuchar", "Listen"))
+                .accessibilityLabel(speaker.speakingId == "clarification" ? app.t("Detener audio", "Stop audio") : app.t("Escuchar", "Listen"))
             }
             if clarificationOpen {
                 Text(text).font(.footnote).foregroundStyle(Brand.subtle).transition(.opacity)
@@ -60,7 +62,7 @@ struct TarifasView: View {
     // MARK: Cómo se cobra (servicio.json, actualizable sin publicar la app)
 
     private var howFaresWork: some View {
-        let t = app.service.fares
+        let t = sf
         return VStack(alignment: .leading, spacing: Space.s) {
             SectionHeader(app.t("Cómo se cobra", "How fares work"),
                           subtitle: app.t("Tarifas vigentes publicadas por OPRET / EMT", "Current fares published by OPRET / EMT"))
@@ -104,7 +106,7 @@ struct TarifasView: View {
 
     private var timer: some View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
-            let s = app.windowStatus(at: ctx.date)
+            let s = app.windowStatus(at: app.now(ctx.date))
             let color: Color = switch s.urgency {
             case .critical5, .expired: Brand.danger
             case .warning15: Brand.warn
@@ -136,7 +138,7 @@ struct TarifasView: View {
                         Button(app.t("Reiniciar", "Reset"), systemImage: "arrow.counterclockwise") { app.resetWindow() }
                             .adaptiveGlassButton()
                     }
-                    Button(app.t("Iniciar 90 min", "Start 90 min"), systemImage: "timer") { app.startWindow() }
+                    Button(app.t("Iniciar \(app.windowMinutes) min", "Start \(app.windowMinutes) min"), systemImage: "timer") { app.startWindow() }
                         .adaptiveGlassButton(prominent: true)
                 }
                 .controlSize(.large)
@@ -160,15 +162,21 @@ struct TarifasView: View {
     // MARK: Calculadora
 
     private var calculator: some View {
-        let unit = mode == .metroOnly ? f.metroSingle.amountDOP : f.integratedSit.amountDOP
+        let unit = mode == .metroOnly ? sf.metroSingleDOP : sf.integratedCapDOP
         // Antes de la tarifa integrada (13 jul 2026) un viaje combinado costaba en promedio RD$55 (El Caribe), como en la web
         let unintegrated = 55
-        let cardPrice = app.red.paymentMethods.first { $0.id == "PAY_CARD_SIT_METRO" }?.issuanceCostDOP ?? 60
+        let cardPrice = sf.cardDOP
         let cardCost = needNewCard ? cardPrice : 0
         let trips = Int(tripsPerDay), days = Int(daysPerMonth)
+        let totalTrips = trips * days
         let daily = trips * unit
         let monthly = daily * days + cardCost
-        let savings = mode == .integrated ? trips * days * (unintegrated - unit) : 0
+        let savings = mode == .integrated ? totalTrips * (unintegrated - unit) : 0
+        let m10Monthly = Int((Double(totalTrips) * Double(sf.multi10DOP) / 10.0).rounded()) + cardCost
+        let m20Monthly = Int((Double(totalTrips) * Double(sf.multi20DOP) / 20.0).rounded()) + cardCost
+        let m10Saved = max(0, monthly - m10Monthly)
+        let m20Saved = max(0, monthly - m20Monthly)
+
         return VStack(alignment: .leading, spacing: Space.m) {
             SectionHeader(app.t("Calculadora SIT", "SIT calculator"), subtitle: app.t("Presupuesto mensual con la tarifa oficial", "Monthly budget at the official fare"))
             Picker("", selection: $mode) {
@@ -183,12 +191,31 @@ struct TarifasView: View {
                 LabeledContent(app.t("Días de viaje al mes", "Travel days per month"), value: "\(days)")
                 Slider(value: $daysPerMonth, in: 1...31, step: 1)
             }
-            Toggle(app.t("Necesito tarjeta nueva (\(Money.rd(cardPrice)), incluye recarga mínima de RD$40)", "I need a new card (\(Money.rd(cardPrice)), includes RD$40 minimum top-up)"), isOn: $needNewCard)
+            Toggle(app.t("Necesito tarjeta nueva (plástico \(Money.rd(cardPrice)))",
+                         "I need a new card (\(Money.rd(cardPrice)) card fee)"), isOn: $needNewCard)
+            if needNewCard {
+                Text(app.t("En boletería se vende con una recarga mínima de RD$40 para usar en tus viajes.",
+                           "Sold at the booth with a RD$40 minimum initial balance for your rides."))
+                    .font(.caption2).foregroundStyle(Brand.subtle)
+            }
             Divider()
             HStack {
                 stat(app.t("Por día", "Daily"), Money.rd(daily))
                 stat(app.t("Al mes", "Monthly"), Money.rd(monthly))
-                stat(app.t("Ahorro SIT", "SIT saved"), Money.rd(savings), color: Brand.ok)
+                if mode == .integrated {
+                    stat(app.t("Ahorro SIT", "SIT saved"), Money.rd(savings), color: Brand.ok)
+                } else {
+                    stat(app.t("Con Multi 20", "With Multi 20"), Money.rd(m20Monthly), color: Brand.ok)
+                }
+            }
+            if mode == .metroOnly {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(app.t("Planes Metro (no aplican a tarifa integrada):", "Metro passes (not valid for integrated fare):"))
+                        .font(.caption.weight(.semibold))
+                    Text(app.t("Multi 10: \(Money.rd(m10Monthly))/mes (ahorras \(Money.rd(m10Saved))) · Multi 20: \(Money.rd(m20Monthly))/mes (ahorras \(Money.rd(m20Saved)))",
+                               "Multi 10: \(Money.rd(m10Monthly))/mo (save \(Money.rd(m10Saved))) · Multi 20: \(Money.rd(m20Monthly))/mo (save \(Money.rd(m20Saved)))"))
+                        .font(.caption).foregroundStyle(Brand.subtle)
+                }
             }
         }
         .padding(Space.m)
@@ -252,9 +279,28 @@ struct TarifasView: View {
     // MARK: Avisos
 
     private var notices: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
+        let remoteNotices = LiveService.activeNotices(app.service, at: app.now())
+        return VStack(alignment: .leading, spacing: Space.s) {
             SectionHeader(app.t("Avisos oficiales", "Official notices"),
                           subtitle: app.t("Publicados por OPRET y FITRAM. Sin telemetría simulada.", "Published by OPRET and FITRAM. No simulated telemetry."))
+            ForEach(remoteNotices) { n in
+                let tint: Color = switch n.severity { case .closure: Brand.danger; case .warning: Brand.warn; case .info: .accentColor }
+                VStack(alignment: .leading, spacing: Space.s) {
+                    HStack {
+                        Text(n.lineIds.isEmpty ? app.t("Red SIT", "SIT Network") : n.lineIds.joined(separator: " · "))
+                            .font(.caption.bold()).padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(tint.opacity(0.18), in: Capsule())
+                        Spacer()
+                    }
+                    Text(app.t(n.titleEs, n.titleEn)).font(.subheadline.bold())
+                    Text(app.t(n.bodyEs, n.bodyEn)).font(.caption).foregroundStyle(Brand.subtle)
+                    if let urlString = n.sourceUrl, let url = URL(string: urlString) {
+                        Link(destination: url) { Label(url.host() ?? urlString, systemImage: "link") }.font(.caption)
+                    }
+                }
+                .padding(Space.m)
+                .surface(Radius.small, tint: tint)
+            }
             ForEach(app.red.officialNotices) { n in
                 VStack(alignment: .leading, spacing: Space.s) {
                     HStack {

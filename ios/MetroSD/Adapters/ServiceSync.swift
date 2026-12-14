@@ -9,6 +9,8 @@ import Foundation
 ///   de red a mitad de un viaje.
 @MainActor
 enum ServiceSync {
+    enum RefreshResult: Equatable { case updated, upToDate, failed, skipped }
+
     static let base = "https://raw.githubusercontent.com/Joypawbs/metro-santo-domingo/main/ios/MetroSD/Resources/"
     static let serviceURL = URL(string: base + "servicio.json")!
     static let networkURL = URL(string: base + "red.json")!
@@ -17,26 +19,26 @@ enum ServiceSync {
 
     private static var lastCheck: Date?
 
-    private static var folder: URL {
+    private nonisolated static var folder: URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("datos", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
-    private static var serviceFile: URL { folder.appendingPathComponent("servicio.json") }
-    private static var networkFile: URL { folder.appendingPathComponent("red.json") }
+    private nonisolated static var serviceFile: URL { folder.appendingPathComponent("servicio.json") }
+    private nonisolated static var networkFile: URL { folder.appendingPathComponent("red.json") }
 
     // MARK: Arranque
 
     /// La red más nueva que sea válida: la guardada (descargada antes) o la empaquetada
-    static func initialNetwork(bundled: TransitNetwork = .bundled) -> TransitNetwork {
+    nonisolated static func initialNetwork(bundled: TransitNetwork = .bundled) -> TransitNetwork {
         guard let data = try? Data(contentsOf: networkFile),
               let cached = try? JSONDecoder().decode(TransitNetwork.self, from: data),
               accepts(network: cached, over: bundled) else { return bundled }
         return cached
     }
 
-    static func initialService(for red: TransitNetwork, bundled: ServiceData = .bundled) -> ServiceData {
+    nonisolated static func initialService(for red: TransitNetwork, bundled: ServiceData = .bundled) -> ServiceData {
         guard let data = try? Data(contentsOf: serviceFile), let cached = ServiceData.decode(data),
               accepts(service: cached, over: bundled, red: red) else { return bundled }
         return cached
@@ -58,23 +60,37 @@ enum ServiceSync {
 
     // MARK: Descarga
 
-    static func refresh(_ app: AppState, force: Bool = false) async {
-        if !force, let last = lastCheck, Date().timeIntervalSince(last) < minInterval { return }
+    @discardableResult
+    static func refresh(_ app: AppState, force: Bool = false) async -> RefreshResult {
+        if !force, let last = lastCheck, Date().timeIntervalSince(last) < minInterval { return .skipped }
+
+        var anyNetworkResponse = false
+        var updatedAny = false
+
+        if let data = await fetch(serviceURL) {
+            anyNetworkResponse = true
+            if let remote = ServiceData.decode(data),
+               accepts(service: remote, over: app.service, red: app.red) {
+                try? data.write(to: serviceFile, options: .atomic)
+                Motion.run { app.service = remote }
+                updatedAny = true
+            }
+        }
+
+        if let data = await fetch(networkURL) {
+            anyNetworkResponse = true
+            if let remote = try? JSONDecoder().decode(TransitNetwork.self, from: data),
+               accepts(network: remote, over: app.red) {
+                try? data.write(to: networkFile, options: .atomic)
+                app.networkUpdateReady = true
+                updatedAny = true
+            }
+        }
+
+        guard anyNetworkResponse else { return .failed }
         lastCheck = Date()
-
-        if let data = await fetch(serviceURL), let remote = ServiceData.decode(data),
-           accepts(service: remote, over: app.service, red: app.red) {
-            try? data.write(to: serviceFile, options: .atomic)
-            Motion.run { app.service = remote }
-        }
-        app.serviceCheckedAt = Date()
-
-        if let data = await fetch(networkURL),
-           let remote = try? JSONDecoder().decode(TransitNetwork.self, from: data),
-           accepts(network: remote, over: app.red) {
-            try? data.write(to: networkFile, options: .atomic)
-            app.networkUpdateReady = true
-        }
+        app.serviceCheckedAt = lastCheck
+        return updatedAny ? .updated : .upToDate
     }
 
     private static func fetch(_ url: URL) async -> Data? {

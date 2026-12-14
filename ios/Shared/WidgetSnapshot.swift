@@ -11,6 +11,27 @@ enum WidgetKind {
     static let favoriteRoute = "MetroSDFavoriteRoute"
     static let sitWindow = "MetroSDSITWindow"
     static let lastTrain = "MetroSDLastTrain"
+    static let sitControl = "MetroSDSITWindowControl"
+}
+
+/// Estado persistido de la ventana SIT compartido entre app, widgets, Siri y Control Center
+struct SITWindowRecord: Codable, Equatable, Sendable {
+    var window: SITWindowInfo?
+    var updatedAt: Date
+}
+
+enum SITWindowStore {
+    static let storageKey = "sitWindowState.v1"
+
+    static func load(from defaults: UserDefaults = AppGroup.defaults) -> SITWindowRecord? {
+        guard let data = defaults.data(forKey: storageKey) else { return nil }
+        return try? JSONDecoder().decode(SITWindowRecord.self, from: data)
+    }
+
+    static func save(_ window: SITWindowInfo?, at date: Date = .now, to defaults: UserDefaults = AppGroup.defaults) {
+        let rec = SITWindowRecord(window: window, updatedAt: date)
+        if let data = try? JSONEncoder().encode(rec) { defaults.set(data, forKey: storageKey) }
+    }
 }
 
 /// Lo que la app deja en el App Group para los widgets. Solo datos ya calculados en la app:
@@ -30,12 +51,20 @@ struct WidgetSnapshot: Codable, Hashable, Sendable {
         var isSaved: Bool
     }
 
+    struct DaySchedule: Codable, Hashable, Sendable {
+        var days: [String]
+        var open: String
+        var close: String
+    }
+
     struct Station: Codable, Hashable, Sendable {
         var id: String
         var name: String
         var lineId: String
         var lineColorHex: String
         var mode: ServiceMode
+        var schedule: [DaySchedule]? = nil
+        var holidays: [String]? = nil
     }
 
     /// "es" o "en"
@@ -79,8 +108,8 @@ enum WidgetTimeline {
         case WidgetKind.sitWindow:
             extra = snapshot?.window?.stageChanges(after: now) ?? []
         case WidgetKind.lastTrain:
-            if let mode = snapshot?.station?.mode {
-                let lt = BuiltInHours.lastTrain(mode, at: now)
+            if let station = snapshot?.station {
+                let lt = BuiltInHours.lastTrain(for: station, at: now)
                 extra = [lt.lastDeparture, lt.opensAt].compactMap { $0 }.filter { $0 > now }
             }
         default:
