@@ -1,0 +1,3 @@
+{
+  "install": "npm ci --no-audit --no-fund && (cd proxy && npm ci --no-audit --no-fund)"
+}
