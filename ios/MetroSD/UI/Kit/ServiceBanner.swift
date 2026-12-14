@@ -13,28 +13,34 @@ struct ServiceAlert: Equatable {
     static let warnMinutes = 60
 
     /// - lines: líneas del viaje (Ruta). Vacío = toda la red (Mapa).
+    /// - stationId: estación concreta si aplica (StationSheet).
     /// - includeWeather: el aviso de clima solo tiene sentido si el viaje usa el Teleférico.
-    static func make(now: Date, lang: Lang, lines: [String] = [], includeWeather: Bool = false,
-                     service: ServiceData = .bundled) -> ServiceAlert? {
+    static func make(now: Date, lang: Lang, lines: [String] = [], stationId: String? = nil,
+                     includeWeather: Bool = false, service: ServiceData = .bundled) -> ServiceAlert? {
         let relevant = service.lines.filter { lines.isEmpty || lines.contains($0.lineId) }
-        let states = relevant.map { LiveService.status(of: $0, at: now) }
+        let holidays = service.holidays ?? []
+        let states = relevant.map { LiveService.status(of: $0, at: now, holidays: holidays) }
         let closed = states.filter { !$0.isOpen }
         let closing = states.filter { $0.isOpen && ($0.minutesToClose ?? .max) <= warnMinutes }
-        let notices = LiveService.activeNotices(service, lines: lines, at: now)
-        let urgent = notices.first { $0.severity != .info }
+        let notices = LiveService.activeNotices(service, lines: lines, stationId: stationId, at: now)
 
+        if let closure = notices.first(where: { $0.severity == .closure }) {
+            return notice(closure, lang: lang)
+        }
         if !closed.isEmpty {
             return ServiceAlert(kind: .closed,
                                 title: closed.count == states.count ? lang.pick("Servicio cerrado ahora", "Service closed now")
                                                                     : lang.pick("Parte del servicio está cerrada", "Part of the service is closed"),
                                 detail: summary(closed + closing, lang: lang))
         }
-        if let n = urgent { return notice(n, lang: lang) }
+        if let warning = notices.first(where: { $0.severity == .warning }) {
+            return notice(warning, lang: lang)
+        }
         if !closing.isEmpty {
             return ServiceAlert(kind: .closingSoon, title: lang.pick("Cierra pronto", "Closing soon"),
                                 detail: summary(closing, lang: lang))
         }
-        if let n = notices.first { return notice(n, lang: lang) }
+        if let info = notices.first { return notice(info, lang: lang) }
         let usesCable = lines.contains { $0.hasPrefix("T") }
         if includeWeather, usesCable {
             let s = Commuter.serviceStatus(now: now, lang: lang)
@@ -75,6 +81,7 @@ enum Durations {
 /// Franja de aviso reutilizable (Mapa y Ruta). Se recalcula cada 30 s y desaparece sola.
 struct ServiceBanner: View {
     var lines: [String] = []
+    var stationId: String? = nil
     var includeWeather = false
     @EnvironmentObject private var app: AppState
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -84,7 +91,7 @@ struct ServiceBanner: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { ctx in
             if let n = ServiceAlert.make(now: app.now(ctx.date), lang: app.lang, lines: lines,
-                                         includeWeather: includeWeather, service: app.service) {
+                                         stationId: stationId, includeWeather: includeWeather, service: app.service) {
                 let (icon, color): (String, Color) = switch n.kind {
                 case .closed: ("moon.zzz.fill", Brand.danger)
                 case .closingSoon: ("clock.badge.exclamationmark", Brand.warn)

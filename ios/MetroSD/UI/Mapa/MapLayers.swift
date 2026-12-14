@@ -28,15 +28,24 @@ struct ModernMapLayer: View {
                 }
             }
             if let r = app.mapRoute {
-                MapPolyline(coordinates: r.orderedStations.map(\.clCoordinate))
-                    .stroke(.tint, style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
+                ForEach(Array(MapGeometry.routePolylines(for: r, in: app.red).enumerated()), id: \.offset) { _, leg in
+                    MapPolyline(coordinates: leg.coordinates)
+                        .stroke(legColor(leg.kind),
+                                style: StrokeStyle(lineWidth: leg.kind.isTransfer ? 6 : 8,
+                                                   lineCap: .round, lineJoin: .round,
+                                                   dash: leg.kind.dashPattern))
+                }
             }
             if let walking {
                 MapPolyline(walking.polyline).stroke(.blue, style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [2, 7]))
             }
             ForEach(MapGeometry.visibleStations(app)) { st in
-                Annotation(st.officialName, coordinate: st.clCoordinate, anchor: .center) {
-                    StationPin(station: st, highlighted: app.mapRoute?.orderedStations.contains(st) ?? false)
+                let isRouteStop = app.mapRoute?.orderedStations.contains(st) ?? false
+                let isCurrentTripStop = app.activeTrip?.currentStation.id == st.id
+                Annotation(st.officialName,
+                           coordinate: MapGeometry.displayCoordinate(for: st, in: app.red, filter: app.lineFilter),
+                           anchor: .center) {
+                    StationPin(station: st, highlighted: isRouteStop || isCurrentTripStop, isCurrentTripStop: isCurrentTripStop)
                         // Origen, destino y trasbordos con nombre propio sobre la ruta
                         .overlay(alignment: .bottom) {
                             if let role = app.mapRoute?.role(of: st) { PinRoleTag(role: role).fixedSize().offset(y: 20) }
@@ -60,6 +69,14 @@ struct ModernMapLayer: View {
             Motion.run { position = .region(f.region) }
         }
     }
+
+    private func legColor(_ kind: MapGeometry.RoutePolyline.Kind) -> Color {
+        switch kind {
+        case .ride(let lineId): app.color(forLine: lineId)
+        case .bus: Brand.warn
+        case .walk: Color.secondary
+        }
+    }
 }
 
 // MARK: iOS 16: MKMapView
@@ -70,6 +87,7 @@ struct LegacyMapLayer: UIViewRepresentable {
     let app: AppState
     let focus: MapFocus
     let walking: MKRoute?
+    let colorScheme: ColorScheme
     let onSelect: (String) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -88,13 +106,16 @@ struct LegacyMapLayer: UIViewRepresentable {
     func updateUIView(_ map: MKMapView, context: Context) {
         let c = context.coordinator
         c.onSelect = onSelect
+        let contactlessSig = app.service.contactless.stationIds.sorted().joined(separator: ",")
+        let schemeSig = colorScheme == .dark ? "dark" : "light"
+        let currentTripSig = app.activeTrip?.currentStation.id ?? "-"
         let signature = [app.lineFilter ?? "*", app.contactlessOnly ? "tarjeta" : "-",
                          app.mapRoute.map { $0.orderedStations.map(\.id).joined(separator: ",") } ?? "-",
                          walking.map { "\($0.distance)" } ?? "-",
-                         app.lang.rawValue].joined(separator: "|") // las etiquetas de los pines van en el idioma
+                         app.lang.rawValue, schemeSig, contactlessSig, currentTripSig].joined(separator: "|")
         if signature != c.signature {
             c.signature = signature
-            redraw(map, coordinator: c)
+            redraw(map, coordinator: c, schemeSig: schemeSig)
         }
         if focus.tick != c.lastTick {
             c.lastTick = focus.tick
@@ -102,7 +123,7 @@ struct LegacyMapLayer: UIViewRepresentable {
         }
     }
 
-    private func redraw(_ map: MKMapView, coordinator c: Coordinator) {
+    private func redraw(_ map: MKMapView, coordinator c: Coordinator, schemeSig: String) {
         map.removeOverlays(map.overlays)
         map.removeAnnotations(map.annotations.filter { !($0 is MKUserLocation) })
 
@@ -117,11 +138,23 @@ struct LegacyMapLayer: UIViewRepresentable {
             map.addOverlay(p)
         }
         if let r = app.mapRoute {
-            let coords = r.orderedStations.map(\.clCoordinate)
-            let p = StyledPolyline(coordinates: coords, count: coords.count)
-            p.color = UIColor(Color.accentColor)
-            p.width = 8
-            map.addOverlay(p)
+            for leg in MapGeometry.routePolylines(for: r, in: app.red) {
+                let p = StyledPolyline(coordinates: leg.coordinates, count: leg.coordinates.count)
+                switch leg.kind {
+                case .ride(let lineId):
+                    p.color = UIColor(app.color(forLine: lineId))
+                    p.width = 8
+                case .bus:
+                    p.color = UIColor(Brand.warn)
+                    p.width = 6
+                    p.dashed = true
+                case .walk:
+                    p.color = .secondaryLabel
+                    p.width = 5
+                    p.dotted = true
+                }
+                map.addOverlay(p)
+            }
         }
         if let walking {
             let p = StyledPolyline(points: walking.polyline.points(), count: walking.polyline.pointCount)
@@ -133,23 +166,28 @@ struct LegacyMapLayer: UIViewRepresentable {
 
         // Pines dibujados con la misma vista de SwiftUI que en iOS 17 (ImageRenderer es de iOS 16)
         let routeIds = Set(app.mapRoute?.orderedStations.map(\.id) ?? [])
+        let currentTripId = app.activeTrip?.currentStation.id
         for st in MapGeometry.visibleStations(app) {
-            let highlighted = routeIds.contains(st.id)
+            let isCurrent = currentTripId == st.id
+            let highlighted = routeIds.contains(st.id) || isCurrent
             // Origen, destino y cambio con su etiqueta, igual que en iOS 17+
             let role = app.mapRoute?.role(of: st)
             let roleKey = role.map { "\($0)" } ?? "-"
             let badge = app.contactlessOnly && app.acceptsContactless(st.id)
-            let key = "\(st.lineId)-\(highlighted)-\(st.operationalStatus.rawValue)-\(roleKey)-\(app.lang.rawValue)-\(badge)"
+            let key = "\(st.lineId)-\(highlighted)-\(isCurrent)-\(st.operationalStatus.rawValue)-\(roleKey)-\(app.lang.rawValue)-\(badge)-\(schemeSig)"
             if c.pinImages[key] == nil {
                 let renderer = ImageRenderer(content: VStack(spacing: 2) {
-                    StationPin(station: st, highlighted: highlighted)
+                    StationPin(station: st, highlighted: highlighted, isCurrentTripStop: isCurrent)
                     if let role { PinRoleTag(role: role).fixedSize() }
                 }
+                .environment(\.colorScheme, colorScheme)
                 .environmentObject(app).padding(badge ? 12 : 4))
                 renderer.scale = UIScreen.main.scale
                 c.pinImages[key] = renderer.uiImage
             }
-            map.addAnnotation(StationAnnotation(station: st, imageKey: key, hasTag: role != nil))
+            let coord = MapGeometry.displayCoordinate(for: st, in: app.red, filter: app.lineFilter)
+            let contactless = app.acceptsContactless(st.id)
+            map.addAnnotation(StationAnnotation(station: st, coordinate: coord, imageKey: key, hasTag: role != nil, contactless: contactless))
         }
     }
 
@@ -186,7 +224,9 @@ struct LegacyMapLayer: UIViewRepresentable {
                 v.centerOffset = .zero
             }
             v.canShowCallout = false
-            v.accessibilityLabel = "\(a.station.officialName), \(a.station.lineId)"
+            v.accessibilityLabel = a.contactless
+                ? "\(a.station.officialName), \(a.station.lineId), acepta tarjeta bancaria"
+                : "\(a.station.officialName), \(a.station.lineId)"
             return v
         }
 
@@ -208,31 +248,94 @@ final class StyledPolyline: MKPolyline {
 
 final class StationAnnotation: NSObject, MKAnnotation {
     let station: Station
+    let coordinate: CLLocationCoordinate2D
     let imageKey: String
     /// Lleva la etiqueta Origen/Destino/Cambio debajo del pin
     let hasTag: Bool
-    var coordinate: CLLocationCoordinate2D { station.clCoordinate }
+    let contactless: Bool
     var title: String? { station.officialName }
 
-    init(station: Station, imageKey: String, hasTag: Bool = false) {
+    init(station: Station, coordinate: CLLocationCoordinate2D, imageKey: String, hasTag: Bool = false, contactless: Bool = false) {
         self.station = station
+        self.coordinate = coordinate
         self.imageKey = imageKey
         self.hasTag = hasTag
+        self.contactless = contactless
     }
 }
 
 // MARK: Geometría compartida
 
-@MainActor
 enum MapGeometry {
-    /// Estaciones de una línea en orden de recorrido
-    static func lineCoordinates(_ lineId: String, in red: TransitNetwork) -> [CLLocationCoordinate2D] {
-        red.stations.filter { $0.lineId == lineId }.sorted { $0.order < $1.order }.map(\.clCoordinate)
+    struct RoutePolyline {
+        enum Kind: Equatable {
+            case ride(String), bus, walk
+            var isTransfer: Bool {
+                switch self { case .ride: false; case .bus, .walk: true }
+            }
+            var dashPattern: [CGFloat] {
+                switch self {
+                case .ride: []
+                case .bus: [10, 6]
+                case .walk: [2, 6]
+                }
+            }
+        }
+        let kind: Kind
+        let coordinates: [CLLocationCoordinate2D]
     }
 
+    /// Estaciones de una línea en orden de recorrido (conecta L2C con María Montez L2 para evitar hueco)
+    static func lineCoordinates(_ lineId: String, in red: TransitNetwork) -> [CLLocationCoordinate2D] {
+        var coords = red.stations.filter { $0.lineId == lineId }.sorted { $0.order < $1.order }.map(\.clCoordinate)
+        if lineId == "L2C", let mariaMontez = red.station("L2_MARIA_MONTEZ") {
+            coords.insert(mariaMontez.clCoordinate, at: 0)
+        }
+        return coords
+    }
+
+    /// Separa ligeramente los pines de L1 y L2 en Juan Pablo Duarte cuando se ven todas las líneas
+    static func displayCoordinate(for station: Station, in red: TransitNetwork, filter: String?) -> CLLocationCoordinate2D {
+        guard filter == nil else { return station.clCoordinate }
+        switch station.id {
+        case "L1_JUAN_PABLO_DUARTE":
+            return CLLocationCoordinate2D(latitude: station.coordinates.lat, longitude: station.coordinates.lng - 0.00018)
+        case "L2_JUAN_PABLO_DUARTE":
+            return CLLocationCoordinate2D(latitude: station.coordinates.lat, longitude: station.coordinates.lng + 0.00018)
+        default:
+            return station.clCoordinate
+        }
+    }
+
+    /// Segmentos de la ruta agrupados por línea / corredor / caminata para dibujarlos en su color
+    static func routePolylines(for route: TransitRoute, in red: TransitNetwork) -> [RoutePolyline] {
+        var result: [RoutePolyline] = []
+        for seg in route.segments {
+            let kind: RoutePolyline.Kind
+            if seg.isTransfer {
+                kind = seg.transferType == .busCorridor ? .bus : .walk
+            } else {
+                kind = .ride(seg.lineId)
+            }
+            if let last = result.last, last.kind == kind {
+                var coords = last.coordinates
+                coords.append(seg.to.clCoordinate)
+                result[result.count - 1] = RoutePolyline(kind: kind, coordinates: coords)
+            } else {
+                result.append(RoutePolyline(kind: kind, coordinates: [seg.from.clCoordinate, seg.to.clCoordinate]))
+            }
+        }
+        return result
+    }
+
+    @MainActor
     static func visibleStations(_ app: AppState) -> [Station] {
-        app.red.stations.filter {
-            (app.lineFilter == nil || $0.lineId == app.lineFilter) && (!app.contactlessOnly || app.acceptsContactless($0.id))
+        let routeIds = Set(app.mapRoute?.orderedStations.map(\.id) ?? [])
+        let currentId = app.activeTrip?.currentStation.id
+        return app.red.stations.filter {
+            let matchesFilter = (app.lineFilter == nil || $0.lineId == app.lineFilter)
+                && (!app.contactlessOnly || app.acceptsContactless($0.id))
+            return matchesFilter || routeIds.contains($0.id) || currentId == $0.id
         }
     }
 }

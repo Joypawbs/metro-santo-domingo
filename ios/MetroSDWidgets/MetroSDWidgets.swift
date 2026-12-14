@@ -10,6 +10,9 @@ struct MetroSDWidgetBundle: WidgetBundle {
         if #available(iOS 16.1, *) {
             SITLiveActivity()
         }
+        if #available(iOS 18.0, *) {
+            SITWindowControl()
+        }
     }
 }
 
@@ -61,6 +64,7 @@ struct FavoriteRouteWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: WidgetKind.favoriteRoute, provider: SnapshotProvider(kind: WidgetKind.favoriteRoute)) { entry in
             WidgetContainer { FavoriteRouteWidgetView(snapshot: entry.snapshot, family: $0) }
+                .widgetURL(URL(string: "metrosd://ruta"))
         }
         .configurationDisplayName("Ruta favorita")
         .description("Tu ruta guardada con la tarifa oficial y el tiempo estimado.")
@@ -72,6 +76,7 @@ struct SITWindowWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: WidgetKind.sitWindow, provider: SnapshotProvider(kind: WidgetKind.sitWindow)) { entry in
             WidgetContainer { SITWindowWidgetView(snapshot: entry.snapshot, date: entry.date, family: $0) }
+                .widgetURL(URL(string: "metrosd://billetera"))
         }
         .configurationDisplayName("Ventana SIT")
         .description("Tiempo que queda de la tarifa integrada de 90 minutos.")
@@ -82,10 +87,26 @@ struct SITWindowWidget: Widget {
 struct LastTrainWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: WidgetKind.lastTrain, provider: SnapshotProvider(kind: WidgetKind.lastTrain)) { entry in
+            let url = entry.snapshot?.station.flatMap { URL(string: "metrosd://estacion/\($0.id)") } ?? URL(string: "metrosd://mapa")
             WidgetContainer { LastTrainWidgetView(snapshot: entry.snapshot, date: entry.date, family: $0) }
+                .widgetURL(url)
         }
         .configurationDisplayName("Último tren")
         .description("Hora del último tren desde tu estación (hora de Santo Domingo).")
         .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+    }
+}
+
+/// Control del Centro de Control y pantalla bloqueada (iOS 18+) para iniciar la ventana SIT al instante
+@available(iOS 18.0, *)
+struct SITWindowControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: WidgetKind.sitControl) {
+            ControlWidgetButton(action: LiveStartSITIntent()) {
+                Label("Iniciar ventana SIT", systemImage: "timer")
+            }
+        }
+        .displayName("Ventana SIT")
+        .description("Inicia la ventana integrada de 90 minutos al pasar el torniquete.")
     }
 }

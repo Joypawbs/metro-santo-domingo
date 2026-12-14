@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -40,6 +41,14 @@ private func transfersText(_ n: Int, _ t: (String, String) -> String) -> String 
 
 private func pick(_ lang: String) -> (String, String) -> String {
     { es, en in lang == "en" ? en : es }
+}
+
+private var defaultWidgetLang: String {
+    (Bundle.main.preferredLocalizations.first ?? "es").hasPrefix("en") ? "en" : "es"
+}
+
+private func widgetLocale(_ lang: String) -> Locale {
+    Locale(identifier: lang == "en" ? "en_US" : "es_DO")
 }
 
 // MARK: Piezas comunes
@@ -102,21 +111,27 @@ struct FavoriteRouteWidgetView: View {
     let family: WidgetFamily
 
     var body: some View {
-        if let s = snapshot, let r = s.favorite {
-            content(r, t: pick(s.lang))
-        } else {
-            switch family {
-            case .accessoryInline: Label("Metro SD", systemImage: "star")
-            case .accessoryRectangular:
-                VStack(alignment: .leading) {
-                    Text("Metro SD").font(.headline).widgetAccentable()
-                    Text("Guarda una ruta en la app").font(.caption)
+        let lang = snapshot?.lang ?? defaultWidgetLang
+        let t = pick(lang)
+        Group {
+            if let s = snapshot, let r = s.favorite {
+                content(r, t: t)
+            } else {
+                switch family {
+                case .accessoryInline: Label("Metro SD", systemImage: "star")
+                case .accessoryRectangular:
+                    VStack(alignment: .leading) {
+                        Text("Metro SD").font(.headline).widgetAccentable()
+                        Text(t("Guarda una ruta en la app", "Save a route in the app")).font(.caption)
+                    }
+                default:
+                    WidgetEmptyState(symbol: "star.fill", title: t("Ruta favorita", "Favorite route"),
+                                     hint: t("Abre Metro SD y guarda una ruta para verla aquí con su tarifa.",
+                                             "Open Metro SD and save a route to see it here with its fare."))
                 }
-            default:
-                WidgetEmptyState(symbol: "star.fill", title: "Ruta favorita",
-                                 hint: "Abre Metro SD y guarda una ruta para verla aquí con su tarifa.")
             }
         }
+        .environment(\.locale, widgetLocale(lang))
     }
 
     @ViewBuilder
@@ -186,12 +201,16 @@ struct SITWindowWidgetView: View {
     let family: WidgetFamily
 
     var body: some View {
-        let t = pick(snapshot?.lang ?? "es")
-        if let w = snapshot?.window, w.isActive(at: date) {
-            active(w, stage: w.stage(at: date), t: t)
-        } else {
-            idle(expired: snapshot?.window != nil, t: t)
+        let lang = snapshot?.lang ?? defaultWidgetLang
+        let t = pick(lang)
+        Group {
+            if let w = snapshot?.window, w.isActive(at: date) {
+                active(w, stage: w.stage(at: date), t: t)
+            } else {
+                idle(expired: snapshot?.window != nil, t: t)
+            }
         }
+        .environment(\.locale, widgetLocale(lang))
     }
 
     @ViewBuilder
@@ -221,19 +240,33 @@ struct SITWindowWidgetView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         default:
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
                 WidgetHeader(title: t("Ventana SIT", "SIT window"), symbol: "timer", tint: stage.color)
                 Spacer(minLength: 0)
                 Text(timerInterval: range, countsDown: true)
-                    .font(.system(size: 32, weight: .bold, design: .rounded)).monospacedDigit()
+                    .font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
                     .foregroundStyle(stage == .normal ? Color.primary : stage.color)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 ProgressView(timerInterval: range, countsDown: true, label: { EmptyView() }, currentValueLabel: { EmptyView() })
                     .tint(stage.color)
-                Label(transfersText(w.transfersUsed, t), systemImage: "arrow.triangle.swap")
-                    .font(.caption.weight(.semibold))
+                HStack(spacing: 4) {
+                    Label(transfersText(w.transfersUsed, t), systemImage: "arrow.triangle.swap")
+                        .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    if #available(iOS 17.0, *) {
+                        Button(intent: RecordFreeTransferIntent()) {
+                            Text("+1").font(.caption2.weight(.bold))
+                                .padding(.horizontal, 6).padding(.vertical, 2)
+                                .background(stage.color.opacity(0.18), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(t("Anotar transbordo gratuito", "Record free transfer"))
+                    }
+                }
                 Text(stage.message(t)).font(.caption2.weight(.semibold))
                     .foregroundStyle(stage == .normal ? Color.secondary : stage.color)
+                    .lineLimit(1)
             }
         }
     }
@@ -260,14 +293,29 @@ struct SITWindowWidgetView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         default:
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
                 WidgetHeader(title: t("Ventana SIT", "SIT window"), symbol: "timer", tint: .secondary)
                 Spacer(minLength: 0)
-                Image(systemName: expired ? "timer.circle" : "timer").font(.title).foregroundStyle(.secondary)
-                Text(state).font(.headline)
-                Text(t("Tarifa integrada de 90 min: iníciala en Metro SD al pasar el torniquete.",
-                       "90-min integrated fare: start it in Metro SD at the turnstile."))
-                    .font(.caption2).foregroundStyle(.secondary).lineLimit(3)
+                HStack(spacing: 6) {
+                    Image(systemName: expired ? "timer.circle" : "timer").font(.title3).foregroundStyle(.secondary)
+                    Text(state).font(.headline)
+                }
+                if #available(iOS 17.0, *) {
+                    Text(t("Tarifa integrada de 90 min al pasar el torniquete.",
+                           "90-min integrated fare at the turnstile."))
+                        .font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                    Button(intent: StartSITWindowIntent()) {
+                        Label(t("Iniciar 90 min", "Start 90 min"), systemImage: "play.fill")
+                            .font(.caption.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.mini)
+                } else {
+                    Text(t("Tarifa integrada de 90 min: iníciala en Metro SD al pasar el torniquete.",
+                           "90-min integrated fare: start it in Metro SD at the turnstile."))
+                        .font(.caption2).foregroundStyle(.secondary).lineLimit(3)
+                }
             }
         }
     }
@@ -281,23 +329,28 @@ struct LastTrainWidgetView: View {
     let family: WidgetFamily
 
     var body: some View {
-        if let s = snapshot, let st = s.station {
-            content(st, lt: BuiltInHours.lastTrain(st.mode, at: date), t: pick(s.lang))
-        } else {
-            switch family {
-            case .accessoryInline: Label("Metro SD", systemImage: "tram.fill")
-            case .accessoryCircular:
-                ZStack { AccessoryWidgetBackground(); Image(systemName: "tram.fill") }
-            case .accessoryRectangular:
-                VStack(alignment: .leading) {
-                    Text("Último tren").font(.headline).widgetAccentable()
-                    Text("Abre Metro SD").font(.caption)
+        let lang = snapshot?.lang ?? defaultWidgetLang
+        let t = pick(lang)
+        Group {
+            if let s = snapshot, let st = s.station {
+                content(st, lt: BuiltInHours.lastTrain(for: st, at: date), t: t)
+            } else {
+                switch family {
+                case .accessoryInline: Label("Metro SD", systemImage: "tram.fill")
+                case .accessoryCircular:
+                    ZStack { AccessoryWidgetBackground(); Image(systemName: "tram.fill") }
+                case .accessoryRectangular:
+                    VStack(alignment: .leading) {
+                        Text(t("Último tren", "Last train")).font(.headline).widgetAccentable()
+                        Text(t("Abre Metro SD", "Open Metro SD")).font(.caption)
+                    }
+                default:
+                    WidgetEmptyState(symbol: "tram.fill", title: t("Último tren", "Last train"),
+                                     hint: t("Abre Metro SD para elegir tu estación.", "Open Metro SD to pick your station."))
                 }
-            default:
-                WidgetEmptyState(symbol: "tram.fill", title: "Último tren",
-                                 hint: "Abre Metro SD para elegir tu estación.")
             }
         }
+        .environment(\.locale, widgetLocale(lang))
     }
 
     @ViewBuilder
@@ -366,12 +419,32 @@ struct SITLiveActivityView: View {
                 Image("MetroM").resizable().renderingMode(.template).scaledToFit()
                     .frame(width: 18, height: 18).foregroundStyle(.white)
                     .accessibilityHidden(true)
-                Text(t("Ventana SIT · 90 min", "SIT window · 90 min")).font(.subheadline.weight(.semibold))
+                Text(t("Ventana SIT · \(window.windowMinutes) min", "SIT window · \(window.windowMinutes) min"))
+                    .font(.subheadline.weight(.semibold))
                 Spacer(minLength: 0)
-                Label(transfersText(window.transfersUsed, t), systemImage: "arrow.triangle.swap")
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(.white.opacity(0.15), in: Capsule())
+                if #available(iOS 17.0, *), stage != .expired {
+                    Button(intent: LiveRecordTransferIntent()) {
+                        Label("+1", systemImage: "arrow.triangle.swap")
+                            .font(.caption.weight(.bold))
+                            .padding(.horizontal, 8).padding(.vertical, 4)
+                            .background(.white.opacity(0.18), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(t("Anotar transbordo gratuito", "Record free transfer"))
+                    Button(intent: LiveResetSITIntent()) {
+                        Image(systemName: "xmark")
+                            .font(.caption.weight(.bold))
+                            .padding(6)
+                            .background(.white.opacity(0.18), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(t("Reiniciar ventana SIT", "Reset SIT window"))
+                } else {
+                    Label(transfersText(window.transfersUsed, t), systemImage: "arrow.triangle.swap")
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(.white.opacity(0.15), in: Capsule())
+                }
             }
             HStack(alignment: .firstTextBaseline) {
                 if stage == .expired {
@@ -389,8 +462,11 @@ struct SITLiveActivityView: View {
             }
             ProgressView(timerInterval: range, countsDown: true, label: { EmptyView() }, currentValueLabel: { EmptyView() })
                 .tint(stage.color)
-            SITWarningMarks(window: window, stage: stage, lang: lang)
+            HStack(spacing: 6) {
+                SITWarningMarks(window: window, stage: stage, lang: lang)
+            }
         }
+        .environment(\.locale, widgetLocale(lang))
         .foregroundStyle(.white)
         .padding(16)
     }
@@ -445,11 +521,19 @@ enum SITIsland {
         let window: SITWindowInfo
         let stage: SITStage
         var body: some View {
-            Text(timerInterval: window.startedAt...window.endsAt, countsDown: true, showsHours: false)
-                .font(.callout.weight(.semibold)).monospacedDigit()
-                .foregroundStyle(stage == .normal ? Color.white : stage.color)
-                .multilineTextAlignment(.trailing)
-                .frame(width: 52)
+            Group {
+                if stage == .expired {
+                    Text("0:00")
+                        .font(.callout.weight(.semibold)).monospacedDigit()
+                        .foregroundStyle(stage.color)
+                } else {
+                    Text(timerInterval: window.startedAt...window.endsAt, countsDown: true, showsHours: false)
+                        .font(.callout.weight(.semibold)).monospacedDigit()
+                        .foregroundStyle(stage == .normal ? Color.white : stage.color)
+                }
+            }
+            .multilineTextAlignment(.trailing)
+            .frame(width: 52)
         }
     }
 
@@ -486,11 +570,19 @@ enum SITIsland {
         let window: SITWindowInfo
         let stage: SITStage
         var body: some View {
-            Text(timerInterval: window.startedAt...window.endsAt, countsDown: true)
-                .font(.system(.title2, design: .rounded).weight(.bold)).monospacedDigit()
-                .foregroundStyle(stage == .normal ? Color.white : stage.color)
-                .multilineTextAlignment(.trailing)
-                .frame(maxWidth: 110, alignment: .trailing)
+            Group {
+                if stage == .expired {
+                    Text("00:00")
+                        .font(.system(.title2, design: .rounded).weight(.bold)).monospacedDigit()
+                        .foregroundStyle(stage.color)
+                } else {
+                    Text(timerInterval: window.startedAt...window.endsAt, countsDown: true)
+                        .font(.system(.title2, design: .rounded).weight(.bold)).monospacedDigit()
+                        .foregroundStyle(stage == .normal ? Color.white : stage.color)
+                }
+            }
+            .multilineTextAlignment(.trailing)
+            .frame(maxWidth: 110, alignment: .trailing)
         }
     }
 
@@ -499,11 +591,24 @@ enum SITIsland {
         let stage: SITStage
         let lang: String
         var body: some View {
+            let t = pick(lang)
             VStack(spacing: 6) {
                 ProgressView(timerInterval: window.startedAt...window.endsAt, countsDown: true,
                              label: { EmptyView() }, currentValueLabel: { EmptyView() })
                     .tint(stage.color)
-                SITWarningMarks(window: window, stage: stage, lang: lang, showsMessage: false)
+                HStack(spacing: 6) {
+                    SITWarningMarks(window: window, stage: stage, lang: lang, showsMessage: false)
+                    if #available(iOS 17.0, *), stage != .expired {
+                        Button(intent: LiveRecordTransferIntent()) {
+                            Text("+1")
+                                .font(.caption2.weight(.bold))
+                                .padding(.horizontal, 7).padding(.vertical, 3)
+                                .background(.white.opacity(0.18), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(t("Anotar transbordo gratuito", "Record free transfer"))
+                    }
+                }
             }
             .foregroundStyle(.white)
         }

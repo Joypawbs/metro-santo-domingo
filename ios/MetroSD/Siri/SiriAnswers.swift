@@ -91,18 +91,33 @@ enum SiriAnswers {
         return grab(#"\d+h"#) * 60 + grab(#"\d+m"#)
     }
 
-    static func lastTrain(from st: Station, now: Date = .now, in red: TransitNetwork, lang: Lang) -> String {
+    static func lastTrain(from st: Station, now: Date = .now, in red: TransitNetwork,
+                          service: ServiceData = .bundled, lang: Lang) -> String {
         let name = spokenName(st)
         let line = spokenLine(st.lineId, in: red, lang: lang)
         if st.operationalStatus == .planned {
             return lang.pick("\(name) todavía no tiene servicio.", "\(name) doesn't have service yet.")
         }
-        let s = Commuter.serviceStatus(now: now, lang: lang)
-        let cable = st.isTeleferico
-        let open = cable ? s.telefericoOpen : s.metroOpen
-        let closing = Clock.display(cable ? s.telefericoClosingLabel : s.metroClosingLabel)
-        let wait = spokenDuration(minutes: minutes(fromCompact: cable ? s.telefericoRemainingText : s.metroRemainingText),
+        let open: Bool
+        let closing: String
+        let wait: String
+        let isHoliday: Bool
+        if let lineSvc = service.line(st.lineId) {
+            let status = LiveService.status(of: lineSvc, at: now, holidays: service.holidays ?? [])
+            open = status.isOpen
+            closing = Clock.display(status.today?.close ?? "22:00")
+            let waitMin = open ? (status.minutesToClose ?? 0) : (status.minutesToOpen ?? 0)
+            wait = spokenDuration(minutes: waitMin, lang: lang)
+            isHoliday = status.isHoliday
+        } else {
+            let s = Commuter.serviceStatus(now: now, lang: lang)
+            let cable = st.isTeleferico
+            open = cable ? s.telefericoOpen : s.metroOpen
+            closing = Clock.display(cable ? s.telefericoClosingLabel : s.metroClosingLabel)
+            wait = spokenDuration(minutes: minutes(fromCompact: cable ? s.telefericoRemainingText : s.metroRemainingText),
                                   lang: lang)
+            isHoliday = false
+        }
         var text: String
         if open {
             text = lang.pick(
@@ -111,6 +126,9 @@ enum SiriAnswers {
         } else {
             text = lang.pick("Ahora no hay servicio en \(line). Vuelve a abrir en \(wait).",
                              "\(line) isn't running right now. It opens again in \(wait).")
+        }
+        if isHoliday {
+            text += lang.pick(" Hoy aplica horario de feriado.", " A holiday schedule applies today.")
         }
         if st.operationalStatus == .phased {
             text += lang.pick(" Ojo: esta estación está en fase de prueba y su horario puede cambiar.",

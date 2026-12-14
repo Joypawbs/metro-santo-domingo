@@ -53,6 +53,61 @@ enum BuiltInHours {
         return LastTrain(isOpen: false, lastDeparture: at(next.close, dayOffset: 1), opensAt: at(next.open, dayOffset: 1))
     }
 
+    /// Último tren para la estación del widget usando los horarios exactos de su línea (T1, T2, L1, L2, L2C)
+    /// y feriados de servicio.json si la app ya los dejó en el snapshot; si no, usa el respaldo integrado.
+    static func lastTrain(for station: WidgetSnapshot.Station, at now: Date) -> LastTrain {
+        guard let schedule = station.schedule, !schedule.isEmpty else {
+            return lastTrain(station.mode, at: now)
+        }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        let today = cal.startOfDay(for: now)
+        let c = cal.dateComponents([.hour, .minute], from: now)
+        let current = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        let holidays = Set(station.holidays ?? [])
+
+        func parseMin(_ hhmm: String) -> Int {
+            let parts = hhmm.split(separator: ":")
+            guard parts.count == 2, let h = Int(parts[0]), let m = Int(parts[1]) else { return 0 }
+            return h * 60 + m
+        }
+
+        func at(_ minutes: Int, dayOffset: Int) -> Date {
+            let day = cal.date(byAdding: .day, value: dayOffset, to: today) ?? today
+            return cal.date(byAdding: .minute, value: minutes, to: day) ?? day
+        }
+
+        func span(dayOffset: Int) -> (open: Int, close: Int)? {
+            let day = cal.date(byAdding: .day, value: dayOffset, to: today) ?? today
+            let comps = cal.dateComponents([.year, .month, .day, .weekday], from: day)
+            let iso = String(format: "%04d-%02d-%02d", comps.year ?? 0, comps.month ?? 1, comps.day ?? 1)
+            let key: String
+            if holidays.contains(iso) {
+                key = "sunday"
+            } else {
+                let dow = (comps.weekday ?? 2) - 1
+                key = dow == 0 ? "sunday" : (dow == 6 ? "saturday" : "weekday")
+            }
+            guard let item = schedule.first(where: { $0.days.contains(key) }) else { return nil }
+            return (parseMin(item.open), parseMin(item.close))
+        }
+
+        if let s = span(dayOffset: 0) {
+            if current >= s.open && current < s.close {
+                return LastTrain(isOpen: true, lastDeparture: at(s.close, dayOffset: 0), opensAt: nil)
+            }
+            if current < s.open {
+                return LastTrain(isOpen: false, lastDeparture: at(s.close, dayOffset: 0), opensAt: at(s.open, dayOffset: 0))
+            }
+        }
+        for offset in 1...7 {
+            if let s = span(dayOffset: offset) {
+                return LastTrain(isOpen: false, lastDeparture: at(s.close, dayOffset: offset), opensAt: at(s.open, dayOffset: offset))
+            }
+        }
+        return lastTrain(station.mode, at: now)
+    }
+
     /// "10:30 PM" en hora de Santo Domingo, el mismo formato de los cierres oficiales
     static func clock(_ date: Date) -> String {
         let f = DateFormatter()

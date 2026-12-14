@@ -192,8 +192,37 @@ final class ServiceDataTests: XCTestCase {
         XCTAssertEqual(a?.title, "Teleférico T2 en mantenimiento")
     }
 
+    func testWeekendLastTrainAndHolidaysAndStationNotices() {
+        let weekendNorth = line("L1").lastTrains.first {
+            $0.stationId == "L1_JUAN_PABLO_DUARTE" && $0.towardsStationId == "L1_MAMA_TINGO" && $0.days.contains(.saturday)
+        }
+        XCTAssertEqual(weekendNorth?.time, "22:14")
+
+        // 25 dic 2026 (viernes feriado) debe usar horario de domingo/feriado
+        let christmas = ISO8601DateFormatter().date(from: "2026-12-25T19:00:00-04:00")!
+        let holidays = data.holidays ?? []
+        let metroStatus = LiveService.status(of: line("L1"), at: christmas, holidays: holidays)
+        XCTAssertTrue(metroStatus.isHoliday)
+        XCTAssertEqual(metroStatus.today?.close, "22:00")
+        let t1Status = LiveService.status(of: line("T1"), at: christmas, holidays: holidays)
+        XCTAssertEqual(t1Status.today?.close, "21:00")
+
+        // Aviso específico de estación y prioridad de cierre urgente sobre cierre parcial nocturno
+        let withStationClosure = variant { o in
+            o["notices"] = [[
+                "id": "l1-jpd", "severity": "closure", "lineIds": ["L1"], "stationIds": ["L1_JUAN_PABLO_DUARTE"],
+                "titleEs": "Acceso cerrado en Duarte", "titleEn": "Entrance closed at Duarte",
+                "bodyEs": "Usa entrada sur.", "bodyEn": "Use south entrance.",
+            ]]
+        }
+        XCTAssertEqual(LiveService.activeNotices(withStationClosure, lines: ["L1"], stationId: "L1_JUAN_PABLO_DUARTE", at: sd(9, "22:15")).count, 1)
+        XCTAssertTrue(LiveService.activeNotices(withStationClosure, lines: ["L1"], stationId: "L1_MAMA_TINGO", at: sd(9, "22:15")).isEmpty)
+        let alert = ServiceAlert.make(now: sd(9, "22:15"), lang: .es, service: withStationClosure)
+        XCTAssertEqual(alert?.kind, .notice(.closure))
+    }
+
     func testSyncAcceptsOnlyNewerUsableData() {
-        let newer = variant { $0["version"] = "2026.12.11-2" }
+        let newer = variant { $0["version"] = "2026.12.14-2" }
         XCTAssertTrue(ServiceSync.accepts(service: newer, over: data, red: red))
         XCTAssertFalse(ServiceSync.accepts(service: data, over: newer, red: red))
         XCTAssertFalse(ServiceSync.accepts(service: data, over: data, red: red))

@@ -1,7 +1,8 @@
 import SwiftUI
+import UIKit
 
 /// Asistente: Gemini con búsqueda o Maps cuando hay clave, y el motor local sin conexión siempre
-/// como respaldo. Dictado en español dominicano y lectura en voz.
+/// como respaldo. Dictado en español o inglés y lectura en voz por burbuja.
 struct AsistenteView: View {
     @EnvironmentObject private var app: AppState
     @State private var input = ""
@@ -25,8 +26,12 @@ struct AsistenteView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Space.m) {
                     intro
-                    ForEach(app.chat) { msg in
-                        Bubble(message: msg, speaker: speaker).id(msg.id)
+                    ForEach(Array(app.chat.enumerated()), id: \.element.id) { index, msg in
+                        let previousPrompt = index > 0 && app.chat[index - 1].fromUser ? app.chat[index - 1].text : nil
+                        Bubble(message: msg, speaker: speaker, retryPrompt: previousPrompt) { prompt in
+                            Task { await send(prompt) }
+                        }
+                        .id(msg.id)
                     }
                     if thinking {
                         HStack(spacing: Space.s) {
@@ -50,7 +55,7 @@ struct AsistenteView: View {
             .onChangeCompat(of: thinking) { now in if now { Motion.run { proxy.scrollTo("thinking", anchor: .bottom) } } }
         }
         // Un solo margen inferior: el campo de texto (que ya trae su aire) más la Ventana SIT flotante
-        // de iOS 16–18. Sin tabBarClearance aquí: sumaría una segunda banda vacía.
+        // de iOS 16–26.0. Sin tabBarClearance aquí: sumaría una segunda banda vacía.
         .safeAreaInset(edge: .bottom, spacing: 0) { composer }
         .modifier(ScrolledToEndForCI())
         .navigationTitle(app.t("Asistente", "Assistant"))
@@ -58,7 +63,10 @@ struct AsistenteView: View {
             SettingsToolbarButton()
             if !app.chat.isEmpty {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(app.t("Borrar chat", "Clear chat"), systemImage: "trash") { Motion.run { app.chat = [] } }
+                    Button(app.t("Borrar chat", "Clear chat"), systemImage: "trash") {
+                        speaker.stop()
+                        Motion.run { app.chat = [] }
+                    }
                 }
             }
         }
@@ -71,12 +79,17 @@ struct AsistenteView: View {
             }
         }
         .onChangeCompat(of: dictation.text) { t in if !t.isEmpty { input = t } }
+        .onChangeCompat(of: dictation.error) { err in if let err { app.showToast(err) } }
+        .onDisappear {
+            dictation.stop()
+            speaker.stop()
+        }
     }
 
     // MARK: Encabezado: modos y preguntas rápidas
 
     private var intro: some View {
-        return VStack(alignment: .leading, spacing: Space.m) {
+        VStack(alignment: .leading, spacing: Space.m) {
             HStack(spacing: Space.s) {
                 MetroGlassBadge(size: 44)
                 VStack(alignment: .leading, spacing: 2) {
@@ -131,7 +144,7 @@ struct AsistenteView: View {
     private var composer: some View {
         GlassGroup(spacing: 10) {
             HStack(spacing: 10) {
-                Button { Task { await dictation.toggle() } } label: {
+                Button { Task { await dictation.toggle(lang: app.lang) } } label: {
                     Image(systemName: dictation.isRecording ? "stop.fill" : "mic.fill")
                         .font(.body.weight(.semibold))
                         .frame(width: 44, height: 44)
@@ -144,8 +157,6 @@ struct AsistenteView: View {
                 TextField(app.t("Pregunta sobre rutas, tarifas, horarios…", "Ask about routes, fares, hours…"), text: $input, axis: .vertical)
                     .lineLimit(1...4)
                     .focused($focused)
-                    .submitLabel(.send)
-                    .onSubmit { Task { await send(input) } }
                     .padding(.horizontal, Space.m)
                     .padding(.vertical, 12)
                     .adaptiveGlass(.regular.interactive(), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -172,7 +183,7 @@ struct AsistenteView: View {
     private func send(_ raw: String) async {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !thinking else { return }
-        if dictation.isRecording { await dictation.toggle() }
+        if dictation.isRecording { await dictation.toggle(lang: app.lang) }
         input = ""
         focused = false
         let history = app.chat.map { Gemini.Turn(fromUser: $0.fromUser, text: $0.text) }
@@ -191,17 +202,33 @@ struct AsistenteView: View {
         let reply = await Gemini.chat(text, history: history, mode: app.assistantMode, location: coords,
                                       nearest: nearest, lang: app.lang, requireStepFree: app.requireStepFree, red: app.red)
         thinking = false
-        app.chat.append(ChatMessage(fromUser: false, text: reply.text, links: reply.links,
-                                    routeStationIds: reply.route.map { [$0.origin.id, $0.destination.id] },
-                                    source: reply.source, fallback: reply.fallback))
+        app.chat.append(ChatMessage(
+            fromUser: false,
+            text: reply.text,
+            links: reply.links,
+            routeStationIds: reply.route.map { [$0.origin.id, $0.destination.id] },
+            routeIncludeBusCorridor: reply.route?.externalBusCorridorUsed,
+            routeRequireStepFree: app.requireStepFree,
+            source: reply.source,
+            fallback: reply.fallback
+        ))
     }
 }
 
-/// Burbuja del chat. Las respuestas traen enlaces de fuentes, la ruta que se detectó y audio.
+/// Burbuja del chat. Las respuestas traen enlaces de fuentes, la ruta que se detectó, copiar, reintentar y audio.
 private struct Bubble: View {
     let message: ChatMessage
     @ObservedObject var speaker: Speaker
+    let retryPrompt: String?
+    let onRetry: (String) -> Void
     @EnvironmentObject private var app: AppState
+
+    private var isSpeakingThis: Bool { speaker.speakingId == message.id.uuidString }
+
+    private var canRetry: Bool {
+        guard let reason = message.fallback, retryPrompt != nil else { return false }
+        return [.busy, .offline, .error, .limited, .empty].contains(reason)
+    }
 
     /// Quién respondió y, si fue el motor local, por qué (sin exponer la clave)
     @ViewBuilder private var sourceLabel: some View {
@@ -225,10 +252,12 @@ private struct Bubble: View {
                     .background(Color.accentColor.gradient, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
             }
         } else {
+            let options = RouteOptions(requireStepFree: message.routeRequireStepFree ?? false,
+                                       includeBusCorridor: message.routeIncludeBusCorridor ?? false)
             VStack(alignment: .leading, spacing: Space.s) {
                 MarkdownText(text: PendingNote.humanized(message.text, lang: app.lang))
                 if let ids = message.routeStationIds, ids.count == 2,
-                   let r = TransitEngine.route(from: ids[0], to: ids[1], options: RouteOptions(includeBusCorridor: true), in: app.red) {
+                   let r = TransitEngine.route(from: ids[0], to: ids[1], options: options, in: app.red) {
                     Button { app.showOnMap(r) } label: {
                         HStack(spacing: Space.s) {
                             Image(systemName: "map")
@@ -260,11 +289,26 @@ private struct Bubble: View {
                     }
                     .scrollIndicators(.hidden)
                 }
-                HStack {
+                HStack(spacing: Space.m) {
                     sourceLabel
                     Spacer()
-                    Button { Task { await speaker.toggle(message.text, lang: app.lang) } } label: {
-                        Image(systemName: speaker.isSpeaking ? "stop.circle" : "speaker.wave.2")
+                    if canRetry, let prompt = retryPrompt {
+                        Button { onRetry(prompt) } label: {
+                            Image(systemName: "arrow.clockwise")
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(app.t("Reintentar con Gemini", "Retry with Gemini"))
+                    }
+                    Button {
+                        UIPasteboard.general.string = message.text
+                        app.showToast(app.t("Respuesta copiada", "Answer copied"))
+                    } label: {
+                        Image(systemName: "doc.on.doc")
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(app.t("Copiar respuesta", "Copy answer"))
+                    Button { Task { await speaker.toggle(message.text, id: message.id.uuidString, lang: app.lang) } } label: {
+                        Image(systemName: isSpeakingThis ? "stop.circle" : "speaker.wave.2")
                     }
                     .buttonStyle(.borderless)
                     .accessibilityLabel(app.t("Escuchar respuesta", "Listen to answer"))

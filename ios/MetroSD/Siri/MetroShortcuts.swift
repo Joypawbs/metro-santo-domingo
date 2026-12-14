@@ -9,6 +9,11 @@ struct MetroShortcuts: AppShortcutsProvider {
             "¿Cuánto tiempo me queda en \(.applicationName)?",
             "Ventana SIT en \(.applicationName)",
         ])
+        AppShortcut(intent: StartSITWindowIntent(), phrases: [
+            "Inicia mi ventana SIT en \(.applicationName)",
+            "Iniciar ventana de 90 minutos en \(.applicationName)",
+            "Empezar tarifa integrada en \(.applicationName)",
+        ])
         AppShortcut(intent: RouteToPlaceIntent(), phrases: [
             "¿Cómo llego a \(\.$destination) con \(.applicationName)?",
             "Cómo llegar a \(\.$destination) en \(.applicationName)",

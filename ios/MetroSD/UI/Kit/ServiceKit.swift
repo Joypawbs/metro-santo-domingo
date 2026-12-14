@@ -89,26 +89,34 @@ struct LiveDot: View {
             Circle().fill(open ? Brand.ok : Color.secondary)
         }
         .frame(width: 8, height: 8)
-        .onAppear {
-            guard open, !reduce else { return }
-            withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { pulse = true }
-        }
+        .onAppear { syncPulse() }
+        .onChangeCompat(of: open) { _ in syncPulse() }
         .accessibilityHidden(true)
+    }
+
+    private func syncPulse() {
+        guard open, !reduce else {
+            pulse = false
+            return
+        }
+        pulse = false
+        withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { pulse = true }
     }
 }
 
 extension LineNow {
     /// "Abierta · cierra 10:30 PM" / "Cerrada · abre 6:00 AM"
     func headline(_ lang: Lang) -> String {
+        let holidayTag = isHoliday ? lang.pick(" · Feriado", " · Holiday") : ""
         if isOpen, let t = today {
-            return lang.pick("Abierta · cierra ", "Open · closes ") + Clock.display(t.close)
+            return lang.pick("Abierta · cierra ", "Open · closes ") + Clock.display(t.close) + holidayTag
         }
         if let m = minutesToOpen, let at = opensAt {
             // Dentro de las próximas 24 h basta la hora; más lejos, cuánto falta
-            return m < 24 * 60 ? lang.pick("Cerrada · abre ", "Closed · opens ") + Clock.display(at)
-                               : lang.pick("Cerrada · abre en ", "Closed · opens in ") + Durations.short(m)
+            return (m < 24 * 60 ? lang.pick("Cerrada · abre ", "Closed · opens ") + Clock.display(at)
+                                : lang.pick("Cerrada · abre en ", "Closed · opens in ") + Durations.short(m)) + holidayTag
         }
-        return lang.pick("Sin servicio", "No service")
+        return lang.pick("Sin servicio", "No service") + holidayTag
     }
 
     /// "Tren cada ~3 min" / "Cabinas continuas"

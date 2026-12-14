@@ -119,11 +119,10 @@ private enum LiveWindowController {
                 } else {
                     let state = Attributes.ContentState(window: window, stage: window.stage(at: date))
                     for activity in activities {
-                        let config = alertConfiguration(state.stage, lang: activity.attributes.lang)
                         if #available(iOS 16.2, *) {
-                            await activity.update(ActivityContent(state: state, staleDate: window.endsAt), alertConfiguration: config)
+                            await activity.update(ActivityContent(state: state, staleDate: window.endsAt), alertConfiguration: nil)
                         } else {
-                            await activity.update(using: state, alertConfiguration: config)
+                            await activity.update(using: state, alertConfiguration: nil)
                         }
                     }
                 }

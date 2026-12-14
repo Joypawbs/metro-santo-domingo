@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "version": "2026.12.11-1",
- "verifiedAt": "2026-12-11",
+ "version": "2026.12.14-1",
+ "verifiedAt": "2026-12-14",
  "staleAfterDays": 60,
  "lines": [
   {
@@ -31,7 +31,7 @@
     { "stationId": "L1_JUAN_PABLO_DUARTE", "towardsStationId": "L1_CENTRO_DE_LOS_HEROES", "days": ["weekday"], "time": "22:49", "status": "PRESS", "source": "diariolibre-2026-08-11" },
     { "stationId": "L1_JUAN_PABLO_DUARTE", "towardsStationId": "L1_MAMA_TINGO", "days": ["weekday"], "time": "22:44", "status": "PRESS", "source": "diariolibre-2026-08-11" },
     { "stationId": "L1_JUAN_PABLO_DUARTE", "towardsStationId": "L1_CENTRO_DE_LOS_HEROES", "days": ["saturday", "sunday"], "time": "22:19", "status": "PRESS", "source": "diariolibre-2026-08-11" },
-    { "stationId": "L1_JUAN_PABLO_DUARTE", "towardsStationId": "L1_MAMA_TINGO", "days": ["saturday", "sunday"], "time": "22:44", "status": "PRESS", "source": "diariolibre-2026-08-11" }
+    { "stationId": "L1_JUAN_PABLO_DUARTE", "towardsStationId": "L1_MAMA_TINGO", "days": ["saturday", "sunday"], "time": "22:14", "status": "PRESS", "source": "diariolibre-2026-08-11" }
    ]
   },
   {
@@ -163,6 +163,21 @@
   "noteEn": "Pilot phase 1: dedicated integrated-fare lane for contactless Visa or Mastercard, Apple Pay or Google Pay. That lane doesn't take the Metro card, SD Go or cash."
  },
  "notices": [],
+ "holidays": [
+  "2026-12-25",
+  "2027-01-01",
+  "2027-01-06",
+  "2027-01-21",
+  "2027-01-25",
+  "2027-02-27",
+  "2027-03-26",
+  "2027-05-03",
+  "2027-05-27",
+  "2027-08-16",
+  "2027-09-24",
+  "2027-11-08",
+  "2027-12-25"
+ ],
  "sources": [
   { "id": "opret-faq", "title": "OPRET · Preguntas frecuentes (horarios, tarjetas, planes)", "url": "https://www.opret.gob.do/PortalInstitucional/PreguntasFrecuentes", "date": "2026-12-11", "official": true },
   { "id": "opret-memoria-2024", "title": "OPRET · Memoria Institucional 2024 (intervalos en hora pico)", "url": "https://www.opret.gob.do/Documentos/Plan%20Estrat%C3%A9gico%20de%20la%20Instituci%C3%B3n/Memoria%20Institucional%20OPRET%202024.pdf", "date": "2025-01-01", "official": true },

@@ -3,6 +3,7 @@ import SwiftUI
 struct AjustesView: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @State private var refreshing = false
 
     var body: some View {
         Form {
@@ -71,16 +72,36 @@ struct AjustesView: View {
             }
 
             Section(app.t("Datos", "Data")) {
-                Button { app.sheet = nil; Task { try? await Task.sleep(for: .milliseconds(350)); app.sheet = .transparency } } label: {
+                NavigationLink { TransparenciaView(showDone: false) } label: {
                     Label(app.t("Transparencia de datos", "Data transparency"), systemImage: "checkmark.shield")
                 }
-                Button { app.sheet = nil; Task { try? await Task.sleep(for: .milliseconds(350)); app.sheet = .privacy } } label: {
+                NavigationLink { PrivacidadView(showDone: false) } label: {
                     Label(app.t("Privacidad", "Privacy"), systemImage: "hand.raised")
                 }
-                LabeledContent(app.t("Red verificada", "Network verified"), value: app.red.lastVerifiedDate)
+                LabeledContent(app.t("Servicio verificado", "Service verified"),
+                               value: DataFreshness.display(app.service.verifiedAt, lang: app.lang))
+                LabeledContent(app.t("Versión de datos", "Data version"), value: app.service.version)
+                LabeledContent(app.t("Red verificada", "Network verified"),
+                               value: DataFreshness.display(app.red.lastVerifiedDate, lang: app.lang))
                 LabeledContent(app.t("Estaciones", "Stations"), value: "\(app.red.stations.count)")
                 LabeledContent(app.t("Asistente", "Assistant"),
                                value: Gemini.isAvailable ? "Gemini" : app.t("Solo sin conexión", "Offline only"))
+                Button {
+                    Task { await checkUpdates() }
+                } label: {
+                    HStack {
+                        Label(app.t("Buscar actualizaciones ahora", "Check for updates now"), systemImage: "arrow.clockwise")
+                        Spacer()
+                        if refreshing { ProgressView() }
+                    }
+                }
+                .disabled(refreshing)
+                if app.networkUpdateReady {
+                    Label(app.t("Nueva red descargada: se aplicará al reiniciar la app.",
+                                "New network downloaded: applies on next launch."),
+                          systemImage: "sparkles")
+                        .font(.caption).foregroundStyle(Brand.ok)
+                }
             }
 
             Section {
@@ -93,18 +114,39 @@ struct AjustesView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button(app.t("Listo", "Done")) { dismiss() } } }
     }
+
+    private func checkUpdates() async {
+        refreshing = true
+        defer { refreshing = false }
+        let res = await ServiceSync.refresh(app, force: true)
+        switch res {
+        case .updated:
+            app.showToast(app.t("Datos actualizados (\(app.service.version))", "Data updated (\(app.service.version))"))
+        case .upToDate:
+            app.showToast(app.t("Tus datos ya están al día", "Your data is already up to date"))
+        case .failed:
+            app.showToast(app.t("Sin conexión para comprobar actualizaciones", "Offline — couldn't check updates"))
+        case .skipped:
+            break
+        }
+    }
 }
 
 /// Transparencia: de dónde sale cada dato y qué falta por verificar
 struct TransparenciaView: View {
+    var showDone = true
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
+    @State private var inspectingStation: Station?
 
     private var pending: [Station] { app.red.stations.filter { $0.verificationStatus == .toVerify } }
     private var highlighted: [Station] { app.red.stations.filter { $0.isHighlightedForValidation == true } }
 
     var body: some View {
         List {
+            Section {
+                DataFreshnessLabel()
+            }
             Section(app.t("Fuentes oficiales", "Official sources")) {
                 ForEach(app.red.officialSources, id: \.self) { s in
                     if let url = URL(string: s), url.scheme != nil { Link(s, destination: url).font(.footnote) }
@@ -113,10 +155,27 @@ struct TransparenciaView: View {
                 LabeledContent(app.t("Entidades", "Agencies"), value: app.red.managingEntities.joined(separator: ", "))
                 LabeledContent(app.t("Esquema", "Schema"), value: app.red.schemaVersion)
             }
+            Section(app.t("Fuentes de servicio (\(app.service.sources.count))", "Service sources (\(app.service.sources.count))")) {
+                ForEach(app.service.sources) { src in
+                    if let url = URL(string: src.url) {
+                        Link(destination: url) {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(src.title).font(.footnote)
+                                    Text("\(src.date) · " + (src.official ? app.t("Oficial", "Official") : app.t("Prensa / referencia", "Press / reference")))
+                                        .font(.caption2).foregroundStyle(Brand.subtle)
+                                }
+                                Spacer()
+                                Image(systemName: "arrow.up.right.square").font(.caption).foregroundStyle(Brand.subtle)
+                            }
+                        }
+                    }
+                }
+            }
             Section {
                 ForEach(highlighted) { st in
                     let v = app.validations.first { $0.stationId == st.id }
-                    Button { app.sheet = .station(st.id) } label: {
+                    Button { inspectingStation = st } label: {
                         StationRow(station: st, trailing: v.map { "\($0.distanceMeters) m" } ?? app.t("Sin validar", "Not checked"))
                     }
                     .foregroundStyle(.primary)
@@ -132,17 +191,28 @@ struct TransparenciaView: View {
                     Text(app.t("Todo verificado.", "Everything verified.")).foregroundStyle(Brand.subtle)
                 }
                 ForEach(pending) { st in
-                    StationRow(station: st)
+                    Button { inspectingStation = st } label: {
+                        StationRow(station: st)
+                    }
+                    .foregroundStyle(.primary)
                 }
             }
         }
+        .sheet(item: $inspectingStation) { st in
+            StationSheet(station: st)
+        }
         .navigationTitle(app.t("Transparencia", "Transparency"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button(app.t("Listo", "Done")) { dismiss() } } }
+        .toolbar {
+            if showDone {
+                ToolbarItem(placement: .confirmationAction) { Button(app.t("Listo", "Done")) { dismiss() } }
+            }
+        }
     }
 }
 
 struct PrivacidadView: View {
+    var showDone = true
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
     @State private var confirmErase = false
@@ -156,9 +226,9 @@ struct PrivacidadView: View {
                 row("location", app.t("Ubicación solo al pedirla", "Location only on request"),
                     app.t("Se usa para la estación más cercana, la ruta a pie, validar coordenadas, el modo Mapas del asistente y las preguntas «desde donde estoy». Con Gemini, las coordenadas de esa pregunta se envían a Google.",
                           "Used for nearest station, walking route, validating coordinates, the assistant's Maps mode and “from where I am” questions. With Gemini, the coordinates for that question are sent to Google."))
-                row("sparkles", app.t("Asistente", "Assistant"),
-                    app.t("Tus preguntas se envían a Gemini (Google) para responder. Sin clave, todo se responde en el teléfono.",
-                          "Your questions go to Gemini (Google) to be answered. Without a key, everything is answered on the phone."))
+                row("sparkles", app.t("Asistente y actualizaciones", "Assistant & updates"),
+                    app.t("Cuando hay proxy configurado, tus preguntas viajan a un Cloudflare Worker con un identificador aleatorio anónimo (sin cuenta ni clave en la app) hacia Gemini. Al abrir, la app también puede consultar horarios y datos oficiales en GitHub.",
+                          "When a proxy is configured, your questions go through a Cloudflare Worker with an anonymous random ID (no account or key in the app) to Gemini. On launch, the app may also check GitHub for updated service schedules."))
                 row("mic", app.t("Dictado", "Dictation"),
                     app.t("El reconocimiento de voz lo hace Apple y solo mientras grabas.", "Speech recognition is done by Apple, only while recording."))
             }
@@ -168,7 +238,11 @@ struct PrivacidadView: View {
         }
         .navigationTitle(app.t("Privacidad", "Privacy"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button(app.t("Listo", "Done")) { dismiss() } } }
+        .toolbar {
+            if showDone {
+                ToolbarItem(placement: .confirmationAction) { Button(app.t("Listo", "Done")) { dismiss() } }
+            }
+        }
         .confirmationDialog(app.t("¿Borrar todo?", "Erase everything?"), isPresented: $confirmErase, titleVisibility: .visible) {
             Button(app.t("Borrar", "Erase"), role: .destructive) {
                 app.eraseAll()

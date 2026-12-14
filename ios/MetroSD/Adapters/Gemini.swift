@@ -206,7 +206,7 @@ enum Gemini {
         } else if HereRouting.mentionsHere(message) {
             locationContext = "\nUBICACIÓN DEL USUARIO: no disponible (sin permiso o sin señal). No inventes una; pídele la estación de salida."
         }
-        let prompt = "\(sys)\n\(routeContext)\(locationContext)\n\nHISTORIAL RECIENTE:\n\(recent)\n\nCONSULTA DEL USUARIO: \(asked)"
+        let prompt = "\(routeContext)\(locationContext)\n\nHISTORIAL RECIENTE:\n\(recent)\n\nCONSULTA DEL USUARIO: \(asked)"
 
         // Modelo del modo y los otros dos como respaldo (antes el modo Rápido probaba uno solo y un 503
         // pasajero lo mandaba al motor local). Un error pasajero se reintenta una vez tras una pausa.
@@ -256,8 +256,14 @@ enum Gemini {
     /// Voz de Gemini TTS como WAV listo para reproducir, o nil (entonces se usa la voz del sistema)
     static func speech(_ text: String) async -> Data? {
         guard isAvailable else { return nil }
-        let clean = String(text.replacingOccurrences(of: #"[*#_`]"#, with: "", options: .regularExpression).prefix(650))
-        guard !clean.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+        let cleaned = text
+            .replacingOccurrences(of: #"\[([^\]]+)\]\(https?://[^\s)]+\)"#, with: "$1", options: .regularExpression)
+            .replacingOccurrences(of: #"https?://[^\s)<>]+"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"[*#_`]"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let clean = String(cleaned.prefix(650))
+        guard !clean.isEmpty,
               let res = try? await send(ProxyRequest(task: "tts", model: ttsModel, prompt: clean)),
               let b64 = res.audioBase64, let pcm = Data(base64Encoded: b64)
         else { return nil }

@@ -2,7 +2,7 @@ import SwiftUI
 import MapKit
 
 /// Ficha de una estación: fila estimada y reportes, referencias, accesibilidad (Ley 5-13),
-/// conexiones SIT, compartir llegada por WhatsApp, ruta a pie y validar con el GPS.
+/// conexiones SIT, avisos activos, fijar favorita, compartir llegada por WhatsApp, ruta a pie y validar con el GPS.
 struct StationSheet: View {
     let station: Station
     @EnvironmentObject private var app: AppState
@@ -16,6 +16,7 @@ struct StationSheet: View {
                 VStack(alignment: .leading, spacing: Space.l) {
                     header
                     StationLiveCard(station: station)
+                    stationNotices
                     if app.acceptsContactless(station.id) { ContactlessCard() }
                     crowd
                     actions
@@ -39,7 +40,8 @@ struct StationSheet: View {
     private var line: Line? { app.red.line(station.lineId) }
 
     private var header: some View {
-        HStack(alignment: .top, spacing: Space.s) {
+        let pinned = app.isPinned(station.id)
+        return HStack(alignment: .top, spacing: Space.s) {
             ZStack {
                 Circle().fill(app.color(forLine: station.lineId).gradient)
                 LineGlyph(lineId: station.lineId, size: 22).foregroundStyle(.white)
@@ -61,6 +63,17 @@ struct StationSheet: View {
                 }
             }
             Spacer(minLength: 0)
+            Button { Motion.run(Motion.snappy) { app.togglePin(station.id) } } label: {
+                Image(systemName: pinned ? "star.fill" : "star")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(pinned ? .yellow : .primary)
+                    .frame(width: 36, height: 36)
+            }
+            .buttonStyle(.plain)
+            .adaptiveGlass(.regular.interactive(), in: Circle())
+            .accessibilityLabel(pinned ? app.t("Quitar estación fijada", "Unpin station")
+                                       : app.t("Fijar estación", "Pin station"))
+
             Button { dismiss() } label: {
                 Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: 36, height: 36)
             }
@@ -70,12 +83,41 @@ struct StationSheet: View {
         }
     }
 
+    @ViewBuilder private var stationNotices: some View {
+        let notices = LiveService.activeNotices(app.service, lines: [station.lineId], stationId: station.id, at: app.now())
+        if !notices.isEmpty {
+            VStack(alignment: .leading, spacing: Space.s) {
+                ForEach(notices) { n in
+                    let color: Color = switch n.severity {
+                    case .closure: Brand.danger
+                    case .warning: Brand.warn
+                    case .info: .accentColor
+                    }
+                    let icon = n.severity == .closure ? "exclamationmark.octagon.fill"
+                        : (n.severity == .warning ? "exclamationmark.triangle.fill" : "info.circle.fill")
+                    HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                        Image(systemName: icon).foregroundStyle(color)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(app.t(n.titleEs, n.titleEn)).font(.subheadline.weight(.semibold))
+                            Text(app.t(n.bodyEs, n.bodyEn)).font(.caption).foregroundStyle(Brand.subtle)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(Space.m)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .surface(tint: color)
+                }
+            }
+        }
+    }
+
     // MARK: ¿Cómo está la fila?
 
     private var crowd: some View {
         TimelineView(.periodic(from: .now, by: 60)) { ctx in
-            let report = app.activeReport(station.id, now: ctx.date)
-            let info = Commuter.crowd(at: station, now: ctx.date, report: report)
+            let now = app.now(ctx.date)
+            let report = app.activeReport(station.id, now: now)
+            let info = Commuter.crowd(at: station, now: now, report: report)
             let color: Color = switch info.level { case .fluido: Brand.ok; case .moderado: Brand.warn; case .horaPico: Brand.danger }
             VStack(alignment: .leading, spacing: Space.s) {
                 HStack(spacing: Space.s) {
@@ -102,9 +144,11 @@ struct StationSheet: View {
                     HStack(spacing: 8) {
                         reportButton(app.t("Fila fluida", "Smooth"), "hand.thumbsup") { app.report(station.id, crowd: .fluido) }
                         reportButton(app.t("Fila larga", "Long queue"), "person.3") { app.report(station.id, crowd: .horaPico) }
-                        reportButton(info.elevatorIssue ? app.t("Ascensor bien", "Elevator OK") : app.t("Ascensor", "Elevator"),
-                                     "arrow.up.arrow.down.square") {
-                            app.report(station.id, elevatorIssue: !info.elevatorIssue)
+                        if station.accessibility.hasElevator {
+                            reportButton(info.elevatorIssue ? app.t("Ascensor bien", "Elevator OK") : app.t("Ascensor", "Elevator"),
+                                         "arrow.up.arrow.down.square") {
+                                app.report(station.id, elevatorIssue: !info.elevatorIssue)
+                            }
                         }
                     }
                 }
@@ -134,8 +178,20 @@ struct StationSheet: View {
         .buttonBorderShape(.roundedRectangle(radius: Radius.small))
     }
 
+    private var relevantRouteForWhatsApp: TransitRoute? {
+        if let trip = app.activeTrip,
+           trip.route.orderedStations.contains(where: { $0.id == station.id }) {
+            return trip.route
+        }
+        if let route = app.currentRoute,
+           route.orderedStations.contains(where: { $0.id == station.id }) {
+            return route
+        }
+        return nil
+    }
+
     private var whatsAppButton: some View {
-        let share = Commuter.whatsAppArrival(station, route: app.currentRoute, lang: app.lang)
+        let share = Commuter.whatsAppArrival(station, route: relevantRouteForWhatsApp, lang: app.lang)
         // Una sola fila fija: WhatsApp y, al lado, Compartir y Ruta a pie (usables a media altura)
         return HStack(spacing: Space.s) {
             Button {
@@ -159,8 +215,8 @@ struct StationSheet: View {
             .accessibilityLabel(app.t("Compartir", "Share"))
 
             Button {
-                app.walkingTarget = nil
-                app.walkingTarget = station
+                app.tab = .mapa
+                app.walkingRequest = WalkingRequest(station: station, from: nil)
                 dismiss()
             } label: {
                 Image(systemName: "figure.walk").font(.body.weight(.semibold)).frame(width: 28)
@@ -185,6 +241,7 @@ struct StationSheet: View {
             HStack(spacing: Space.s) {
                 Button {
                     app.originId = station.id
+                    app.originWalk = nil
                     app.tab = .ruta
                     dismiss()
                 } label: { Label(app.t("Salir de aquí", "Start here"), systemImage: "circle.circle").frame(maxWidth: .infinity) }
@@ -210,6 +267,16 @@ struct StationSheet: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
+            }
+            .adaptiveGlassButton()
+
+            Button {
+                let item = MKMapItem(placemark: MKPlacemark(coordinate: station.clCoordinate))
+                item.name = station.officialName
+                item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
+            } label: {
+                Label(app.t("Abrir en Mapas (a pie)", "Open in Maps (walking)"), systemImage: "arrow.triangle.turn.up.right.diamond")
+                    .frame(maxWidth: .infinity)
             }
             .adaptiveGlassButton()
         }
@@ -271,7 +338,9 @@ struct StationSheet: View {
                         Text(c.corridorName ?? app.t("Transbordo a \(c.targetLineId)", "Transfer to \(c.targetLineId)"))
                             .font(.subheadline.weight(.semibold))
                     }
-                    Text("\(transferLabel(c.transferType)) · \(Int(c.walkingMinutes)) min \(app.t("a pie", "walk"))")
+                    let minsText = String(format: "%g", c.walkingMinutes)
+                    let modeText = c.transferType == .busCorridor ? app.t("min en autobús", "min by bus") : app.t("min a pie", "min walk")
+                    Text("\(transferLabel(c.transferType)) · \(minsText) \(modeText)")
                         .font(.caption).foregroundStyle(Brand.subtle)
                     NoteText(raw: app.t(c.notesEs, c.notesEn))
                 }

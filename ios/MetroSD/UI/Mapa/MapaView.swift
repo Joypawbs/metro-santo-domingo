@@ -5,10 +5,12 @@ import MapKit
 /// estación más cercana, ruta del planificador y ruta a pie. Los controles flotan en Liquid Glass.
 struct MapaView: View {
     @EnvironmentObject private var app: AppState
+    @Environment(\.colorScheme) private var colorScheme
     /// Cámara compartida por las dos capas de mapa: cada pedido sube el contador
     @State private var camera = MapFocus(region: MapaView.santoDomingo, tick: 0)
     @State private var query = ""
     @State private var walking: MKRoute?
+    @State private var walkingStation: Station?
     @State private var locating = false
     @FocusState private var searchFocused: Bool
 
@@ -17,11 +19,15 @@ struct MapaView: View {
         span: MKCoordinateSpan(latitudeDelta: 0.17, longitudeDelta: 0.17))
 
     private var suggestions: [Station] {
-        let q = foldForSearch(query.trimmingCharacters(in: .whitespaces))
-        guard !q.isEmpty else { return [] }
-        return app.red.stations.filter {
-            foldForSearch($0.officialName).contains(q) || foldForSearch($0.sector).contains(q) || foldForSearch($0.lineId).contains(q)
-        }.prefix(6).map { $0 }
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+        let matched = SiriAnswers.stations(matching: trimmed, in: app.red)
+        let q = foldForSearch(trimmed)
+        let extra = app.red.stations.filter { st in
+            !matched.contains(where: { $0.id == st.id }) &&
+            (foldForSearch(st.officialName).contains(q) || foldForSearch(st.sector).contains(q) || foldForSearch(st.lineId).contains(q))
+        }
+        return Array((matched + extra).prefix(6))
     }
 
     var body: some View {
@@ -29,21 +35,25 @@ struct MapaView: View {
         .onChangeCompat(of: app.mapRoute) { route in
             if let route { focus(on: route.orderedStations) }
         }
-        .onChangeCompat(of: app.walkingTarget) { target in
-            Task { await traceWalking(to: target) }
+        .onChangeCompat(of: app.walkingRequest) { req in
+            Task { await traceWalking(to: req) }
         }
         .safeAreaInset(edge: .top) { topBar }
         .overlay(alignment: .bottom) {
             // Los botones flotantes van encima del panel y lo siguen cuando cambia de alto
             VStack(alignment: .trailing, spacing: Space.s) {
                 fabs
+                if let walking, let st = walkingStation {
+                    walkingPill(route: walking, station: st)
+                }
                 bottomPanel
             }
             .padding(.horizontal, Space.m)
-            .padding(.bottom, Space.s)
+            .padding(.bottom, Space.s + BottomBars.floatingSIT(active: app.timerStartedAt != nil))
         }
         .task {
             if let r = app.mapRoute { focus(on: r.orderedStations) }
+            if let req = app.walkingRequest { await traceWalking(to: req) }
         }
     }
 
@@ -53,7 +63,7 @@ struct MapaView: View {
         if #available(iOS 17, *) {
             ModernMapLayer(focus: camera, walking: walking, onSelect: select)
         } else {
-            LegacyMapLayer(app: app, focus: camera, walking: walking, onSelect: select)
+            LegacyMapLayer(app: app, focus: camera, walking: walking, colorScheme: colorScheme, onSelect: select)
                 .ignoresSafeArea()
         }
     }
@@ -67,7 +77,7 @@ struct MapaView: View {
                 HStack(spacing: Space.s) {
                     Image(systemName: "magnifyingglass").foregroundStyle(Brand.subtle)
                     TextField("", text: $query,
-                              prompt: Text(app.t("Buscar estación…", "Search station…")).foregroundColor(Brand.subtle))
+                              prompt: Text(app.t("Buscar estación o lugar…", "Search station or place…")).foregroundColor(Brand.subtle))
                         .focused($searchFocused)
                         .submitLabel(.search)
                         .onSubmit { if let first = suggestions.first { open(first) } }
@@ -89,8 +99,10 @@ struct MapaView: View {
             if !suggestions.isEmpty && searchFocused {
                 VStack(spacing: 0) {
                     ForEach(suggestions) { st in
-                        Button { open(st) } label: { StationRow(station: st).padding(.vertical, Space.xs) }
-                            .buttonStyle(.plain)
+                        Button { open(st) } label: {
+                            StationRow(station: st, contactless: app.acceptsContactless(st.id)).padding(.vertical, Space.xs)
+                        }
+                        .buttonStyle(.plain)
                         if st.id != suggestions.last?.id { Divider() }
                     }
                 }
@@ -134,7 +146,7 @@ struct MapaView: View {
         .padding(.top, Space.xs)
     }
 
-    // MARK: Botones flotantes
+    // MARK: Botones flotantes y caminata
 
     private var fabs: some View {
         GlassGroup(spacing: 12) {
@@ -163,6 +175,46 @@ struct MapaView: View {
         .buttonStyle(.plain)
         .adaptiveGlass(.regular.interactive(), in: Circle())
         .accessibilityLabel(label)
+    }
+
+    private func walkingPill(route: MKRoute, station: Station) -> some View {
+        let meters = Int(route.distance.rounded())
+        let distText = meters >= 1000 ? String(format: "%.1f km", route.distance / 1000) : "\(meters) m"
+        let mins = max(1, Int((route.expectedTravelTime / 60).rounded()))
+        return HStack(spacing: Space.s) {
+            Image(systemName: "figure.walk").foregroundStyle(.blue)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(app.t("A pie a \(station.officialName)", "Walk to \(station.officialName)"))
+                    .font(.caption.weight(.semibold)).lineLimit(1)
+                Text("\(distText) · ~\(mins) min")
+                    .font(.caption2).foregroundStyle(Brand.subtle).monospacedDigit()
+            }
+            Spacer(minLength: 0)
+            Button(app.t("Mapas", "Maps")) {
+                let item = MKMapItem(placemark: MKPlacemark(coordinate: station.clCoordinate))
+                item.name = station.officialName
+                item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
+            }
+            .adaptiveGlassButton()
+            .font(.caption.weight(.semibold))
+            Button {
+                Motion.run {
+                    walking = nil
+                    walkingStation = nil
+                    app.walkingRequest = nil
+                }
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.bold))
+                    .frame(width: 28, height: 28)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(app.t("Quitar ruta a pie", "Clear walking route"))
+        }
+        .padding(.horizontal, Space.m)
+        .padding(.vertical, Space.s)
+        .adaptiveGlass(.regular, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
     // MARK: Ruta dibujada
@@ -197,6 +249,16 @@ struct MapaView: View {
         move(to: MKCoordinateRegion(center: center, span: span))
     }
 
+    private func focus(on mkRoute: MKRoute) {
+        let rect = mkRoute.polyline.boundingMapRect
+        var region = MKCoordinateRegion(rect)
+        region.span = MKCoordinateSpan(
+            latitudeDelta: max(0.008, region.span.latitudeDelta * 1.45),
+            longitudeDelta: max(0.008, region.span.longitudeDelta * 1.45)
+        )
+        move(to: region)
+    }
+
     private func move(to region: MKCoordinateRegion) {
         camera = MapFocus(region: region, tick: camera.tick + 1)
     }
@@ -204,41 +266,53 @@ struct MapaView: View {
     private func nearest() async {
         locating = true
         defer { locating = false }
-        guard let n = await app.nearestToMe() else { return }
+        guard let res = await app.nearestToMeWithLocation() else { return }
+        let n = res.nearest
+        app.originWalk = OriginWalk(stationId: n.station.id, distanceMeters: n.distanceMeters, walkingMinutes: n.walkingMinutes)
         app.showToast(app.t("\(n.station.officialName): \(n.distanceMeters) m · \(n.walkingMinutes) min a pie",
                             "\(n.station.officialName): \(n.distanceMeters) m · \(n.walkingMinutes) min walk"))
-        app.walkingTarget = n.station
+        app.walkingRequest = WalkingRequest(station: n.station, from: res.coordinates)
         app.sheet = .station(n.station.id)
     }
 
-    private func traceWalking(to target: Station?) async {
-        guard let target else { walking = nil; return }
-        guard let loc = await LocationProvider.shared.current() else {
+    private func traceWalking(to request: WalkingRequest?) async {
+        guard let request else { walking = nil; walkingStation = nil; return }
+        let sourceCoord: CLLocationCoordinate2D
+        if let from = request.from {
+            sourceCoord = CLLocationCoordinate2D(latitude: from.lat, longitude: from.lng)
+        } else if let loc = await LocationProvider.shared.current() {
+            sourceCoord = loc.coordinate
+        } else {
             app.showToast(app.t("Activa la ubicación para trazar la ruta a pie", "Turn on location to draw the walking route"))
             return
         }
         let req = MKDirections.Request()
-        req.source = MKMapItem(placemark: MKPlacemark(coordinate: loc.coordinate))
-        req.destination = MKMapItem(placemark: MKPlacemark(coordinate: target.clCoordinate))
+        req.source = MKMapItem(placemark: MKPlacemark(coordinate: sourceCoord))
+        req.destination = MKMapItem(placemark: MKPlacemark(coordinate: request.station.clCoordinate))
         req.transportType = .walking
         guard let route = try? await MKDirections(request: req).calculate().routes.first else {
             app.showToast(app.t("No se pudo calcular la ruta a pie", "Couldn't calculate the walking route"))
             return
         }
         walking = route
+        walkingStation = request.station
         app.tab = .mapa
-        focus(on: [target])
+        focus(on: route)
     }
 }
 
 struct StationPin: View {
     let station: Station
     let highlighted: Bool
+    var isCurrentTripStop = false
     @EnvironmentObject private var app: AppState
 
     var body: some View {
         let contactless = app.acceptsContactless(station.id)
         ZStack {
+            if isCurrentTripStop {
+                Circle().stroke(.tint, lineWidth: 3).frame(width: 38, height: 38)
+            }
             Circle().fill(app.color(forLine: station.lineId).gradient)
             LineGlyph(lineId: station.lineId, size: 13).foregroundStyle(.white)
         }

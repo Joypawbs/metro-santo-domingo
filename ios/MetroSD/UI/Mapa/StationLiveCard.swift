@@ -10,9 +10,10 @@ struct StationLiveCard: View {
         TimelineView(.periodic(from: .now, by: 5)) { ctx in
             let now = app.now(ctx.date)
             if let line = app.service.line(station.lineId) {
-                let state = LiveService.status(of: line, at: now)
+                let holidays = app.service.holidays ?? []
+                let state = LiveService.status(of: line, at: now, holidays: holidays)
                 // Cerrada, solo si aún quedan pasos: antes de abrir (primer tren) o los últimos trenes publicados
-                let passes = LiveService.passes(at: station, line: line, red: app.red, now: now)
+                let passes = LiveService.passes(at: station, line: line, red: app.red, now: now, holidays: holidays)
                     .filter { state.isOpen || !$0.times.isEmpty }
                 VStack(alignment: .leading, spacing: Space.s) {
                     HStack(spacing: Space.s) {
@@ -30,7 +31,8 @@ struct StationLiveCard: View {
                     ForEach(passes, id: \.towards.id) { p in
                         PassesRow(passes: p, nowSeconds: DayClock.seconds(now))
                     }
-                    let lastTrains = line.lastTrains.filter { $0.stationId == station.id && $0.days.contains(ServiceDay(now)) }
+                    let day = ServiceDay(now, holidays: holidays)
+                    let lastTrains = line.lastTrains.filter { $0.stationId == station.id && $0.days.contains(day) }
                     ForEach(lastTrains, id: \.self) { lt in
                         HStack(spacing: Space.xs) {
                             Image(systemName: "moon.stars.fill").foregroundStyle(.indigo)

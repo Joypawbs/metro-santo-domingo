@@ -35,10 +35,14 @@ extension AppState {
                              lineColorHexes: r.linesUsed.map { red.line($0)?.colorHex ?? "#64748B" },
                              integrated: r.requires90MinTimer, isSaved: saved != nil)
         }
-        let station = widgetStation.map {
-            WidgetSnapshot.Station(id: $0.id, name: $0.officialName, lineId: $0.lineId,
-                                   lineColorHex: red.line($0.lineId)?.colorHex ?? "#64748B",
-                                   mode: $0.isTeleferico ? .teleferico : .metro)
+        let station = widgetStation.map { st in
+            let schedule = service.line(st.lineId)?.hours.map {
+                WidgetSnapshot.DaySchedule(days: $0.days.map(\.rawValue), open: $0.open, close: $0.close)
+            }
+            return WidgetSnapshot.Station(id: st.id, name: st.officialName, lineId: st.lineId,
+                                          lineColorHex: red.line(st.lineId)?.colorHex ?? "#64748B",
+                                          mode: st.isTeleferico ? .teleferico : .metro,
+                                          schedule: schedule, holidays: service.holidays)
         }
         return WidgetSnapshot(lang: lang.rawValue, favorite: favorite, window: sitWindow, station: station)
     }
@@ -58,8 +62,42 @@ extension AppState {
             .sink { [weak self] _ in self?.publishWidgets() }
     }
 
-    /// Al abrir la app o volver a ella
+    /// Al abrir la app o volver a ella: incorpora cambios hechos desde widgets/Siri/Control Center
     func refreshWidgetsAndLiveActivity() {
+        if let rec = SITWindowStore.load() {
+            let localUpdated = LocalStore.load(Date.self, "timerUpdatedAt") ?? .distantPast
+            if rec.updatedAt > localUpdated {
+                if let w = rec.window, w.isActive(at: .now) {
+                    timerStartedAt = w.startedAt
+                    let existing = Self.transfersUsed(in: activity, startedAt: w.startedAt, windowMinutes: windowMinutes)
+                    if w.transfersUsed > existing {
+                        let stamped = min(w.endsAt, max(w.startedAt, rec.updatedAt))
+                        for _ in 0..<(w.transfersUsed - existing) {
+                            activity.insert(
+                                WalletActivity(
+                                    id: "act_\(UUID().uuidString)",
+                                    cardId: selectedCard?.id ?? "sit_widget",
+                                    cardTitle: selectedCard?.title ?? t("Ventana SIT", "SIT window"),
+                                    title: t("Transbordo gratuito · Widget", "Free transfer · Widget"),
+                                    subtitle: t("Registrado desde widget o pantalla bloqueada",
+                                                "Recorded from widget or Lock Screen"),
+                                    amountDOP: 0,
+                                    date: stamped,
+                                    kind: .transferFree
+                                ),
+                                at: 0
+                            )
+                        }
+                        activity = Array(activity.prefix(30))
+                    }
+                    Task { await WindowAlerts.schedule(start: w.startedAt, windowMinutes: windowMinutes, lang: lang) }
+                } else if rec.window == nil {
+                    timerStartedAt = nil
+                    WindowAlerts.cancel()
+                }
+                LocalStore.save(rec.updatedAt, "timerUpdatedAt")
+            }
+        }
         publishWidgets()
         LiveWindow.reconcile(sitWindow, lang: lang)
     }
