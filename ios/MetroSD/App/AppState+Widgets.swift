@@ -90,7 +90,7 @@ extension AppState {
                         }
                         activity = Array(activity.prefix(30))
                     }
-                    Task { await WindowAlerts.schedule(start: w.startedAt, windowMinutes: windowMinutes, lang: lang) }
+                    Task { await WindowAlerts.schedule(start: w.startedAt, windowMinutes: windowMinutes, lang: lang, requestPermission: false) }
                 } else if rec.window == nil {
                     timerStartedAt = nil
                     WindowAlerts.cancel()

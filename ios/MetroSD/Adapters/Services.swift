@@ -180,9 +180,14 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
 
 /// Avisos locales de la ventana de 90 minutos (a los 15 y a los 5 minutos del final)
 enum WindowAlerts {
-    static func schedule(start: Date, windowMinutes: Int, lang: Lang) async {
+    static func schedule(start: Date, windowMinutes: Int, lang: Lang, requestPermission: Bool = true) async {
         let center = UNUserNotificationCenter.current()
-        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
+        if requestPermission {
+            guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
+        } else {
+            let status = await center.notificationSettings().authorizationStatus
+            guard status == .authorized || status == .provisional else { return }
+        }
         cancel()
         for minutesLeft in [15, 5] {
             let fire = start.addingTimeInterval(Double((windowMinutes - minutesLeft) * 60))

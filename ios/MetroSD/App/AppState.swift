@@ -127,8 +127,8 @@ final class AppState: ObservableObject {
     @Published var lang: Lang {
         didSet {
             LocalStore.save(lang, "lang")
-            if let start = timerStartedAt, windowStatus(at: .now).isActive {
-                Task { await WindowAlerts.schedule(start: start, windowMinutes: windowMinutes, lang: lang) }
+            if oldValue != lang, let start = timerStartedAt, windowStatus(at: .now).isActive {
+                Task { await WindowAlerts.schedule(start: start, windowMinutes: windowMinutes, lang: lang, requestPermission: false) }
             }
         }
     }

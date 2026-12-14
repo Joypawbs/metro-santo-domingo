@@ -236,7 +236,8 @@ struct SITWindowWidgetView: View {
                 Text(t("Ventana SIT", "SIT window")).font(.headline).widgetAccentable()
                 Text(timerInterval: range, countsDown: true)
                     .font(.system(.title3, design: .rounded).weight(.bold)).monospacedDigit()
-                Text("\(transfersText(w.transfersUsed, t)) · \(stage.message(t))").font(.caption).lineLimit(1)
+                Text(stage == .normal ? transfersText(w.transfersUsed, t) : stage.message(t))
+                    .font(.caption).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         default:
@@ -250,9 +251,11 @@ struct SITWindowWidgetView: View {
                 ProgressView(timerInterval: range, countsDown: true, label: { EmptyView() }, currentValueLabel: { EmptyView() })
                     .tint(stage.color)
                 HStack(spacing: 4) {
-                    Label(transfersText(w.transfersUsed, t), systemImage: "arrow.triangle.swap")
+                    Label("\(w.transfersUsed) \(t(w.transfersUsed == 1 ? "cambio" : "cambios", w.transfersUsed == 1 ? "transfer" : "transfers"))",
+                          systemImage: "arrow.triangle.swap")
                         .font(.caption.weight(.semibold))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                     Spacer(minLength: 0)
                     if #available(iOS 17.0, *) {
                         Button(intent: RecordFreeTransferIntent()) {
@@ -481,7 +484,7 @@ struct SITWarningMarks: View {
 
     var body: some View {
         let t = pick(lang)
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             mark(15, reached: stage == .warning15 || stage == .critical5 || stage == .expired, color: .orange)
             mark(5, reached: stage == .critical5 || stage == .expired, color: .red)
             Spacer(minLength: 0)
@@ -489,6 +492,7 @@ struct SITWarningMarks: View {
                 Text(stage.message(t)).font(.caption2.weight(.semibold))
                     .foregroundStyle(stage == .normal ? Color.white.opacity(0.7) : stage.color)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
         }
     }
@@ -496,7 +500,7 @@ struct SITWarningMarks: View {
     private func mark(_ minutes: Int, reached: Bool, color: Color) -> some View {
         HStack(spacing: 3) {
             Image(systemName: reached ? "bell.badge.fill" : "bell").foregroundStyle(reached ? color : .white.opacity(0.7))
-            Text("\(minutes) min ·")
+            Text("\(minutes)m ·")
             Text(window.warningDate(minutesLeft: minutes), style: .time)
         }
         .font(.caption2.weight(.medium))

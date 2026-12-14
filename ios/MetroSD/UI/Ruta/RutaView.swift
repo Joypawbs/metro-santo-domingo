@@ -5,6 +5,7 @@ import SwiftUI
 struct RutaView: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var editingShortcuts = false
     @State private var locating = false
     @State private var showOptions = false
@@ -402,9 +403,12 @@ struct RutaView: View {
             }
 
             // Acciones justo después de las líneas: se ven sin bajar
+            let rowLayout = (app.clearMode || typeSize.isAccessibilitySize)
+                ? AnyLayout(VStackLayout(spacing: 8))
+                : AnyLayout(HStackLayout(spacing: 8))
             GlassGroup(spacing: 8) {
                 VStack(spacing: 8) {
-                    HStack(spacing: 8) {
+                    rowLayout {
                         Button { app.showOnMap(r) } label: {
                             Label(app.t("Ver en el mapa", "View on map"), systemImage: "map").frame(maxWidth: .infinity)
                         }
@@ -415,11 +419,8 @@ struct RutaView: View {
                         }
                         .adaptiveGlassButton()
                     }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                    .controlSize(.large)
 
-                    HStack(spacing: 8) {
+                    rowLayout {
                         if r.requires90MinTimer {
                             Button { app.startWindow() } label: {
                                 Label(app.t("Iniciar 90 min", "Start 90 min"), systemImage: "timer").frame(maxWidth: .infinity)
@@ -434,10 +435,11 @@ struct RutaView: View {
                         }
                         .adaptiveGlassButton()
                     }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                    .controlSize(.large) // objetivos táctiles de 44 pt o más
                 }
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+                .controlSize(.large) // objetivos táctiles de 44 pt o más
             }
 
             HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
