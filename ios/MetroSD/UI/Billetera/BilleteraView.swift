@@ -109,7 +109,7 @@ struct BilleteraView: View {
         GlassGroup(spacing: 8) {
             HStack(spacing: 8) {
                 Button { app.sheet = .nfc } label: {
-                    Label(app.t("Pagar NFC", "Pay NFC"), systemImage: "wave.3.right").frame(maxWidth: .infinity)
+                    Label(app.t("Registrar pasaje", "Log ride"), systemImage: "checkmark.circle.fill").frame(maxWidth: .infinity)
                 }
                 .adaptiveGlassButton(prominent: true)
                 if app.selectedCard?.type != .bank {
@@ -177,9 +177,10 @@ struct CardFace: View {
             HStack {
                 Group {
                     if card.type == .bank { Image(systemName: "creditcard.fill").resizable().scaledToFit() }
-                    else { Image("MetroM").resizable().renderingMode(.template).scaledToFit() }
+                    else if card.type == .sit { Image(systemName: "arrow.triangle.branch").resizable().scaledToFit() }
+                    else { Image(systemName: "tram.fill").resizable().scaledToFit() }
                 }
-                .frame(width: 30, height: 30)
+                .frame(width: 28, height: 28)
                 Spacer()
                 Text(card.type.network).font(.caption.bold()).tracking(1.5)
                     .padding(.trailing, 28)

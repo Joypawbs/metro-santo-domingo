@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Pago NFC: SIMULACIÓN. Muestra cómo funciona el cobro en el torniquete y lo anota en tu
-/// tarjeta de la app. No lee ni cobra tarjetas reales.
+/// Registro manual de pasaje: descuenta la tarifa oficial de la tarjeta anotada o activa
+/// la ventana SIT de 90 minutos. No lee ni cobra tarjetas reales.
 struct NfcSheet: View {
-    enum Phase: Equatable { case ready, reading, done(Double), failed(String) }
+    enum Phase: Equatable { case ready, done(Double), failed(String) }
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
     @State private var scenario: NfcScenario = .metro
@@ -13,15 +13,15 @@ struct NfcSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: Space.l) {
-                Label(app.t("Simulación: no se cobra nada real", "Simulation: nothing real is charged"), systemImage: "exclamationmark.shield")
+                Label(app.t("Registro personal · no realiza cobros reales", "Personal log · does not charge real cards"), systemImage: "info.circle.fill")
                     .font(.footnote.bold())
                     .padding(.horizontal, Space.m).padding(.vertical, Space.s)
-                    .adaptiveGlass(.regular.tint(.orange.opacity(0.35)), in: Capsule())
+                    .adaptiveGlass(.regular, in: Capsule())
 
                 if let card = app.selectedCard {
                     CardFace(card: card).frame(height: 190)
-                    reader
-                    Picker(app.t("Torniquete", "Gate"), selection: $scenario) {
+                    statusCard
+                    Picker(app.t("Tarifa", "Fare"), selection: $scenario) {
                         ForEach(NfcScenario.allCases, id: \.self) { s in
                             Text("\(s.title(app.lang)) · \(Money.rd(s.cost(fares: app.service.fares)))").tag(s)
                         }
@@ -29,29 +29,28 @@ struct NfcSheet: View {
                     .pickerStyle(.menu)
                     StationPickerMenu(selection: $station)
                     if card.type == .bank {
-                        Text(app.t("Tarjeta bancaria: anota el paso y la ventana SIT sin llevar saldo bancario en la app.",
-                                   "Bank card: logs the tap and SIT window without tracking a bank balance in the app."))
+                        Text(app.t("Tarjeta bancaria: anota tu paso y la ventana SIT sin llevar saldo bancario en la app.",
+                                   "Bank card: logs your ride and SIT window without tracking a bank balance in the app."))
                             .font(.caption).foregroundStyle(Brand.subtle).multilineTextAlignment(.center)
                     }
                     Button {
-                        Task { await tap() }
+                        logEntry()
                     } label: {
-                        Label(app.t("Acercar al lector", "Tap the reader"), systemImage: "wave.3.right").frame(maxWidth: .infinity)
+                        Label(app.t("Registrar entrada", "Log entry"), systemImage: "checkmark.circle.fill").frame(maxWidth: .infinity)
                     }
                     .adaptiveGlassButton(prominent: true)
                     .controlSize(.large)
-                    .disabled(phase == .reading)
                 } else {
                     EmptyStateView(app.t("Sin tarjetas", "No cards"), systemImage: "creditcard",
-                                           description: Text(app.t("Agrega una tarjeta en la Billetera para probar la simulación.",
-                                                                   "Add a card in the Wallet to try the simulation.")))
+                                           description: Text(app.t("Agrega una tarjeta en la Billetera para llevar el control de tus pasajes y saldo.",
+                                                                   "Add a card in Wallet to track your rides and balance.")))
                     Button(app.t("Ir a la Billetera", "Go to Wallet")) { app.tab = .billetera; dismiss() }
                         .adaptiveGlassButton(prominent: true)
                 }
                 Spacer(minLength: 0)
             }
             .padding(Space.m)
-            .navigationTitle(app.t("Pagar con NFC", "Pay with NFC"))
+            .navigationTitle(app.t("Registrar pasaje", "Log ride"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(app.t("Cerrar", "Close")) { dismiss() } } }
             .onChangeCompat(of: phase) { p in
@@ -62,53 +61,55 @@ struct NfcSheet: View {
         .presentationDetents([.large])
     }
 
-    private var reader: some View {
-        ZStack {
-            ForEach(0..<3) { i in
-                Circle()
-                    .stroke(Color.accentColor.opacity(0.35 - Double(i) * 0.1), lineWidth: 2)
-                    .frame(width: 70 + CGFloat(i) * 34, height: 70 + CGFloat(i) * 34)
-                    .scaleEffect(phase == .reading ? 1.15 : 1)
-                    .animation(phase == .reading ? .easeInOut(duration: 0.7).repeatForever().delay(Double(i) * 0.15) : .default, value: phase)
-            }
+    private var statusCard: some View {
+        let fare = scenario.cost(fares: app.service.fares)
+        return HStack(spacing: Space.m) {
             Group {
                 switch phase {
-                case .ready: Image(systemName: "wave.3.right").foregroundStyle(.tint)
-                case .reading: ProgressView()
-                case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(Brand.ok)
-                case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(Brand.danger)
+                case .ready:
+                    Image(systemName: "ticket.fill").foregroundStyle(.tint)
+                case .done:
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Brand.ok)
+                case .failed:
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(Brand.danger)
                 }
             }
-            .font(.system(size: 36))
-            .frame(width: 70, height: 70)
-            .adaptiveGlass(.regular, in: Circle())
-        }
-        .frame(height: 150)
-        .overlay(alignment: .bottom) {
-            Group {
+            .font(.title2)
+            .frame(width: 44, height: 44)
+            .background(Color(.tertiarySystemFill), in: Circle())
+
+            VStack(alignment: .leading, spacing: 2) {
                 switch phase {
-                case .ready: Text(app.t("Listo para validar", "Ready to validate"))
-                case .reading: Text(app.t("Leyendo…", "Reading…"))
-                case .done(let charged): Text(app.t("Validado · \(Money.rd(charged))", "Validated · \(Money.rd(charged))")).bold()
-                case .failed(let msg): Text(msg).foregroundStyle(Brand.danger)
+                case .ready:
+                    Text(app.t("Listo para registrar · \(Money.rd(fare))", "Ready to log · \(Money.rd(fare))"))
+                        .font(.subheadline.weight(.semibold))
+                    Text(app.t("Anota tu entrada al pasar por \(station)", "Log your entry passing through \(station)"))
+                        .font(.caption).foregroundStyle(Brand.subtle)
+                case .done(let charged):
+                    Text(app.t("Pasaje registrado · \(Money.rd(charged))", "Ride logged · \(Money.rd(charged))"))
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Brand.ok)
+                    Text(app.t("Guardado en el historial de \(station)", "Saved to activity for \(station)"))
+                        .font(.caption).foregroundStyle(Brand.subtle)
+                case .failed(let msg):
+                    Text(msg).font(.subheadline.weight(.semibold)).foregroundStyle(Brand.danger)
                 }
             }
-            .font(.footnote)
-            .multilineTextAlignment(.center)
-            .offset(y: 24)
+            Spacer(minLength: 0)
         }
-        .padding(.bottom, Space.l)
+        .padding(Space.m)
+        .surface(Radius.small)
     }
 
-    private func tap() async {
-        phase = .reading
-        try? await Task.sleep(for: .seconds(1.1))
-        guard let r = app.simulateTap(scenario, stationName: station) else { phase = .failed(app.t("Sin tarjeta", "No card")); return }
-        phase = r.success ? .done(r.charged) : .failed(r.error ?? app.t("No se pudo completar el pago NFC.", "NFC payment failed."))
+    private func logEntry() {
+        guard let r = app.simulateTap(scenario, stationName: station) else {
+            phase = .failed(app.t("Sin tarjeta", "No card"))
+            return
+        }
+        phase = r.success ? .done(r.charged) : .failed(r.error ?? app.t("No se pudo registrar el pasaje.", "Couldn't log the ride."))
     }
 }
 
-/// Estación del torniquete simulado (por nombre)
+/// Estación del registro de entrada (por nombre)
 private struct StationPickerMenu: View {
     @Binding var selection: String
     @EnvironmentObject private var app: AppState

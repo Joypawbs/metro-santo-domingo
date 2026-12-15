@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 @testable import MetroSD
 
@@ -106,5 +107,45 @@ final class AppFixesTests: XCTestCase {
         let c1 = MapGeometry.displayCoordinate(for: jpd1, in: red, filter: nil)
         let c2 = MapGeometry.displayCoordinate(for: jpd2, in: red, filter: nil)
         XCTAssertNotEqual(c1.longitude, c2.longitude)
+    }
+
+    @MainActor
+    func testDeepLinksSupportMovilizateAndLegacyScheme() throws {
+        let app = AppState(red: red, service: .bundled)
+        let saved = (app.tab, app.sheet)
+        defer { (app.tab, app.sheet) = saved }
+
+        app.handleDeepLink(try XCTUnwrap(URL(string: "movilizaterd://ruta")))
+        XCTAssertEqual(app.tab, .ruta)
+
+        app.handleDeepLink(try XCTUnwrap(URL(string: "movilizaterd://estacion/L1_AMIN_ABEL")))
+        XCTAssertEqual(app.tab, .mapa)
+        XCTAssertEqual(app.sheet, .station("L1_AMIN_ABEL"))
+
+        app.handleDeepLink(try XCTUnwrap(URL(string: "metrosd://billetera")))
+        XCTAssertEqual(app.tab, .billetera)
+    }
+
+    func testCloudAssistantRespectsAllowCloudFalse() async {
+        let reply = await Gemini.chat("¿Cómo voy a la UASD?", history: [], mode: .fast, location: nil, allowCloud: false, red: red)
+        XCTAssertEqual(reply.source, "local")
+        XCTAssertNil(reply.fallback)
+        XCTAssertFalse(reply.text.isEmpty)
+    }
+
+    func testPrivacyManifestAndRebrandAssets() {
+        XCTAssertNotNil(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+        XCTAssertNotNil(UIImage(named: "AppLogo"))
+        XCTAssertNotNil(UIImage(named: "BrandMark"))
+        XCTAssertNil(UIImage(named: "MetroM"))
+        XCTAssertNil(UIImage(named: "TelefericoT"))
+    }
+
+    func testSpeechAndSummarizeRespectAllowCloudFalse() async {
+        let wav = await Gemini.speech("Hola Santo Domingo", allowCloud: false)
+        XCTAssertNil(wav)
+
+        let summary = await Gemini.summarize("Servicio operando con normalidad en toda la red.", lang: .es, allowCloud: false)
+        XCTAssertTrue(summary.hasPrefix("Resumen claro: "))
     }
 }

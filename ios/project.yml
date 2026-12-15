@@ -38,7 +38,7 @@ targets:
     info:
       path: MetroSD/Info.plist
       properties:
-        CFBundleDisplayName: Metro SD
+        CFBundleDisplayName: Movilízate RD
         CFBundleDevelopmentRegion: es
         CFBundleLocalizations: [es, en]
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -49,13 +49,13 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
-        NSLocationWhenInUseUsageDescription: "Metro SD usa tu ubicación para encontrar la estación más cercana, trazar la ruta a pie, validar coordenadas y, cuando le preguntas al asistente desde donde estás, calcular la ruta desde ahí."
-        NSMicrophoneUsageDescription: "Metro SD usa el micrófono solo mientras dictas una pregunta al asistente."
-        NSSpeechRecognitionUsageDescription: "Metro SD convierte tu voz en texto para preguntarle al asistente."
+        NSLocationWhenInUseUsageDescription: "Movilízate RD usa tu ubicación para encontrar la estación más cercana, trazar la ruta a pie, validar coordenadas y, cuando le preguntas al asistente desde donde estás, calcular la ruta desde ahí."
+        NSMicrophoneUsageDescription: "Movilízate RD usa el micrófono solo mientras dictas una pregunta al asistente."
+        NSSpeechRecognitionUsageDescription: "Movilízate RD convierte tu voz en texto para preguntarle al asistente."
         LSApplicationQueriesSchemes: [whatsapp]
         CFBundleURLTypes:
           - CFBundleURLName: com.joypawbs.metrosd
-            CFBundleURLSchemes: [metrosd]
+            CFBundleURLSchemes: [movilizaterd, metrosd]
         # Ventana SIT en la pantalla bloqueada y la Dynamic Island (iOS 16.1 o más)
         NSSupportsLiveActivities: true
     settings:
@@ -77,7 +77,7 @@ targets:
     info:
       path: MetroSDWidgets/Info.plist
       properties:
-        CFBundleDisplayName: Metro SD
+        CFBundleDisplayName: Movilízate RD
         CFBundleDevelopmentRegion: es
         CFBundleLocalizations: [es, en]
         CFBundleShortVersionString: $(MARKETING_VERSION)

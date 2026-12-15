@@ -2,23 +2,23 @@
   "fill-specializations": [
     {
       "value": {
-        "automatic-gradient": "srgb:0.04314,0.08627,0.43529,1.00000"
+        "automatic-gradient": "srgb:0.03137,0.34902,0.61961,1.00000"
       }
     },
     {
       "appearance": "dark",
       "value": {
-        "solid": "srgb:0.03922,0.04706,0.12549,1.00000"
+        "solid": "srgb:0.01961,0.12941,0.25490,1.00000"
       }
     }
   ],
   "groups": [
     {
-      "name": "M",
+      "name": "Movilizate",
       "layers": [
         {
-          "image-name": "metro_m.svg",
-          "name": "M",
+          "image-name": "movilizate_mark.png",
+          "name": "Movilizate",
           "glass": true
         }
       ],

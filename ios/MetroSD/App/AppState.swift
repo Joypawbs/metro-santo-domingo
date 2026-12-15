@@ -200,6 +200,7 @@ final class AppState: ObservableObject {
     // Asistente
     @Published var chat: [ChatMessage] { didSet { LocalStore.save(Array(chat.suffix(20)), "chat") } }
     @Published var assistantMode: AssistantMode = .fast
+    @Published var aiCloudConsent: Bool { didSet { LocalStore.save(aiCloudConsent, "aiCloudConsent") } }
     /// Pregunta que otra pantalla manda al asistente ("Explicar con IA", "Preguntar a la IA")
     @Published var pendingQuestion: String?
 
@@ -225,6 +226,7 @@ final class AppState: ObservableObject {
         reports = LocalStore.load([String: CommunityReport].self, "reports") ?? [:]
         validations = LocalStore.load([StationValidation].self, "validations") ?? []
         chat = LocalStore.load([ChatMessage].self, "chat") ?? []
+        aiCloudConsent = LocalStore.load(Bool.self, "aiCloudConsent") ?? false
         // Una ruta guardada que ya no existe en la red no debe romper el planificador
         if red.station(originId) == nil { originId = "T2_LOS_ALCARRIZOS" }
         if red.station(destinationId) == nil { destinationId = "L1_AMIN_ABEL" }
@@ -279,7 +281,7 @@ final class AppState: ObservableObject {
     // MARK: Enlaces profundos (Widgets)
 
     func handleDeepLink(_ url: URL) {
-        guard url.scheme == "metrosd" else { return }
+        guard url.scheme == "movilizaterd" || url.scheme == "metrosd" else { return }
         switch url.host {
         case "ruta":
             tab = .ruta
@@ -471,6 +473,7 @@ final class AppState: ObservableObject {
         reports = [:]
         validations = []
         chat = []
+        aiCloudConsent = false
         resetWindow()
         showToast(t("Datos borrados", "Data erased"))
     }

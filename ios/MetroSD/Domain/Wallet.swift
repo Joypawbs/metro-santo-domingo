@@ -169,8 +169,8 @@ enum WalletLogic {
         ]
         let subtitles: [NfcScenario: String] = [
             .metro: isBank
-                ? lang.pick("Pago contactless simulado · RD$\(costInt) (sin saldo en app)", "Simulated contactless tap · RD$\(costInt) (no balance tracked)")
-                : lang.pick("Pago NFC simulado · RD$\(costInt)", "Simulated NFC payment · RD$\(costInt)"),
+                ? lang.pick("Paso contactless anotado · RD$\(costInt) (sin saldo en app)", "Contactless ride logged · RD$\(costInt) (no balance tracked)")
+                : lang.pick("Pasaje anotado · RD$\(costInt)", "Ride logged · RD$\(costInt)"),
             .freeTransfer: lang.pick("Transferencia sin costo adicional (RD$0)", "No extra fare transfer (RD$0)"),
             .sit: isBank
                 ? lang.pick("Ventana integrada de \(fares.integratedWindowMinutes) min (contactless)", "\(fares.integratedWindowMinutes)-min integrated window (contactless)")

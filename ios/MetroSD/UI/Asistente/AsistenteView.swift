@@ -7,6 +7,8 @@ struct AsistenteView: View {
     @EnvironmentObject private var app: AppState
     @State private var input = ""
     @State private var thinking = false
+    @State private var pendingConsentPrompt: String? = nil
+    @State private var showCloudConsent = false
     @StateObject private var speaker = Speaker()
     @StateObject private var dictation = Dictation()
     @FocusState private var focused: Bool
@@ -83,6 +85,27 @@ struct AsistenteView: View {
         .onDisappear {
             dictation.stop()
             speaker.stop()
+        }
+        .alert(app.t("Usar asistente en la nube (Gemini)", "Use cloud assistant (Gemini)"), isPresented: $showCloudConsent) {
+            Button(app.t("Aceptar y enviar", "Accept & send")) {
+                app.aiCloudConsent = true
+                if let prompt = pendingConsentPrompt {
+                    pendingConsentPrompt = nil
+                    Task { await send(prompt, forceLocal: false) }
+                }
+            }
+            Button(app.t("Solo motor local", "Offline engine only")) {
+                if let prompt = pendingConsentPrompt {
+                    pendingConsentPrompt = nil
+                    Task { await send(prompt, forceLocal: true) }
+                }
+            }
+            Button(app.t("Cancelar", "Cancel"), role: .cancel) {
+                pendingConsentPrompt = nil
+            }
+        } message: {
+            Text(app.t("Tus preguntas (y tu ubicación solo si usas Mapas o preguntas «desde donde estoy») se envían a Google Gemini mediante un proxy anónimo. También puedes usar solo el motor local sin conexión. Puedes cambiar esto en Ajustes → Privacidad.",
+                       "Your questions (and your location only if you use Maps or ask “from where I am”) are sent to Google Gemini via an anonymous proxy. You can also use the offline local engine only. Change this anytime in Settings → Privacy."))
         }
     }
 
@@ -180,9 +203,14 @@ struct AsistenteView: View {
         .overlay(alignment: .top) { Divider() }
     }
 
-    private func send(_ raw: String) async {
+    private func send(_ raw: String, forceLocal: Bool = false) async {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !thinking else { return }
+        if !forceLocal, Gemini.isAvailable, !app.aiCloudConsent {
+            pendingConsentPrompt = text
+            showCloudConsent = true
+            return
+        }
         if dictation.isRecording { await dictation.toggle(lang: app.lang) }
         input = ""
         focused = false
@@ -200,7 +228,8 @@ struct AsistenteView: View {
                                                    in: app.red, onlyStepFree: app.requireStepFree)
         }
         let reply = await Gemini.chat(text, history: history, mode: app.assistantMode, location: coords,
-                                      nearest: nearest, lang: app.lang, requireStepFree: app.requireStepFree, red: app.red)
+                                      nearest: nearest, lang: app.lang, requireStepFree: app.requireStepFree,
+                                      allowCloud: !forceLocal && app.aiCloudConsent, red: app.red)
         thinking = false
         app.chat.append(ChatMessage(
             fromUser: false,
@@ -307,7 +336,7 @@ private struct Bubble: View {
                     }
                     .buttonStyle(.borderless)
                     .accessibilityLabel(app.t("Copiar respuesta", "Copy answer"))
-                    Button { Task { await speaker.toggle(message.text, id: message.id.uuidString, lang: app.lang) } } label: {
+                    Button { Task { await speaker.toggle(message.text, id: message.id.uuidString, lang: app.lang, allowCloud: app.aiCloudConsent) } } label: {
                         Image(systemName: isSpeakingThis ? "stop.circle" : "speaker.wave.2")
                     }
                     .buttonStyle(.borderless)

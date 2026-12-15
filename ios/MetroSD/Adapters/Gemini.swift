@@ -152,7 +152,7 @@ enum Gemini {
         let lines = red.lines.map { "\($0.shortCode): \($0.nameEs) (\($0.corridorDescriptionEs)) [\($0.operationalStatus.rawValue)]" }
             .joined(separator: " | ")
         return """
-        Eres un asistente inteligente de movilidad para el Metro de Santo Domingo y el Teleférico de Santo Domingo, dentro de una app independiente que NO es oficial ni está afiliada a OPRET, FITRAM ni al SIT. Hablas en español dominicano claro, respetuoso, cercano y preciso.
+        Eres un asistente inteligente de movilidad urbana en Santo Domingo dentro de Movilízate RD, una app guía independiente que NO es oficial ni está afiliada a OPRET, FITRAM ni al SIT. Hablas en español dominicano claro, respetuoso, cercano y preciso.
 
         REGLAS ESTRICTAS DE VERACIDAD Y CERO ALUCINACIÓN:
         1. SOLO responde con base en los DATOS OFICIALES JSON cargados a continuación y el cálculo determinista del grafo de estaciones.
@@ -175,13 +175,17 @@ enum Gemini {
         let text: String
     }
 
-    /// Chat del asistente. Nunca lanza error: si Gemini falla, responde el motor local.
+    /// Chat del asistente. Nunca lanza error: si Gemini falla o falta consentimiento, responde el motor local.
     static func chat(_ message: String, history: [Turn], mode: AssistantMode, location: Coordinates?,
                      nearest: NearestStation? = nil, lang: Lang = .es, requireStepFree: Bool = false,
-                     red: TransitNetwork) async -> AssistantReply {
+                     allowCloud: Bool = true, red: TransitNetwork) async -> AssistantReply {
         // "Desde donde estoy…" sale de la estación más cercana; si no, el motor local de siempre
         let local = HereRouting.answer(message, nearest: nearest, red: red, lang: lang, requireStepFree: requireStepFree)
             ?? TransitEngine.offlineAnswer(message, in: red)
+        guard allowCloud else {
+            print("ASISTENTE_FUENTE=local motivo=consent")
+            return AssistantReply(text: local.replyText, links: [], route: local.matchedRoute, source: "local", fallback: nil)
+        }
         guard isAvailable else {
             print("ASISTENTE_FUENTE=local motivo=noKey")
             return AssistantReply(text: local.replyText, links: [], route: local.matchedRoute, source: "local", fallback: .noKey)
@@ -243,8 +247,8 @@ enum Gemini {
     }
 
     /// Resumen de un aviso en 2 puntos (como /api/ai/quick-summary)
-    static func summarize(_ text: String, lang: Lang) async -> String {
-        guard isAvailable else { return lang.pick("Resumen claro: ", "Plain summary: ") + String(text.prefix(220)) + "..." }
+    static func summarize(_ text: String, lang: Lang, allowCloud: Bool = true) async -> String {
+        guard allowCloud, isAvailable else { return lang.pick("Resumen claro: ", "Plain summary: ") + String(text.prefix(220)) + "..." }
         let prompt = lang == .es
             ? "Resume este aviso oficial de transporte de Santo Domingo en 2 puntos breves y muy fáciles de entender para cualquier ciudadano, sin agregar datos que no estén en el texto:\n\n\(text)"
             : "Summarize this official Santo Domingo transit notice into 2 short, easy-to-understand bullet points without adding any unstated facts:\n\n\(text)"
@@ -254,8 +258,8 @@ enum Gemini {
     }
 
     /// Voz de Gemini TTS como WAV listo para reproducir, o nil (entonces se usa la voz del sistema)
-    static func speech(_ text: String) async -> Data? {
-        guard isAvailable else { return nil }
+    static func speech(_ text: String, allowCloud: Bool = true) async -> Data? {
+        guard allowCloud, isAvailable else { return nil }
         let cleaned = text
             .replacingOccurrences(of: #"\[([^\]]+)\]\(https?://[^\s)]+\)"#, with: "$1", options: .regularExpression)
             .replacingOccurrences(of: #"https?://[^\s)<>]+"#, with: "", options: .regularExpression)

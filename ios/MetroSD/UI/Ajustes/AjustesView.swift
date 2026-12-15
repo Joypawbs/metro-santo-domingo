@@ -9,18 +9,20 @@ struct AjustesView: View {
         Form {
             Section {
                 VStack(spacing: Space.m) {
-                    HStack(spacing: Space.l) {
-                        MetroGlassBadge(size: 64)
-                        Image("TelefericoT").resizable().renderingMode(.template).scaledToFit()
-                            .foregroundStyle(.white)
-                            .padding(14)
-                            .frame(width: 64, height: 64)
-                            .adaptiveGlass(.regular.tint(Brand.telefericoBlue.opacity(0.85)), in: Circle())
-                            .accessibilityLabel(app.t("Teleférico", "Cable Car"))
-                    }
-                    Text("Metro SD").font(.title2.bold())
-                    Text(app.t("Proyecto independiente. No es una app oficial de OPRET, FITRAM ni del Gobierno dominicano. Los logos se usan solo para identificar el sistema de transporte.",
-                               "Independent project. Not an official app of OPRET, FITRAM or the Dominican Government. Logos are used only to identify the transit system."))
+                    Image("AppLogo")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 76, height: 76)
+                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .strokeBorder(.white.opacity(0.25), lineWidth: 0.75)
+                        }
+                        .shadow(color: .black.opacity(0.14), radius: 8, y: 3)
+                        .accessibilityHidden(true)
+                    Text("Movilízate RD").font(.title2.bold())
+                    Text(app.t("Guía independiente de movilidad urbana en Santo Domingo. No es una app oficial ni está afiliada a OPRET, FITRAM ni al Gobierno dominicano.",
+                               "Independent urban transit guide for Santo Domingo. Not an official app and not affiliated with OPRET, FITRAM, or the Dominican Government."))
                         .font(.footnote).foregroundStyle(Brand.subtle).multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
@@ -231,6 +233,23 @@ struct PrivacidadView: View {
                           "When a proxy is configured, your questions go through a Cloudflare Worker with an anonymous random ID (no account or key in the app) to Gemini. On launch, the app may also check GitHub for updated service schedules."))
                 row("mic", app.t("Dictado", "Dictation"),
                     app.t("El reconocimiento de voz lo hace Apple y solo mientras grabas.", "Speech recognition is done by Apple, only while recording."))
+            }
+            if Gemini.isAvailable {
+                Section {
+                    Toggle(isOn: $app.aiCloudConsent) {
+                        Label(app.t("Asistente en la nube (Gemini)", "Cloud assistant (Gemini)"), systemImage: "cloud")
+                    }
+                } footer: {
+                    Text(app.t("Si está desactivado, todas tus preguntas se responden localmente sin salir de tu teléfono.",
+                               "When turned off, all questions are answered locally without leaving your phone."))
+                }
+            }
+            if let policyURL = URL(string: "https://github.com/Joypawbs/metro-santo-domingo/blob/main/docs/privacidad.md") {
+                Section {
+                    Link(destination: policyURL) {
+                        Label(app.t("Política de privacidad completa", "Full privacy policy"), systemImage: "doc.text")
+                    }
+                }
             }
             Section {
                 Button(app.t("Borrar todos mis datos", "Erase all my data"), role: .destructive) { confirmErase = true }
