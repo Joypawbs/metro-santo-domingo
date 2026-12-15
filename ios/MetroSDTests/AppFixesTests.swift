@@ -213,12 +213,12 @@ final class AppFixesTests: XCTestCase {
         """
         let blocks = ChatStepParser.parse(sample)
         XCTAssertEqual(blocks.count, 4)
-        XCTAssertEqual(blocks[0], .paragraph([.text("Con mucho gusto te guío:")]))
+        XCTAssertEqual(blocks[0], .paragraph(tokens: [.text("Con mucho gusto te guío:")]))
         XCTAssertEqual(blocks[1], .numberedStep(number: 1, tokens: [.bold("Aborda en BlueMall"), .text(": recorre 3 paradas.")]))
         XCTAssertEqual(blocks[2], .numberedStep(number: 2, tokens: [
             .bold("Transborda en La Feria"), .text(": valida en "), .link(label: "OPRET", url: "https://www.opret.gob.do"), .text(".")
         ]))
-        XCTAssertEqual(blocks[3], .bullet([.bold("Tarifa integrada"), .text(": RD$35.00 en 90 minutos.")]))
+        XCTAssertEqual(blocks[3], .bullet(tokens: [.bold("Tarifa integrada"), .text(": RD$35.00 en 90 minutos.")]))
     }
 
     func testRemasteredGeminiPromptAndOfflineSteps() {
