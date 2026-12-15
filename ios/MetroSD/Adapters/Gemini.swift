@@ -247,8 +247,8 @@ enum Gemini {
     }
 
     /// Resumen de un aviso en 2 puntos (como /api/ai/quick-summary)
-    static func summarize(_ text: String, lang: Lang) async -> String {
-        guard isAvailable else { return lang.pick("Resumen claro: ", "Plain summary: ") + String(text.prefix(220)) + "..." }
+    static func summarize(_ text: String, lang: Lang, allowCloud: Bool = true) async -> String {
+        guard allowCloud, isAvailable else { return lang.pick("Resumen claro: ", "Plain summary: ") + String(text.prefix(220)) + "..." }
         let prompt = lang == .es
             ? "Resume este aviso oficial de transporte de Santo Domingo en 2 puntos breves y muy fáciles de entender para cualquier ciudadano, sin agregar datos que no estén en el texto:\n\n\(text)"
             : "Summarize this official Santo Domingo transit notice into 2 short, easy-to-understand bullet points without adding any unstated facts:\n\n\(text)"
@@ -258,8 +258,8 @@ enum Gemini {
     }
 
     /// Voz de Gemini TTS como WAV listo para reproducir, o nil (entonces se usa la voz del sistema)
-    static func speech(_ text: String) async -> Data? {
-        guard isAvailable else { return nil }
+    static func speech(_ text: String, allowCloud: Bool = true) async -> Data? {
+        guard allowCloud, isAvailable else { return nil }
         let cleaned = text
             .replacingOccurrences(of: #"\[([^\]]+)\]\(https?://[^\s)]+\)"#, with: "$1", options: .regularExpression)
             .replacingOccurrences(of: #"https?://[^\s)<>]+"#, with: "", options: .regularExpression)

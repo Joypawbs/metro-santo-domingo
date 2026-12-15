@@ -336,7 +336,7 @@ private struct Bubble: View {
                     }
                     .buttonStyle(.borderless)
                     .accessibilityLabel(app.t("Copiar respuesta", "Copy answer"))
-                    Button { Task { await speaker.toggle(message.text, id: message.id.uuidString, lang: app.lang) } } label: {
+                    Button { Task { await speaker.toggle(message.text, id: message.id.uuidString, lang: app.lang, allowCloud: app.aiCloudConsent) } } label: {
                         Image(systemName: isSpeakingThis ? "stop.circle" : "speaker.wave.2")
                     }
                     .buttonStyle(.borderless)

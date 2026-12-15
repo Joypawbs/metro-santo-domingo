@@ -45,7 +45,7 @@ struct TarifasView: View {
                     Image(systemName: "chevron.down").rotationEffect(.degrees(clarificationOpen ? 180 : 0))
                 }
                 .buttonStyle(.plain)
-                Button { Task { await speaker.toggle(text, id: "clarification", lang: app.lang) } } label: {
+                Button { Task { await speaker.toggle(text, id: "clarification", lang: app.lang, allowCloud: app.aiCloudConsent) } } label: {
                     Image(systemName: speaker.speakingId == "clarification" ? "stop.fill" : "speaker.wave.2.fill")
                 }
                 .adaptiveGlassButton()
@@ -328,7 +328,7 @@ struct TarifasView: View {
                             Button {
                                 Task {
                                     summarizing = n.id
-                                    summaries[n.id] = await Gemini.summarize(app.t(n.bodyEs, n.bodyEn), lang: app.lang)
+                                    summaries[n.id] = await Gemini.summarize(app.t(n.bodyEs, n.bodyEn), lang: app.lang, allowCloud: app.aiCloudConsent)
                                     summarizing = nil
                                 }
                             } label: {

@@ -140,4 +140,12 @@ final class AppFixesTests: XCTestCase {
         XCTAssertNil(UIImage(named: "MetroM"))
         XCTAssertNil(UIImage(named: "TelefericoT"))
     }
+
+    func testSpeechAndSummarizeRespectAllowCloudFalse() async {
+        let wav = await Gemini.speech("Hola Santo Domingo", allowCloud: false)
+        XCTAssertNil(wav)
+
+        let summary = await Gemini.summarize("Servicio operando con normalidad en toda la red.", lang: .es, allowCloud: false)
+        XCTAssertTrue(summary.hasPrefix("Resumen claro: "))
+    }
 }

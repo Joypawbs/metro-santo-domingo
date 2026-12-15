@@ -28,7 +28,7 @@ final class Speaker: NSObject, ObservableObject, AVAudioPlayerDelegate, AVSpeech
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    func toggle(_ text: String, id: String = "default", lang: Lang) async {
+    func toggle(_ text: String, id: String = "default", lang: Lang, allowCloud: Bool = false) async {
         if speakingId == id { stop(); return }
         stop()
         generation += 1
@@ -44,7 +44,8 @@ final class Speaker: NSObject, ObservableObject, AVAudioPlayerDelegate, AVSpeech
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         try? AVAudioSession.sharedInstance().setActive(true)
 
-        if let wav = await Gemini.speech(clean),
+        if allowCloud,
+           let wav = await Gemini.speech(clean, allowCloud: allowCloud),
            token == generation, speakingId == id,
            let p = try? AVAudioPlayer(data: wav) {
             player = p
