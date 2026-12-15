@@ -27,6 +27,7 @@ struct FareRule: Codable, Hashable, Sendable {
     let nameEn: String
     let amountDOP: Int
     let transferWindowMinutes: Int
+    let appliesToModes: [LineMode]
     let requiresIntegratedTurnstile: Bool
     let descriptionEs: String
     let descriptionEn: String
@@ -159,6 +160,7 @@ struct Line: Codable, Hashable, Identifiable, Sendable {
     let scheduleSummaryEn: String
     let verificationStatus: VerificationStatus
     let officialSource: String?
+    let fareRuleId: String?
 }
 
 struct ServiceNotice: Codable, Hashable, Identifiable, Sendable {

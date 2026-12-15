@@ -389,11 +389,11 @@ enum FareCalculator {
     /// El total siempre es el del motor (route.fareDOP); aquí solo se explica cómo se cobra
     static func breakdown(for route: TransitRoute, fares: FareTable) -> FareBreakdown {
         let integrated = route.requires90MinTimer
+        let isBusOnly = !route.linesUsed.isEmpty && route.linesUsed.allSatisfy(TransitEngine.isBusLine)
         guard integrated else {
-            let isBusOnly = !route.linesUsed.isEmpty && route.linesUsed.allSatisfy(TransitEngine.isBusLine)
             if isBusOnly {
                 return FareBreakdown(
-                    items: [FareItem(labelEs: "Viaje sencillo en autobús (OMSA / SIT)", labelEn: "Single bus ride (OMSA / SIT)", amountDOP: route.fareDOP)],
+                    items: [FareItem(labelEs: "Viaje sencillo en autobús OMSA", labelEn: "Single OMSA bus ride", amountDOP: route.fareDOP)],
                     totalDOP: route.fareDOP, integrated: false,
                     multi10PerTripDOP: nil, multi20PerTripDOP: nil)
             }
@@ -401,6 +401,12 @@ enum FareCalculator {
                 items: [FareItem(labelEs: "Viaje en Metro / Teleférico", labelEn: "Metro / Cable Car ride", amountDOP: route.fareDOP)],
                 totalDOP: route.fareDOP, integrated: false,
                 multi10PerTripDOP: Double(fares.multi10DOP) / 10, multi20PerTripDOP: Double(fares.multi20DOP) / 20)
+        }
+        if isBusOnly && route.segments.allSatisfy({ !$0.isTransfer }) {
+            return FareBreakdown(
+                items: [FareItem(labelEs: "Tarifa integrada del corredor", labelEn: "Integrated corridor fare", amountDOP: route.fareDOP)],
+                totalDOP: route.fareDOP, integrated: true,
+                multi10PerTripDOP: nil, multi20PerTripDOP: nil)
         }
         // Entradas: la primera más cada bus de corredor dentro de la ruta o, si la ruta usa el corredor
         // como alimentador al inicio o al final, cada corredor nombrado; o los torniquetes integrados

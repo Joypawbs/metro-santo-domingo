@@ -101,6 +101,7 @@ export interface TransitLine {
   scheduleSummaryEn: string;
   verificationStatus: VerificationStatus;
   officialSource?: string;
+  fareRuleId?: string;
 }
 
 export interface OfficialServiceNotice {
@@ -173,19 +174,20 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
     },
     busSingle: {
       id: 'FARE_BUS_SINGLE',
-      nameEs: 'Viaje Sencillo Autobús OMSA / SIT',
-      nameEn: 'Single OMSA / SIT Bus Ride',
+      nameEs: 'Viaje Sencillo Autobús OMSA',
+      nameEn: 'Single OMSA Bus Ride',
       amountDOP: 15,
       currency: 'DOP',
       transferWindowMinutes: 0,
-      appliesToModes: ['OMSA', 'CORREDOR_SIT'],
+      appliesToModes: ['OMSA'],
       requiresIntegratedTurnstile: false,
       descriptionEs:
-        'Pasaje sencillo de referencia de RD$15.00 por viaje en autobús OMSA sin combinar con Metro ni Teleférico (algunos corredores reformados SIT y el EBus Cultural cobran RD$35.00 con validación electrónica integrada). Al combinar autobús con Metro o Teleférico aplica la tarifa integrada de RD$35.00 en 90 minutos.',
+        'Pasaje sencillo oficial de RD$15.00 por viaje en corredores estándar de la OMSA (Kennedy, Luperón, Lincoln, Ciudad Juan Bosch, La Nueva Barquita y Domingo Savio) sin combinar con Metro ni Teleférico. Los Corredores SIT, el EBus Cultural y el Corredor OMSA 27 de Febrero cobran la tarifa integrada de RD$35.00 (90 minutos con pago electrónico).',
       descriptionEn:
-        'Reference RD$15.00 single fare per OMSA bus ride without combining with Metro or Cable Car (reformed SIT corridors and the Cultural EBus charge RD$35.00 with integrated electronic validation). When combining bus with Metro or Cable Car, the RD$35.00 90-minute integrated fare applies.',
+        'Official RD$15.00 single fare per ride on standard OMSA corridors (Kennedy, Luperón, Lincoln, Ciudad Juan Bosch, La Nueva Barquita, and Domingo Savio) without combining with Metro or Cable Car. SIT Corridors, the Cultural EBus, and the OMSA 27 de Febrero Corridor charge the RD$35.00 integrated fare (90 minutes with electronic payment).',
       verificationStatus: 'VERIFIED',
-      officialSource: 'OMSA — Preguntas Frecuentes (https://omsa.gob.do/faqs/)',
+      officialSource:
+        'OMSA — Preguntas Frecuentes (https://omsa.gob.do/faqs/) y Corredor Abraham Lincoln (https://omsa.gob.do/noticias/omsa-inicia-formalmente-operaciones-en-av-abraham-lincoln-con-transporte-gratis-este-lunes/)',
       verifiedAt: '2026-12-15',
     },
     integratedSit: {
@@ -356,6 +358,7 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       verificationStatus: 'VERIFIED',
       officialSource:
         'Presidencia RD / INTRANT — Inauguración Corredor Núñez de Cáceres (https://presidencia.gob.do/noticias/abinader-encabeza-inauguracion-corredor-nunez-de-caceres-beneficiara-mas-10-mil-usuarios)',
+      fareRuleId: 'FARE_SIT_INTEGRATED_90M',
     },
     {
       id: 'SIT_WC',
@@ -372,6 +375,7 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       verificationStatus: 'VERIFIED',
       officialSource:
         'Presidencia RD / INTRANT — Inauguración Corredor Churchill (https://presidencia.gob.do/noticias/presidente-abinader-inaugura-corredor-churchill-que-introduce-47-autobuses-de-90-pasajeros)',
+      fareRuleId: 'FARE_SIT_INTEGRATED_90M',
     },
     {
       id: 'SIT_CG',
@@ -388,6 +392,7 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       verificationStatus: 'VERIFIED',
       officialSource:
         'Presidencia RD / INTRANT — Inauguración Corredor Charles de Gaulle (https://presidencia.gob.do/noticias/presidente-abinader-inaugura-corredor-charles-de-gaulle)',
+      fareRuleId: 'FARE_SIT_INTEGRATED_90M',
     },
     {
       id: 'SIT_IN',
@@ -403,7 +408,8 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       scheduleSummaryEn: 'Mon–Sun 5:00 AM – 11:00 PM · 68 buses every ~6 min · RD$35 integrated fare.',
       verificationStatus: 'VERIFIED',
       officialSource:
-        'Presidencia RD / INTRANT — Puesta en marcha Corredor Independencia (https://presidencia.gob.do/noticias/presidente-luis-abinader-pone-en-marcha-el-corredor-independencia-y-amplia-el-sistema)',
+        'INTRANT / Presidencia RD — Corredor Independencia tarifa única RD$35 (https://www.intrant.gob.do/categoria/noticias/presidente-luis-abinader-pone-en-marcha-el-corredor-independencia-y-amplia-el-sistema-integrado-de-transporte)',
+      fareRuleId: 'FARE_SIT_INTEGRATED_90M',
     },
     {
       id: 'OMSA_27',
@@ -420,6 +426,7 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       verificationStatus: 'VERIFIED',
       officialSource:
         'OMSA — Tarifa integrada Corredor 27 de Febrero (https://omsa.gob.do/noticias/omsa-iniciara-este-lunes-el-cobro-de-la-tarifa-integrada-de-rd35-00-en-el-corredor-27-de-febrero/)',
+      fareRuleId: 'FARE_SIT_INTEGRATED_90M',
     },
     {
       id: 'OMSA_JFK',
@@ -463,8 +470,8 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       corridorDescriptionEs: 'Jardín Botánico / Arroyo Hondo ↔ La Feria / Malecón',
       corridorDescriptionEn: 'Botanical Garden / Arroyo Hondo ↔ La Feria / Malecón',
       operationalStatus: 'OPERATIONAL',
-      scheduleSummaryEs: 'Lunes a Sábado 6:00 AM – 10:00 PM · Domingos 6:30 AM – 9:30 PM · pago electrónico integrado.',
-      scheduleSummaryEn: 'Mon–Sat 6:00 AM – 10:00 PM · Sun 6:30 AM – 9:30 PM · integrated electronic fare.',
+      scheduleSummaryEs: 'Lunes a Sábado 6:00 AM – 10:00 PM · Domingos 6:30 AM – 9:30 PM · pasaje sencillo OMSA RD$15 (integrada RD$35 al combinar).',
+      scheduleSummaryEn: 'Mon–Sat 6:00 AM – 10:00 PM · Sun 6:30 AM – 9:30 PM · standard OMSA RD$15 fare (RD$35 integrated when transferring).',
       verificationStatus: 'VERIFIED',
       officialSource:
         'OMSA — Inicio de operaciones Corredor C19 Abraham Lincoln (https://omsa.gob.do/noticias/omsa-inicia-formalmente-operaciones-en-av-abraham-lincoln-con-transporte-gratis-este-lunes/)',
@@ -511,8 +518,8 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       corridorDescriptionEs: 'Nuevo Domingo Savio ↔ Gualey (Eduardo Brito) / Av. Duarte',
       corridorDescriptionEn: 'Nuevo Domingo Savio ↔ Gualey (Eduardo Brito) / Av. Duarte',
       operationalStatus: 'OPERATIONAL',
-      scheduleSummaryEs: 'Lunes a Domingo 6:00 AM – 10:00 PM · intervalos ~8–10 min · tarifa integrada RD$35.',
-      scheduleSummaryEn: 'Mon–Sun 6:00 AM – 10:00 PM · ~8–10 min headways · RD$35 integrated fare.',
+      scheduleSummaryEs: 'Lunes a Domingo 6:00 AM – 10:00 PM · relanzado Sep 2026 con 10 autobuses reformados conectados a Gualey (Eduardo Brito).',
+      scheduleSummaryEn: 'Mon–Sun 6:00 AM – 10:00 PM · relaunched Sep 2026 with 10 refurbished buses linking Gualey (Eduardo Brito).',
       verificationStatus: 'VERIFIED',
       officialSource:
         'OMSA — Relanzamiento Corredor Domingo Savio (https://omsa.gob.do/noticias/omsa-relanza-corredor-domingo-savio-con-10-autobuses-reformados/)',
@@ -532,6 +539,7 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       verificationStatus: 'VERIFIED',
       officialSource:
         'OMSA — Tarifa integrada EBus Cultural Eléctrico (https://omsa.gob.do/noticias/a-partir-de-este-21-de-octubre-omsa-iniciara-cobro-de-tarifa-integrada-de-35-pesos-en-el-ebus-cultural/)',
+      fareRuleId: 'FARE_SIT_INTEGRATED_90M',
     },
     {
       id: 'T3',

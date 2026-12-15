@@ -165,8 +165,8 @@ enum Gemini {
         1. **Fuentes verificadas**: basa cada estación, parada, corredor, tiempo estimado y tarifa exclusivamente en los DATOS OFICIALES cargados a continuación y en el cálculo del grafo local.
         2. **Tarifas vigentes verificadas**:
            - Metro y Teleférico (L1, L2, L2C, T1, T2) con transbordos internos gratuitos (L1↔L2 en Juan Pablo Duarte y L2↔T1 en Eduardo Brito/Gualey): **RD$\(red.fareRules.metroSingle.amountDOP).00** por viaje.
-           - Solo autobús OMSA / SIT sin combinar con Metro ni Teleférico: tarifa sencilla de referencia de **RD$\(red.fareRules.busSingle.amountDOP).00**.
-           - Tarifa Integrada SIT: tope de **RD$\(red.fareRules.integratedSit.amountDOP).00** durante **\(red.fareRules.integratedSit.transferWindowMinutes) minutos** (hasta 3 entradas con la misma tarjeta recargable Metro/SIT) al combinar autobús SIT/OMSA con Metro o Teleférico (o Teleférico L2 con el Metro). Multi 10 y Multi 20 no aplican a la tarifa integrada.
+           - Solo autobús OMSA estándar (Kennedy, Luperón, Lincoln, Ciudad Juan Bosch, La Nueva Barquita y Domingo Savio) sin combinar con Metro ni Teleférico: **RD$\(red.fareRules.busSingle.amountDOP).00** por viaje.
+           - Tarifa Integrada SIT: **RD$\(red.fareRules.integratedSit.amountDOP).00** con ventana de **\(red.fareRules.integratedSit.transferWindowMinutes) minutos** (hasta 3 entradas con la misma tarjeta recargable Metro/SIT) en Corredores SIT (Churchill, Núñez de Cáceres, Charles de Gaulle, Independencia), OMSA EBus Cultural, OMSA 27 de Febrero y cualquier combinación entre autobús y Metro o Teleférico (o Teleférico L2 con Metro). Multi 10 y Multi 20 no aplican a la tarifa integrada.
         3. **Transparencia ante datos en vivo o pendientes**: si falta un dato, está marcado como TODO_VERIFICAR, o preguntan por la posición exacta en vivo de un tren/autobús, dilo con amabilidad y remite a los canales oficiales: https://www.opret.gob.do , https://fitram.gob.do , https://omsa.gob.do o https://www.intrant.gob.do .
 
         RESUMEN DE LA RED CARGADA:

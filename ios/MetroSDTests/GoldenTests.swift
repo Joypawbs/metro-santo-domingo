@@ -62,7 +62,7 @@ final class GoldenTests: XCTestCase {
             let regla = g["regla"] as! String
             let r: TransitRoute
             if regla == red.fareRules.busSingle.id {
-                r = TransitEngine.route(from: "OMSA_27_LAS_CAOBAS", to: "OMSA_27_MAXIMO_GOMEZ", in: red)!
+                r = TransitEngine.route(from: "OMSA_LIN_BOTANICO", to: "OMSA_LIN_FERIA", in: red)!
             } else if regla == red.fareRules.metroSingle.id {
                 r = TransitEngine.route(from: "L1_MAMA_TINGO", to: "L1_CENTRO_DE_LOS_HEROES",
                                         options: RouteOptions(includeBusCorridor: false), in: red)!

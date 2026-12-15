@@ -155,9 +155,14 @@ struct FareBreakdownLine: View {
             Image(systemName: breakdown.integrated ? "arrow.triangle.merge" : (breakdown.multi10PerTripDOP == nil ? "bus.fill" : "tram.fill"))
                 .foregroundStyle(.tint)
             if breakdown.integrated {
-                let parts = breakdown.items.map { Money.rd($0.amountDOP) }.joined(separator: " + ")
-                Text(app.t("\(parts) = tope \(Money.rd(breakdown.totalDOP)) en \(f.integratedWindowMinutes) min, misma tarjeta recargable",
-                           "\(parts) = \(Money.rd(breakdown.totalDOP)) cap within \(f.integratedWindowMinutes) min, same reloadable card"))
+                if breakdown.items.count == 1 {
+                    Text(app.t("\(Money.rd(breakdown.totalDOP)) · tarifa integrada válida \(f.integratedWindowMinutes) min para transbordar",
+                               "\(Money.rd(breakdown.totalDOP)) · integrated fare valid \(f.integratedWindowMinutes) min for transfers"))
+                } else {
+                    let parts = breakdown.items.map { Money.rd($0.amountDOP) }.joined(separator: " + ")
+                    Text(app.t("\(parts) = tope \(Money.rd(breakdown.totalDOP)) en \(f.integratedWindowMinutes) min, misma tarjeta recargable",
+                               "\(parts) = \(Money.rd(breakdown.totalDOP)) cap within \(f.integratedWindowMinutes) min, same reloadable card"))
+                }
             } else if let m10 = breakdown.multi10PerTripDOP {
                 Text(app.t("\(Money.rd(breakdown.totalDOP)) por viaje · transbordos internos gratis · con Multi 10: \(Money.rd(m10))",
                            "\(Money.rd(breakdown.totalDOP)) per ride · free internal transfers · with Multi 10: \(Money.rd(m10))"))

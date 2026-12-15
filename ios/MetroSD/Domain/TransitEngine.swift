@@ -120,12 +120,17 @@ enum TransitEngine {
         let single = red.fareRules.metroSingle
         let bus = red.fareRules.busSingle
         let integrated = red.fareRules.integratedSit
-        // La tarifa integrada aplica solo al combinar modos (bus + Metro/Teleférico, o T2 con otra línea)
+        // La tarifa integrada aplica en corredores SIT/EBus/27 de Febrero (regla en dataset) o al combinar modos
+        let usedLines = linesUsed.compactMap { red.line($0) }
         let usesBus = linesUsed.contains(where: isBusLine)
         let usesRailOrCable = linesUsed.contains { !isBusLine($0) }
         let usesT2Multimodal = linesUsed.contains("T2") && linesUsed.count > 1
+        let usesIntegratedBusLine = usedLines.contains { line in
+            line.fareRuleId == integrated.id || (isBusLine(line.id) && !bus.appliesToModes.contains(line.mode))
+        }
         let triggersIntegrated =
-            (usesBus && usesRailOrCable)
+            usesIntegratedBusLine
+            || (usesBus && usesRailOrCable)
             || usesT2Multimodal
             || (usesRailOrCable && (busCorridorUsed || integratedTurnstileTransfers > 0))
         if triggersIntegrated {
@@ -137,8 +142,8 @@ enum TransitEngine {
         if usesBus {
             return FareEvaluation(
                 fareDOP: bus.amountDOP, fareRuleAppliedId: bus.id, requires90MinTimer: false,
-                fareExplanationEs: "Aplica \(bus.nameEs) (RD$\(bus.amountDOP).00). La tarifa integrada de RD$\(integrated.amountDOP).00 aplica únicamente al combinar autobús con Metro o Teleférico.",
-                fareExplanationEn: "Applies \(bus.nameEn) (RD$\(bus.amountDOP).00). The RD$\(integrated.amountDOP).00 integrated fare only applies when combining bus with Metro or Cable Car.")
+                fareExplanationEs: "Aplica \(bus.nameEs) (RD$\(bus.amountDOP).00). La tarifa integrada de RD$\(integrated.amountDOP).00 aplica en Corredores SIT, EBus Cultural, Corredor 27 de Febrero y al combinar autobús con Metro o Teleférico.",
+                fareExplanationEn: "Applies \(bus.nameEn) (RD$\(bus.amountDOP).00). The RD$\(integrated.amountDOP).00 integrated fare applies on SIT Corridors, the Cultural EBus, the 27 de Febrero Corridor, and when combining bus with Metro or Cable Car.")
         }
         return FareEvaluation(
             fareDOP: single.amountDOP, fareRuleAppliedId: single.id, requires90MinTimer: false,
@@ -482,8 +487,8 @@ enum TransitEngine {
             return OfflineAnswer(replyText:
                 "Con gusto te detallo las tarifas vigentes del sistema integrado de transporte (datos verificados al \(red.lastVerifiedDate)):\n\n" +
                 "1. **Viaje sencillo en Metro y Teleférico (RD$\(f.metroSingle.amountDOP).00)**: válido por trayecto, con transbordos internos gratuitos sin salir de torniquetes (L1↔L2 en Juan Pablo Duarte y L2↔T1 en Eduardo Brito/Gualey).\n" +
-                "2. **Viaje sencillo en autobús OMSA / SIT (RD$\(f.busSingle.amountDOP).00)**: aplica cuando tu recorrido usa únicamente corredores de autobuses sin combinar con Metro ni Teleférico.\n" +
-                "3. **Tarifa Integrada SIT (tope de RD$\(f.integratedSit.amountDOP).00 en \(f.integratedSit.transferWindowMinutes) minutos)**: cubre hasta tres validaciones consecutivas con la misma tarjeta recargable al combinar autobús SIT/OMSA con Metro o Teleférico (o Teleférico L2 con el Metro).\n" +
+                "2. **Viaje sencillo en autobús OMSA estándar (RD$\(f.busSingle.amountDOP).00)**: aplica cuando tu recorrido usa corredores estándar de OMSA sin combinar con Metro ni Teleférico.\n" +
+                "3. **Tarifa Integrada SIT (RD$\(f.integratedSit.amountDOP).00 en \(f.integratedSit.transferWindowMinutes) minutos)**: aplica en Corredores SIT, OMSA EBus Cultural, OMSA 27 de Febrero y hasta tres validaciones consecutivas con la misma tarjeta recargable al combinar autobús con Metro o Teleférico (o Teleférico L2 con el Metro).\n" +
                 "4. **Tarjeta bancaria sin contacto**: puedes pagar directamente en torniquetes habilitados del Metro con tarjeta Visa o Mastercard contactless (RD$\(f.metroSingle.amountDOP).00 en trayectos ferroviarios).\n\n" +
                 "*Recordatorio*: \(f.uiClarificationBannerEs)",
                 matchedRoute: nil)

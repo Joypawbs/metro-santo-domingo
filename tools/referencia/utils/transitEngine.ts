@@ -133,12 +133,21 @@ export function evaluateRouteFare(
   const busRule = dataset.fareRules.busSingle;
   const integratedRule = dataset.fareRules.integratedSit;
 
-  // La tarifa integrada (tope de RD$35) aplica solo al combinar modos
-  // (autobús SIT/OMSA + Metro/Teleférico, o T2 combinado con otra línea).
+  // La tarifa integrada (RD$35 / 90 min) aplica en líneas cuya regla en el dataset es integrada
+  // (Corredores SIT, EBus Cultural, OMSA 27 de Febrero) o al combinar modos (bus + Metro/Teleférico, o T2 multimodal).
+  const usedLines = linesUsed
+    .map((id) => dataset.lines.find((l) => l.id === id))
+    .filter((l): l is NonNullable<typeof l> => Boolean(l));
   const usesBus = linesUsed.some(isBusLine);
   const usesRailOrCable = linesUsed.some((l) => !isBusLine(l));
   const usesT2Multimodal = linesUsed.includes('T2') && linesUsed.length > 1;
+  const usesIntegratedBusLine = usedLines.some(
+    (line) =>
+      line.fareRuleId === integratedRule.id ||
+      (isBusLine(line.id) && !busRule.appliesToModes.includes(line.mode))
+  );
   const triggersIntegrated =
+    usesIntegratedBusLine ||
     (usesBus && usesRailOrCable) ||
     usesT2Multimodal ||
     (usesRailOrCable && (externalBusCorridorUsed || integratedTurnstileTransfersCount > 0));
@@ -158,8 +167,8 @@ export function evaluateRouteFare(
       fareDOP: busRule.amountDOP,
       fareRuleAppliedId: busRule.id,
       requires90MinTimer: false,
-      fareExplanationEs: `Aplica ${busRule.nameEs} (RD$${busRule.amountDOP}.00). La tarifa integrada de RD$${integratedRule.amountDOP}.00 aplica únicamente al combinar autobús con Metro o Teleférico.`,
-      fareExplanationEn: `Applies ${busRule.nameEn} (RD$${busRule.amountDOP}.00). The RD$${integratedRule.amountDOP}.00 integrated fare only applies when combining bus with Metro or Cable Car.`,
+      fareExplanationEs: `Aplica ${busRule.nameEs} (RD$${busRule.amountDOP}.00). La tarifa integrada de RD$${integratedRule.amountDOP}.00 aplica en Corredores SIT, EBus Cultural, Corredor 27 de Febrero y al combinar autobús con Metro o Teleférico.`,
+      fareExplanationEn: `Applies ${busRule.nameEn} (RD$${busRule.amountDOP}.00). The RD$${integratedRule.amountDOP}.00 integrated fare applies on SIT Corridors, the Cultural EBus, the 27 de Febrero Corridor, and when combining bus with Metro or Cable Car.`,
     };
   }
 
@@ -708,8 +717,8 @@ export function resolveOfflineAssistantQuery(
       replyText:
         `Con gusto te detallo las tarifas vigentes del sistema integrado de transporte (datos verificados al ${dataset.lastVerifiedDate}):\n\n` +
         `1. **Viaje sencillo en Metro y Teleférico (RD$${single}.00)**: válido por trayecto, con transbordos internos gratuitos sin salir de torniquetes (L1↔L2 en Juan Pablo Duarte y L2↔T1 en Eduardo Brito/Gualey).\n` +
-        `2. **Viaje sencillo en autobús OMSA / SIT (RD$${busSingle}.00)**: aplica cuando tu recorrido usa únicamente corredores de autobuses sin combinar con Metro ni Teleférico.\n` +
-        `3. **Tarifa Integrada SIT (tope de RD$${sit}.00 en ${windowMin} minutos)**: cubre hasta tres validaciones consecutivas con la misma tarjeta recargable al combinar autobús SIT/OMSA con Metro o Teleférico (o Teleférico L2 con el Metro).\n` +
+        `2. **Viaje sencillo en autobús OMSA estándar (RD$${busSingle}.00)**: aplica cuando tu recorrido usa corredores estándar de OMSA sin combinar con Metro ni Teleférico.\n` +
+        `3. **Tarifa Integrada SIT (RD$${sit}.00 en ${windowMin} minutos)**: aplica en Corredores SIT, OMSA EBus Cultural, OMSA 27 de Febrero y hasta tres validaciones consecutivas con la misma tarjeta recargable al combinar autobús con Metro o Teleférico (o Teleférico L2 con el Metro).\n` +
         `4. **Tarjeta bancaria sin contacto**: puedes pagar directamente en torniquetes habilitados del Metro con tarjeta Visa o Mastercard contactless (RD$${single}.00 en trayectos ferroviarios).\n\n` +
         `*Recordatorio*: ${dataset.fareRules.uiClarificationBannerEs}`,
       matchedRoute: null,

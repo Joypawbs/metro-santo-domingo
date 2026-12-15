@@ -68,9 +68,9 @@ struct TarifasView: View {
                           subtitle: app.t("Tarifas vigentes publicadas por OPRET / EMT", "Current fares published by OPRET / EMT"))
             fareRow(app.t("Solo Metro o Teleférico", "Metro or Cable Car only"), Money.rd(t.metroSingleDOP),
                     app.t("Por viaje. Transbordos L1↔L2 y L2↔T1 gratis sin salir.", "Per ride. L1↔L2 and L2↔T1 transfers free inside."))
-            fareRow(app.t("Solo autobús OMSA / SIT", "OMSA / SIT bus only"), Money.rd(f.busSingle.amountDOP),
-                    app.t("Pasaje sencillo de referencia en autobús (\(Money.rd(f.busSingle.amountDOP))). Al combinar con Metro o Teleférico aplica la integrada de \(Money.rd(f.integratedSit.amountDOP)).",
-                          "Reference single bus ride (\(Money.rd(f.busSingle.amountDOP))). Combining with Metro or Cable Car applies the \(Money.rd(f.integratedSit.amountDOP)) integrated fare."))
+            fareRow(app.t("Solo autobús OMSA estándar", "Standard OMSA bus only"), Money.rd(f.busSingle.amountDOP),
+                    app.t("Corredores estándar (\(Money.rd(f.busSingle.amountDOP))). Corredores SIT, EBus Cultural, 27 de Febrero y enlaces con Metro/Teleférico aplican \(Money.rd(f.integratedSit.amountDOP)).",
+                          "Standard corridors (\(Money.rd(f.busSingle.amountDOP))). SIT corridors, Cultural EBus, 27 de Febrero, and Metro/Cable Car transfers apply \(Money.rd(f.integratedSit.amountDOP))."))
             fareRow(app.t("Combinando con OMSA o corredores", "Combined with OMSA or corridors"),
                     app.t("tope \(Money.rd(t.integratedCapDOP))", "\(Money.rd(t.integratedCapDOP)) cap"),
                     app.t("Hasta \(t.integratedMaxEntries) entradas en \(t.integratedWindowMinutes) min con la misma tarjeta recargable: p. ej. \(Money.rd(t.metroSingleDOP)) + \(Money.rd(t.integratedCapDOP - t.metroSingleDOP)) + \(Money.rd(0)).",
