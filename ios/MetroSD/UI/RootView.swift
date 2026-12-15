@@ -123,11 +123,12 @@ struct SettingsToolbarButton: ToolbarContent {
             Button { app.sheet = .settings } label: { Image(systemName: "gearshape") }
                 .accessibilityLabel(app.t("Ajustes", "Settings"))
         }
-        // La barra ya pone el vidrio: aquí solo va la M en el color de acento
+        // Emblema propio de Movilízate RD en la esquina izquierda
         ToolbarItem(placement: .navigationBarLeading) {
-            Image("MetroM").resizable().renderingMode(.template).scaledToFit()
-                .frame(width: 22, height: 22).foregroundStyle(.tint)
-                .accessibilityLabel("Metro SD")
+            Image("AppLogo").resizable().scaledToFill()
+                .frame(width: 26, height: 26)
+                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .accessibilityLabel("Movilízate RD")
         }
     }
 }

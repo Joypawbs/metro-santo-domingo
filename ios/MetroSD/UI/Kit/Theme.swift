@@ -42,10 +42,10 @@ enum Space {
     static let section: CGFloat = 36
 }
 
-/// Colores de marca tomados de los logos originales
+/// Paleta de marca de Movilízate RD
 enum Brand {
-    /// Azul de la M del Metro
-    static let metro = Color(hex: "#0B166F")
+    /// Azul océano principal de Movilízate RD
+    static let metro = Color(hex: "#08599E")
     /// Extremos del degradado del Teleférico
     static let telefericoRed = Color(hex: "#EB1B25")
     static let telefericoBlue = Color(hex: "#244098")

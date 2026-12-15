@@ -26,7 +26,10 @@ struct MetroSDApp: App {
         #if DEBUG
         if let tab = args.value("-tab").flatMap(AppTab.init(rawValue:)) { state.tab = tab }
         if let lang = args.value("-idioma").flatMap(Lang.init(rawValue:)) { state.lang = lang }
-        if let q = args.value("-pregunta") { state.pendingQuestion = q }
+        if let q = args.value("-pregunta") {
+            state.pendingQuestion = q
+            state.aiCloudConsent = true
+        }
         if let st = args.value("-estacion") { state.selectedStationId = st }
         if args.has("-ventana") { state.timerStartedAt = Date().addingTimeInterval(-25 * 60) }
         if args.has("-tarjetaPrueba"), state.cards.isEmpty {

@@ -152,7 +152,7 @@ enum Gemini {
         let lines = red.lines.map { "\($0.shortCode): \($0.nameEs) (\($0.corridorDescriptionEs)) [\($0.operationalStatus.rawValue)]" }
             .joined(separator: " | ")
         return """
-        Eres un asistente inteligente de movilidad para el Metro de Santo Domingo y el Teleférico de Santo Domingo, dentro de una app independiente que NO es oficial ni está afiliada a OPRET, FITRAM ni al SIT. Hablas en español dominicano claro, respetuoso, cercano y preciso.
+        Eres un asistente inteligente de movilidad urbana en Santo Domingo dentro de Movilízate RD, una app guía independiente que NO es oficial ni está afiliada a OPRET, FITRAM ni al SIT. Hablas en español dominicano claro, respetuoso, cercano y preciso.
 
         REGLAS ESTRICTAS DE VERACIDAD Y CERO ALUCINACIÓN:
         1. SOLO responde con base en los DATOS OFICIALES JSON cargados a continuación y el cálculo determinista del grafo de estaciones.
@@ -175,13 +175,17 @@ enum Gemini {
         let text: String
     }
 
-    /// Chat del asistente. Nunca lanza error: si Gemini falla, responde el motor local.
+    /// Chat del asistente. Nunca lanza error: si Gemini falla o falta consentimiento, responde el motor local.
     static func chat(_ message: String, history: [Turn], mode: AssistantMode, location: Coordinates?,
                      nearest: NearestStation? = nil, lang: Lang = .es, requireStepFree: Bool = false,
-                     red: TransitNetwork) async -> AssistantReply {
+                     allowCloud: Bool = true, red: TransitNetwork) async -> AssistantReply {
         // "Desde donde estoy…" sale de la estación más cercana; si no, el motor local de siempre
         let local = HereRouting.answer(message, nearest: nearest, red: red, lang: lang, requireStepFree: requireStepFree)
             ?? TransitEngine.offlineAnswer(message, in: red)
+        guard allowCloud else {
+            print("ASISTENTE_FUENTE=local motivo=consent")
+            return AssistantReply(text: local.replyText, links: [], route: local.matchedRoute, source: "local", fallback: nil)
+        }
         guard isAvailable else {
             print("ASISTENTE_FUENTE=local motivo=noKey")
             return AssistantReply(text: local.replyText, links: [], route: local.matchedRoute, source: "local", fallback: .noKey)

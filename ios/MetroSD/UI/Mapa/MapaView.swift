@@ -151,8 +151,8 @@ struct MapaView: View {
     private var fabs: some View {
         GlassGroup(spacing: 12) {
             VStack(spacing: 12) {
-                // Sin botón de asistente aquí: ya es una pestaña. Solo lo propio del mapa: NFC y ubicación
-                fab("wave.3.right", app.t("Pago NFC (simulación)", "NFC payment (simulation)")) { app.sheet = .nfc }
+                // Botones propios del mapa: registrar entrada en tarjeta y ubicación
+                fab("ticket.fill", app.t("Registrar pasaje", "Log ride")) { app.sheet = .nfc }
                 Button { Task { await nearest() } } label: {
                     Group {
                         if locating { ProgressView() } else { Image(systemName: "location.fill") }

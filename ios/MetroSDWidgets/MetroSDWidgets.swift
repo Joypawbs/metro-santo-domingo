@@ -64,7 +64,7 @@ struct FavoriteRouteWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: WidgetKind.favoriteRoute, provider: SnapshotProvider(kind: WidgetKind.favoriteRoute)) { entry in
             WidgetContainer { FavoriteRouteWidgetView(snapshot: entry.snapshot, family: $0) }
-                .widgetURL(URL(string: "metrosd://ruta"))
+                .widgetURL(URL(string: "movilizaterd://ruta"))
         }
         .configurationDisplayName("Ruta favorita")
         .description("Tu ruta guardada con la tarifa oficial y el tiempo estimado.")
@@ -76,7 +76,7 @@ struct SITWindowWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: WidgetKind.sitWindow, provider: SnapshotProvider(kind: WidgetKind.sitWindow)) { entry in
             WidgetContainer { SITWindowWidgetView(snapshot: entry.snapshot, date: entry.date, family: $0) }
-                .widgetURL(URL(string: "metrosd://billetera"))
+                .widgetURL(URL(string: "movilizaterd://billetera"))
         }
         .configurationDisplayName("Ventana SIT")
         .description("Tiempo que queda de la tarifa integrada de 90 minutos.")
@@ -87,7 +87,7 @@ struct SITWindowWidget: Widget {
 struct LastTrainWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: WidgetKind.lastTrain, provider: SnapshotProvider(kind: WidgetKind.lastTrain)) { entry in
-            let url = entry.snapshot?.station.flatMap { URL(string: "metrosd://estacion/\($0.id)") } ?? URL(string: "metrosd://mapa")
+            let url = entry.snapshot?.station.flatMap { URL(string: "movilizaterd://estacion/\($0.id)") } ?? URL(string: "movilizaterd://mapa")
             WidgetContainer { LastTrainWidgetView(snapshot: entry.snapshot, date: entry.date, family: $0) }
                 .widgetURL(url)
         }

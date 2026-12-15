@@ -63,7 +63,7 @@ struct WidgetHeader: View {
             Image(systemName: symbol).font(.caption2.weight(.bold)).foregroundStyle(tint)
             Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
             Spacer(minLength: 0)
-            Image("MetroM").resizable().renderingMode(.template).scaledToFit()
+            Image("BrandMark").resizable().renderingMode(.template).scaledToFit()
                 .frame(width: 14, height: 14).foregroundStyle(.secondary)
                 .accessibilityHidden(true)
         }
@@ -118,16 +118,16 @@ struct FavoriteRouteWidgetView: View {
                 content(r, t: t)
             } else {
                 switch family {
-                case .accessoryInline: Label("Metro SD", systemImage: "star")
+                case .accessoryInline: Label("Movilízate RD", systemImage: "star")
                 case .accessoryRectangular:
                     VStack(alignment: .leading) {
-                        Text("Metro SD").font(.headline).widgetAccentable()
+                        Text("Movilízate RD").font(.headline).widgetAccentable()
                         Text(t("Guarda una ruta en la app", "Save a route in the app")).font(.caption)
                     }
                 default:
                     WidgetEmptyState(symbol: "star.fill", title: t("Ruta favorita", "Favorite route"),
-                                     hint: t("Abre Metro SD y guarda una ruta para verla aquí con su tarifa.",
-                                             "Open Metro SD and save a route to see it here with its fare."))
+                                     hint: t("Abre Movilízate RD y guarda una ruta para verla aquí con su tarifa.",
+                                             "Open Movilízate RD and save a route to see it here with its fare."))
                 }
             }
         }
@@ -315,8 +315,8 @@ struct SITWindowWidgetView: View {
                     .buttonStyle(.borderedProminent)
                     .controlSize(.mini)
                 } else {
-                    Text(t("Tarifa integrada de 90 min: iníciala en Metro SD al pasar el torniquete.",
-                           "90-min integrated fare: start it in Metro SD at the turnstile."))
+                    Text(t("Tarifa integrada de 90 min: iníciala en Movilízate RD al pasar el torniquete.",
+                           "90-min integrated fare: start it in Movilízate RD at the turnstile."))
                         .font(.caption2).foregroundStyle(.secondary).lineLimit(3)
                 }
             }
@@ -339,17 +339,17 @@ struct LastTrainWidgetView: View {
                 content(st, lt: BuiltInHours.lastTrain(for: st, at: date), t: t)
             } else {
                 switch family {
-                case .accessoryInline: Label("Metro SD", systemImage: "tram.fill")
+                case .accessoryInline: Label("Movilízate RD", systemImage: "tram.fill")
                 case .accessoryCircular:
                     ZStack { AccessoryWidgetBackground(); Image(systemName: "tram.fill") }
                 case .accessoryRectangular:
                     VStack(alignment: .leading) {
                         Text(t("Último tren", "Last train")).font(.headline).widgetAccentable()
-                        Text(t("Abre Metro SD", "Open Metro SD")).font(.caption)
+                        Text(t("Abre Movilízate RD", "Open Movilízate RD")).font(.caption)
                     }
                 default:
                     WidgetEmptyState(symbol: "tram.fill", title: t("Último tren", "Last train"),
-                                     hint: t("Abre Metro SD para elegir tu estación.", "Open Metro SD to pick your station."))
+                                     hint: t("Abre Movilízate RD para elegir tu estación.", "Open Movilízate RD to pick your station."))
                 }
             }
         }
@@ -419,7 +419,7 @@ struct SITLiveActivityView: View {
         let range = window.startedAt...window.endsAt
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                Image("MetroM").resizable().renderingMode(.template).scaledToFit()
+                Image("BrandMark").resizable().renderingMode(.template).scaledToFit()
                     .frame(width: 18, height: 18).foregroundStyle(.white)
                     .accessibilityHidden(true)
                 Text(t("Ventana SIT · \(window.windowMinutes) min", "SIT window · \(window.windowMinutes) min"))

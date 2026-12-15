@@ -1,34 +1,35 @@
 import SwiftUI
 
-/// Símbolo de la línea: la M del Metro o la góndola del Teleférico, como plantilla teñible
+/// Símbolo de la línea usando SF Symbols estándar de Apple (tren o teleférico)
 struct LineGlyph: View {
     let lineId: String
     var size: CGFloat = 18
 
     var body: some View {
-        Image(lineId.hasPrefix("T") ? "TelefericoT" : "MetroM")
+        Image(systemName: lineId.hasPrefix("T") ? "cablecar.fill" : "tram.fill")
             .resizable()
-            .renderingMode(.template)
             .scaledToFit()
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }
 }
 
-/// La M del Metro dentro de un disco de Liquid Glass teñido de azul Metro (la marca "en vidrio")
+/// Emblema propio de Movilízate RD
 struct MetroGlassBadge: View {
     var size: CGFloat = 40
 
     var body: some View {
-        Image("MetroM")
+        Image("AppLogo")
             .resizable()
-            .renderingMode(.template)
-            .scaledToFit()
-            .foregroundStyle(.tint)
-            .padding(size * 0.22)
+            .scaledToFill()
             .frame(width: size, height: size)
-            .adaptiveGlass(.regular, in: Circle())
-            .accessibilityLabel("Metro SD")
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
+                    .strokeBorder(.white.opacity(0.25), lineWidth: 0.75)
+            }
+            .shadow(color: .black.opacity(0.14), radius: 4, y: 2)
+            .accessibilityLabel("Movilízate RD")
     }
 }
 
