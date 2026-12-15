@@ -41,7 +41,7 @@ extension AppState {
             }
             return WidgetSnapshot.Station(id: st.id, name: st.officialName, lineId: st.lineId,
                                           lineColorHex: red.line(st.lineId)?.colorHex ?? "#64748B",
-                                          mode: st.isTeleferico ? .teleferico : .metro,
+                                          mode: st.isBus ? .bus : (st.isTeleferico ? .teleferico : .metro),
                                           schedule: schedule, holidays: service.holidays)
         }
         return WidgetSnapshot(lang: lang.rawValue, favorite: favorite, window: sitWindow, station: station)

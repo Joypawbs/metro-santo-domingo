@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "version": "2026.12.14-1",
- "verifiedAt": "2026-12-14",
+ "version": "2026.12.15-1",
+ "verifiedAt": "2026-12-15",
  "staleAfterDays": 60,
  "lines": [
   {
@@ -131,6 +131,224 @@
    "endToEndMinutes": 15,
    "endToEndStatus": "OFFICIAL",
    "lastTrains": []
+  },
+  {
+   "lineId": "SIT_NC",
+   "hours": [{ "days": ["weekday", "saturday", "sunday"], "open": "05:30", "close": "22:30" }],
+   "hoursStatus": "OFFICIAL",
+   "hoursSource": "intrant-sit-2026",
+   "continuous": false,
+   "headways": [
+    { "days": ["weekday"], "from": "05:30", "to": "06:30", "seconds": 480, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["weekday"], "from": "06:30", "to": "09:00", "seconds": 360, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["weekday"], "from": "09:00", "to": "17:00", "seconds": 480, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["weekday"], "from": "17:00", "to": "19:30", "seconds": 360, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["weekday"], "from": "19:30", "to": "22:30", "seconds": 540, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["saturday", "sunday"], "from": "05:30", "to": "22:30", "seconds": 600, "status": "ESTIMATED", "source": "intrant-sit-2026" }
+   ],
+   "endToEndMinutes": 30,
+   "endToEndStatus": "ESTIMATED",
+   "lastTrains": []
+  },
+  {
+   "lineId": "SIT_WC",
+   "hours": [{ "days": ["weekday", "saturday", "sunday"], "open": "05:30", "close": "23:00" }],
+   "hoursStatus": "OFFICIAL",
+   "hoursSource": "intrant-sit-2026",
+   "continuous": false,
+   "headways": [
+    { "days": ["weekday"], "from": "05:30", "to": "06:30", "seconds": 420, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["weekday"], "from": "06:30", "to": "09:00", "seconds": 300, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["weekday"], "from": "09:00", "to": "17:00", "seconds": 420, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["weekday"], "from": "17:00", "to": "19:30", "seconds": 300, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["weekday"], "from": "19:30", "to": "23:00", "seconds": 540, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["saturday", "sunday"], "from": "05:30", "to": "23:00", "seconds": 540, "status": "ESTIMATED", "source": "intrant-sit-2026" }
+   ],
+   "endToEndMinutes": 32,
+   "endToEndStatus": "ESTIMATED",
+   "lastTrains": []
+  },
+  {
+   "lineId": "SIT_CG",
+   "hours": [{ "days": ["weekday", "saturday", "sunday"], "open": "05:00", "close": "23:00" }],
+   "hoursStatus": "OFFICIAL",
+   "hoursSource": "intrant-sit-2026",
+   "continuous": false,
+   "headways": [
+    { "days": ["weekday"], "from": "05:00", "to": "06:30", "seconds": 480, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["weekday"], "from": "06:30", "to": "09:00", "seconds": 360, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["weekday"], "from": "09:00", "to": "17:00", "seconds": 480, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["weekday"], "from": "17:00", "to": "19:30", "seconds": 360, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["weekday"], "from": "19:30", "to": "23:00", "seconds": 600, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["saturday", "sunday"], "from": "05:00", "to": "23:00", "seconds": 600, "status": "ESTIMATED", "source": "intrant-sit-2026" }
+   ],
+   "endToEndMinutes": 42,
+   "endToEndStatus": "ESTIMATED",
+   "lastTrains": []
+  },
+  {
+   "lineId": "SIT_IN",
+   "hours": [{ "days": ["weekday", "saturday", "sunday"], "open": "05:30", "close": "22:30" }],
+   "hoursStatus": "PRESS",
+   "hoursSource": "intrant-sit-2026",
+   "continuous": false,
+   "headways": [
+    { "days": ["weekday"], "from": "05:30", "to": "06:30", "seconds": 480, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["weekday"], "from": "06:30", "to": "09:00", "seconds": 360, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["weekday"], "from": "09:00", "to": "17:00", "seconds": 480, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["weekday"], "from": "17:00", "to": "19:30", "seconds": 360, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["weekday"], "from": "19:30", "to": "22:30", "seconds": 600, "status": "ESTIMATED", "source": "intrant-sit-2026" },
+    { "days": ["saturday", "sunday"], "from": "05:30", "to": "22:30", "seconds": 600, "status": "ESTIMATED", "source": "intrant-sit-2026" }
+   ],
+   "endToEndMinutes": 35,
+   "endToEndStatus": "ESTIMATED",
+   "lastTrains": []
+  },
+  {
+   "lineId": "OMSA_27",
+   "hours": [{ "days": ["weekday", "saturday", "sunday"], "open": "05:30", "close": "22:00" }],
+   "hoursStatus": "OFFICIAL",
+   "hoursSource": "omsa-rutas-2026",
+   "continuous": false,
+   "headways": [
+    { "days": ["weekday"], "from": "05:30", "to": "06:30", "seconds": 600, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "06:30", "to": "09:00", "seconds": 420, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "09:00", "to": "17:00", "seconds": 600, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "17:00", "to": "19:30", "seconds": 420, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "19:30", "to": "22:00", "seconds": 720, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["saturday", "sunday"], "from": "05:30", "to": "22:00", "seconds": 720, "status": "ESTIMATED", "source": "omsa-rutas-2026" }
+   ],
+   "endToEndMinutes": 45,
+   "endToEndStatus": "ESTIMATED",
+   "lastTrains": []
+  },
+  {
+   "lineId": "OMSA_JFK",
+   "hours": [{ "days": ["weekday", "saturday", "sunday"], "open": "05:30", "close": "22:00" }],
+   "hoursStatus": "OFFICIAL",
+   "hoursSource": "omsa-rutas-2026",
+   "continuous": false,
+   "headways": [
+    { "days": ["weekday"], "from": "05:30", "to": "06:30", "seconds": 600, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "06:30", "to": "09:00", "seconds": 420, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "09:00", "to": "17:00", "seconds": 600, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "17:00", "to": "19:30", "seconds": 420, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "19:30", "to": "22:00", "seconds": 720, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["saturday", "sunday"], "from": "05:30", "to": "22:00", "seconds": 720, "status": "ESTIMATED", "source": "omsa-rutas-2026" }
+   ],
+   "endToEndMinutes": 48,
+   "endToEndStatus": "ESTIMATED",
+   "lastTrains": []
+  },
+  {
+   "lineId": "OMSA_LUP",
+   "hours": [{ "days": ["weekday", "saturday", "sunday"], "open": "05:30", "close": "22:00" }],
+   "hoursStatus": "OFFICIAL",
+   "hoursSource": "omsa-rutas-2026",
+   "continuous": false,
+   "headways": [
+    { "days": ["weekday"], "from": "05:30", "to": "06:30", "seconds": 600, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "06:30", "to": "09:00", "seconds": 420, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "09:00", "to": "17:00", "seconds": 600, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "17:00", "to": "19:30", "seconds": 420, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "19:30", "to": "22:00", "seconds": 720, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["saturday", "sunday"], "from": "05:30", "to": "22:00", "seconds": 720, "status": "ESTIMATED", "source": "omsa-rutas-2026" }
+   ],
+   "endToEndMinutes": 38,
+   "endToEndStatus": "ESTIMATED",
+   "lastTrains": []
+  },
+  {
+   "lineId": "OMSA_LIN",
+   "hours": [{ "days": ["weekday", "saturday", "sunday"], "open": "05:30", "close": "22:00" }],
+   "hoursStatus": "OFFICIAL",
+   "hoursSource": "omsa-rutas-2026",
+   "continuous": false,
+   "headways": [
+    { "days": ["weekday"], "from": "05:30", "to": "06:30", "seconds": 600, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "06:30", "to": "09:00", "seconds": 420, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "09:00", "to": "17:00", "seconds": 600, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "17:00", "to": "19:30", "seconds": 420, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "19:30", "to": "22:00", "seconds": 720, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["saturday", "sunday"], "from": "05:30", "to": "22:00", "seconds": 720, "status": "ESTIMATED", "source": "omsa-rutas-2026" }
+   ],
+   "endToEndMinutes": 34,
+   "endToEndStatus": "ESTIMATED",
+   "lastTrains": []
+  },
+  {
+   "lineId": "OMSA_CJB",
+   "hours": [{ "days": ["weekday", "saturday", "sunday"], "open": "05:30", "close": "22:00" }],
+   "hoursStatus": "OFFICIAL",
+   "hoursSource": "omsa-rutas-2026",
+   "continuous": false,
+   "headways": [
+    { "days": ["weekday"], "from": "05:30", "to": "06:30", "seconds": 600, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "06:30", "to": "09:00", "seconds": 420, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "09:00", "to": "17:00", "seconds": 600, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "17:00", "to": "19:30", "seconds": 420, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "19:30", "to": "22:00", "seconds": 720, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["saturday", "sunday"], "from": "05:30", "to": "22:00", "seconds": 720, "status": "ESTIMATED", "source": "omsa-rutas-2026" }
+   ],
+   "endToEndMinutes": 40,
+   "endToEndStatus": "ESTIMATED",
+   "lastTrains": []
+  },
+  {
+   "lineId": "OMSA_NB",
+   "hours": [{ "days": ["weekday", "saturday", "sunday"], "open": "05:30", "close": "22:00" }],
+   "hoursStatus": "OFFICIAL",
+   "hoursSource": "omsa-rutas-2026",
+   "continuous": false,
+   "headways": [
+    { "days": ["weekday"], "from": "05:30", "to": "06:30", "seconds": 600, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "06:30", "to": "09:00", "seconds": 480, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "09:00", "to": "17:00", "seconds": 600, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "17:00", "to": "19:30", "seconds": 480, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "19:30", "to": "22:00", "seconds": 720, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["saturday", "sunday"], "from": "05:30", "to": "22:00", "seconds": 720, "status": "ESTIMATED", "source": "omsa-rutas-2026" }
+   ],
+   "endToEndMinutes": 28,
+   "endToEndStatus": "ESTIMATED",
+   "lastTrains": []
+  },
+  {
+   "lineId": "OMSA_DS",
+   "hours": [{ "days": ["weekday", "saturday", "sunday"], "open": "05:30", "close": "22:00" }],
+   "hoursStatus": "OFFICIAL",
+   "hoursSource": "omsa-rutas-2026",
+   "continuous": false,
+   "headways": [
+    { "days": ["weekday"], "from": "05:30", "to": "06:30", "seconds": 600, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "06:30", "to": "09:00", "seconds": 480, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "09:00", "to": "17:00", "seconds": 600, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "17:00", "to": "19:30", "seconds": 480, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["weekday"], "from": "19:30", "to": "22:00", "seconds": 720, "status": "ESTIMATED", "source": "omsa-rutas-2026" },
+    { "days": ["saturday", "sunday"], "from": "05:30", "to": "22:00", "seconds": 720, "status": "ESTIMATED", "source": "omsa-rutas-2026" }
+   ],
+   "endToEndMinutes": 26,
+   "endToEndStatus": "ESTIMATED",
+   "lastTrains": []
+  },
+  {
+   "lineId": "OMSA_EBUS",
+   "hours": [
+    { "days": ["weekday", "saturday"], "open": "07:00", "close": "21:00" },
+    { "days": ["sunday"], "open": "08:00", "close": "21:00" }
+   ],
+   "hoursStatus": "OFFICIAL",
+   "hoursSource": "presidencia-ebus-2026",
+   "continuous": false,
+   "headways": [
+    { "days": ["weekday"], "from": "07:00", "to": "09:00", "seconds": 480, "status": "ESTIMATED", "source": "presidencia-ebus-2026" },
+    { "days": ["weekday"], "from": "09:00", "to": "17:00", "seconds": 600, "status": "ESTIMATED", "source": "presidencia-ebus-2026" },
+    { "days": ["weekday"], "from": "17:00", "to": "21:00", "seconds": 540, "status": "ESTIMATED", "source": "presidencia-ebus-2026" },
+    { "days": ["saturday"], "from": "07:00", "to": "21:00", "seconds": 600, "status": "ESTIMATED", "source": "presidencia-ebus-2026" },
+    { "days": ["sunday"], "from": "08:00", "to": "21:00", "seconds": 720, "status": "ESTIMATED", "source": "presidencia-ebus-2026" }
+   ],
+   "endToEndMinutes": 24,
+   "endToEndStatus": "ESTIMATED",
+   "lastTrains": []
   }
  ],
  "fares": {
@@ -181,6 +399,9 @@
  "sources": [
   { "id": "opret-faq", "title": "OPRET · Preguntas frecuentes (horarios, tarjetas, planes)", "url": "https://www.opret.gob.do/PortalInstitucional/PreguntasFrecuentes", "date": "2026-12-11", "official": true },
   { "id": "opret-memoria-2024", "title": "OPRET · Memoria Institucional 2024 (intervalos en hora pico)", "url": "https://www.opret.gob.do/Documentos/Plan%20Estrat%C3%A9gico%20de%20la%20Instituci%C3%B3n/Memoria%20Institucional%20OPRET%202024.pdf", "date": "2025-01-01", "official": true },
+  { "id": "intrant-sit-2026", "title": "INTRANT / SIT · Corredores reformados de autobuses del Gran Santo Domingo", "url": "https://www.intrant.gob.do", "date": "2026-12-15", "official": true },
+  { "id": "omsa-rutas-2026", "title": "OMSA · Corredores troncales, alimentadores e integración tarifaria SIT", "url": "https://omsa.gob.do", "date": "2026-12-15", "official": true },
+  { "id": "presidencia-ebus-2026", "title": "Presidencia / OMSA · Corredor EBus Cultural Eléctrico (Ciudad Colonial)", "url": "https://presidencia.gob.do", "date": "2026-10-15", "official": true },
   { "id": "sit-2026-07-11", "title": "SIT Dominicana · Inicia la tarifa integrada de RD$35", "url": "https://sitdominicana.com/inicia-la-tarifa-integrada-de-rd35-00-en-el-metro-teleferico-y-corredores-de-autobuses-del-sistema-integrado-de-transporte/", "date": "2026-07-11", "official": true },
   { "id": "diariolibre-2026-07-13", "title": "Diario Libre · Tarifa integrada de RD$35 inicia su funcionamiento", "url": "https://www.diariolibre.com/actualidad/ciudad/2026/07/13/tarifa-integrada-transporte-de-rd35-inicia-su-funcionamiento/3598115", "date": "2026-07-13", "official": false },
   { "id": "diariolibre-2026-08-11", "title": "Diario Libre · Línea 2C sin transbordo y últimos trenes (datos de la EMT)", "url": "https://www.diariolibre.com/actualidad/ciudad/2026/08/11/pasajeros-del-metro-de-los-alcarrizos-ahorraran-hasta-20-minutos/3625555", "date": "2026-08-11", "official": false },

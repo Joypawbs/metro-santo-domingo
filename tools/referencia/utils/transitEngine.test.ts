@@ -4,6 +4,7 @@ import {
   calculateHaversineMeters,
   calculateTransferWindowStatus,
   computeOptimalRoute,
+  evaluateRouteFare,
   findNearestStation,
   resolveOfflineAssistantQuery,
 } from './transitEngine';
@@ -66,4 +67,114 @@ test('Nearest station lookup and offline Dominican Spanish assistant query resol
   assert.ok(response.replyText.includes('RD$35.00'));
   assert.ok(response.replyText.includes('90 minutos'));
   assert.ok(response.matchedRoute);
+  assert.equal(response.matchedRoute.destination.id, 'OMSA_LUP_PLAZA_BANDERA');
 });
+
+test('Bus fare rules charge RD$15 for standard OMSA only and RD$35 for SIT, EBus, 27 de Febrero, or OMSA + Metro', () => {
+  const busRule = OFFICIAL_TRANSIT_DATASET.fareRules.busSingle;
+  const sitRule = OFFICIAL_TRANSIT_DATASET.fareRules.integratedSit;
+
+  assert.deepEqual(busRule.appliesToModes, ['OMSA']);
+
+  // Solo OMSA estándar -> RD$15 (busSingle)
+  const lincolnOnly = computeOptimalRoute('OMSA_LIN_BOTANICO', 'OMSA_LIN_FERIA');
+  assert.ok(lincolnOnly, 'Standard OMSA Lincoln route should be found');
+  assert.deepEqual(lincolnOnly.linesUsed, ['OMSA_LIN']);
+  assert.equal(lincolnOnly.fareDOP, busRule.amountDOP);
+  assert.equal(lincolnOnly.fareRuleAppliedId, busRule.id);
+  assert.equal(lincolnOnly.requires90MinTimer, false);
+
+  const jfkOnly = computeOptimalRoute('OMSA_JFK_KM9', 'OMSA_JFK_LOS_MINA');
+  assert.ok(jfkOnly, 'Standard OMSA Kennedy route should be found');
+  assert.deepEqual(jfkOnly.linesUsed, ['OMSA_JFK']);
+  assert.equal(jfkOnly.fareDOP, busRule.amountDOP);
+  assert.equal(jfkOnly.fareRuleAppliedId, busRule.id);
+  assert.equal(jfkOnly.requires90MinTimer, false);
+
+  // Solo corredor SIT -> RD$35 (integratedSit)
+  const churchillOnly = computeOptimalRoute('SIT_WC_ARROYO_HONDO', 'SIT_WC_FERIA');
+  assert.ok(churchillOnly, 'SIT Winston Churchill route should be found');
+  assert.deepEqual(churchillOnly.linesUsed, ['SIT_WC']);
+  assert.equal(churchillOnly.fareDOP, 35);
+  assert.equal(churchillOnly.fareDOP, sitRule.amountDOP);
+  assert.equal(churchillOnly.fareRuleAppliedId, sitRule.id);
+  assert.equal(churchillOnly.requires90MinTimer, true);
+
+  const independenciaOnly = computeOptimalRoute('SIT_IN_PARQUE', 'SIT_IN_KM12');
+  assert.ok(independenciaOnly, 'SIT Independencia route should be found');
+  assert.deepEqual(independenciaOnly.linesUsed, ['SIT_IN']);
+  assert.equal(independenciaOnly.fareDOP, 35);
+  assert.equal(independenciaOnly.fareRuleAppliedId, sitRule.id);
+  assert.equal(independenciaOnly.requires90MinTimer, true);
+
+  // Solo OMSA EBus Cultural -> RD$35 (integratedSit)
+  const ebusOnly = computeOptimalRoute('OMSA_EBUS_CULTURA', 'OMSA_EBUS_ALCAZAR');
+  assert.ok(ebusOnly, 'Standalone EBus Cultural route should be found');
+  assert.deepEqual(ebusOnly.linesUsed, ['OMSA_EBUS']);
+  assert.equal(ebusOnly.fareDOP, 35);
+  assert.equal(ebusOnly.fareDOP, sitRule.amountDOP);
+  assert.equal(ebusOnly.fareRuleAppliedId, sitRule.id);
+  assert.equal(ebusOnly.requires90MinTimer, true);
+
+  // Solo OMSA 27 de Febrero -> RD$35 (integratedSit)
+  const omsa27Only = computeOptimalRoute('OMSA_27_LAS_CAOBAS', 'OMSA_27_MAXIMO_GOMEZ');
+  assert.ok(omsa27Only, 'OMSA 27 de Febrero route should be found');
+  assert.deepEqual(omsa27Only.linesUsed, ['OMSA_27']);
+  assert.equal(omsa27Only.fareDOP, 35);
+  assert.equal(omsa27Only.fareRuleAppliedId, sitRule.id);
+  assert.equal(omsa27Only.requires90MinTimer, true);
+
+  // Combinación SIT + EBus
+  const busCorridorsCombo = computeOptimalRoute('SIT_WC_BLUEMALL', 'OMSA_EBUS_COLON');
+  assert.ok(busCorridorsCombo, 'Route from BlueMall SIT to Zona Colonial EBus should be found');
+  assert.equal(busCorridorsCombo.fareDOP, sitRule.amountDOP);
+  assert.equal(busCorridorsCombo.fareRuleAppliedId, sitRule.id);
+  assert.equal(busCorridorsCombo.requires90MinTimer, true);
+  assert.equal(busCorridorsCombo.externalBusCorridorUsed, true);
+
+  // OMSA estándar + Metro -> RD$35 (integratedSit)
+  const omsaPlusMetro = computeOptimalRoute('OMSA_JFK_LOS_MINA', 'L1_AMIN_ABEL');
+  assert.ok(omsaPlusMetro, 'OMSA + Metro multimodal route should be found');
+  assert.ok(omsaPlusMetro.linesUsed.includes('OMSA_JFK'));
+  assert.ok(omsaPlusMetro.linesUsed.includes('L1'));
+  assert.equal(omsaPlusMetro.fareDOP, 35);
+  assert.equal(omsaPlusMetro.fareDOP, sitRule.amountDOP);
+  assert.equal(omsaPlusMetro.fareRuleAppliedId, sitRule.id);
+  assert.equal(omsaPlusMetro.requires90MinTimer, true);
+
+  const cjb = computeOptimalRoute('L1_CENTRO_DE_LOS_HEROES', 'OMSA_CJB_PARQUE');
+  assert.ok(cjb, 'Route to Ciudad Juan Bosch OMSA should be found');
+  assert.ok(cjb.linesUsed.includes('OMSA_CJB'));
+  assert.equal(cjb.fareDOP, 35);
+  assert.equal(cjb.fareRuleAppliedId, sitRule.id);
+  assert.equal(cjb.requires90MinTimer, true);
+
+  // Direct evaluateRouteFare checks against dataset rules
+  assert.equal(evaluateRouteFare(['OMSA_LIN'], 0, true).fareRuleAppliedId, busRule.id);
+  assert.equal(evaluateRouteFare(['SIT_WC'], 0, true).fareRuleAppliedId, sitRule.id);
+  assert.equal(evaluateRouteFare(['OMSA_EBUS'], 0, true).fareRuleAppliedId, sitRule.id);
+  assert.equal(evaluateRouteFare(['OMSA_LIN', 'L1'], 1, true).fareRuleAppliedId, sitRule.id);
+  assert.equal(evaluateRouteFare(['T2', 'L1'], 1, false).fareRuleAppliedId, sitRule.id);
+
+  const offlineCjb = resolveOfflineAssistantQuery('De Villa Mella a Ciudad Juan Bosch');
+  assert.ok(offlineCjb.matchedRoute);
+  assert.ok(offlineCjb.replyText.includes('1. **'));
+});
+
+test('All 12 SIT and OMSA corridors either have an officialSource when VERIFIED or are marked TODO_VERIFICAR', () => {
+  const busLines = OFFICIAL_TRANSIT_DATASET.lines.filter(
+    (l) => l.mode === 'CORREDOR_SIT' || l.mode === 'OMSA'
+  );
+  assert.equal(busLines.length, 12);
+  for (const line of busLines) {
+    if (line.verificationStatus === 'VERIFIED') {
+      assert.ok(
+        line.officialSource && line.officialSource.trim().length > 0,
+        `${line.id} is VERIFIED and must define officialSource`
+      );
+    } else {
+      assert.equal(line.verificationStatus, 'TODO_VERIFICAR', `${line.id} must have source or be TODO_VERIFICAR`);
+    }
+  }
+});
+

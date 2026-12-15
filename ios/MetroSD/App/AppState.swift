@@ -161,6 +161,7 @@ final class AppState: ObservableObject {
     var clockOffset: TimeInterval = 0
 
     // Mapa y estaciones
+    @Published var modeFilter: LineMode? = nil
     @Published var lineFilter: String? = nil
     /// Solo estaciones con pago bancario sin contacto (piloto)
     @Published var contactlessOnly = false
@@ -411,6 +412,7 @@ final class AppState: ObservableObject {
     }
 
     func showOnMap(_ route: TransitRoute) {
+        modeFilter = nil
         lineFilter = nil
         contactlessOnly = false
         mapRoute = route

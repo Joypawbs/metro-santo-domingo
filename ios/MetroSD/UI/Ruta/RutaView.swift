@@ -22,9 +22,11 @@ struct RutaView: View {
     }
     private let presets = [
         Preset(id: "a", es: "Los Alcarrizos → UASD", en: "Los Alcarrizos → UASD", from: "T2_LOS_ALCARRIZOS", to: "L1_AMIN_ABEL", bus: false),
+        Preset(id: "d", es: "Los Alcarrizos → Plaza Bandera", en: "Los Alcarrizos → Flag Square", from: "T2_LOS_ALCARRIZOS", to: "OMSA_LUP_PLAZA_BANDERA", bus: true),
+        Preset(id: "e", es: "BlueMall → Zona Colonial", en: "BlueMall → Colonial Zone", from: "SIT_WC_BLUEMALL", to: "OMSA_EBUS_COLON", bus: true),
+        Preset(id: "f", es: "La Feria → Ciudad Juan Bosch", en: "La Feria → Ciudad Juan Bosch", from: "L1_CENTRO_DE_LOS_HEROES", to: "OMSA_CJB_PARQUE", bus: true),
         Preset(id: "b", es: "Villa Mella → La Feria", en: "Villa Mella → La Feria", from: "L1_MAMA_TINGO", to: "L1_CENTRO_DE_LOS_HEROES", bus: false),
         Preset(id: "c", es: "Sabana Perdida → Megacentro", en: "Sabana Perdida → Megacentro", from: "T1_SABANA_PERDIDA", to: "L2_TRINA_DE_MOYA", bus: false),
-        Preset(id: "d", es: "Los Alcarrizos → Plaza Bandera", en: "Los Alcarrizos → Flag Square", from: "T2_LOS_ALCARRIZOS", to: "L2_MARIA_MONTEZ", bus: true),
     ]
 
     var body: some View {
@@ -82,13 +84,18 @@ struct RutaView: View {
     private func activeTripCard(_ trip: ActiveTrip) -> some View {
         let st = trip.currentStation
         let shareText: String = {
-            let vehicle = st.isTeleferico ? app.t("el Teleférico", "the Cable Car") : app.t("el Metro", "the Metro")
+            let vehicle: String
+            if st.isOmsa { vehicle = app.t("el autobús OMSA", "the OMSA bus") }
+            else if st.isSit { vehicle = app.t("el Corredor SIT", "the SIT Bus Corridor") }
+            else if st.isTeleferico { vehicle = app.t("el Teleférico", "the Cable Car") }
+            else { vehicle = app.t("el Metro", "the Metro") }
+            let place = st.isBus ? app.t("la parada", "stop") : app.t("la estación", "station")
             if trip.remainingStops == 0 {
-                return app.t("Llegué a la estación \(st.officialName).", "I arrived at \(st.officialName) station.")
+                return app.t("Llegué a \(place) \(st.officialName).", "I arrived at \(st.officialName) \(st.isBus ? "stop" : "station").")
             }
             return app.t(
-                "Voy en \(vehicle) por la estación \(st.officialName) rumbo a \(trip.route.destination.officialName), llego en aprox. \(max(1, trip.remainingMinutes)) min.",
-                "I'm on \(vehicle) passing \(st.officialName) heading to \(trip.route.destination.officialName), arriving in approx. \(max(1, trip.remainingMinutes)) min."
+                "Voy en \(vehicle) por \(place) \(st.officialName) rumbo a \(trip.route.destination.officialName), llego en aprox. \(max(1, trip.remainingMinutes)) min.",
+                "I'm on \(vehicle) passing \(st.officialName) Heading to \(trip.route.destination.officialName), arriving in approx. \(max(1, trip.remainingMinutes)) min."
             )
         }()
         var waComponents = URLComponents(string: "https://wa.me/")!
@@ -109,7 +116,8 @@ struct RutaView: View {
 
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(app.t("Estación actual", "Current station")).font(.caption2).foregroundStyle(Brand.subtle)
+                    Text(st.isBus ? app.t("Parada actual", "Current stop") : app.t("Estación actual", "Current station"))
+                        .font(.caption2).foregroundStyle(Brand.subtle)
                     Text(st.officialName).font(.headline)
                 }
                 Spacer()
@@ -128,7 +136,7 @@ struct RutaView: View {
                     .font(.footnote.weight(.semibold)).foregroundStyle(Brand.ok)
             } else if trip.remainingStops <= 2 {
                 Label(trip.remainingStops == 1
-                      ? app.t("¡Prepárate! Bájate en la próxima estación: \(trip.route.destination.officialName).",
+                      ? app.t("¡Prepárate! Bájate en la próxima parada: \(trip.route.destination.officialName).",
                               "Get ready! Get off at the next stop: \(trip.route.destination.officialName).")
                       : app.t("Faltan \(trip.remainingStops) paradas para llegar a \(trip.route.destination.officialName).",
                               "\(trip.remainingStops) stops left until \(trip.route.destination.officialName)."),
@@ -273,7 +281,17 @@ struct RutaView: View {
     private var selector: some View {
         return VStack(alignment: .leading, spacing: Space.m) {
             VStack(spacing: 0) {
-                HStack {
+                HStack(spacing: Space.s) {
+                    VStack(spacing: 3) {
+                        Circle().fill(Brand.metro.gradient).frame(width: 11, height: 11)
+                        Rectangle().fill(Color.secondary.opacity(0.35)).frame(width: 2, height: 24)
+                        Image(systemName: "mappin.circle.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(Brand.telefericoRed)
+                    }
+                    .frame(width: 16)
+                    .accessibilityHidden(true)
+
                     VStack(spacing: 0) {
                         StationPicker(title: app.t("Origen", "From"), selection: Binding(
                             get: { app.originId },
@@ -287,21 +305,26 @@ struct RutaView: View {
                             (app.originId, app.destinationId) = (app.destinationId, app.originId)
                             app.originWalk = nil
                         }
-                    } label: { Image(systemName: "arrow.up.arrow.down").font(.body.weight(.semibold)) }
-                    .adaptiveGlassButton()
+                    } label: {
+                        Image(systemName: "arrow.up.arrow.down")
+                            .font(.body.weight(.semibold))
+                            .frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .adaptiveGlass(.regular.interactive(), in: Circle())
                     .accessibilityLabel(app.t("Invertir origen y destino", "Swap origin and destination"))
                 }
                 // Un toque: origen = estación más cercana (junto al origen, donde se busca)
                 Button { Task { await fromHere() } } label: {
-                    Label(locating ? app.t("Buscando tu estación…", "Finding your station…")
-                                   : app.t("Desde aquí · estación más cercana", "From here · nearest station"),
+                    Label(locating ? app.t("Buscando tu parada…", "Finding your stop…")
+                                   : app.t("Desde aquí · estación o parada más cercana", "From here · nearest station or stop"),
                           systemImage: "location.fill")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
                 .disabled(locating)
-                .accessibilityHint(app.t("Usa tu ubicación para poner como origen la estación más cercana",
-                                         "Uses your location to set the nearest station as origin"))
+                .accessibilityHint(app.t("Usa tu ubicación para poner como origen la parada más cercana",
+                                         "Uses your location to set the nearest stop as origin"))
                 Divider().padding(.vertical, Space.xs)
                 // Opciones avanzadas plegadas: siguen a un toque, sin competir con el resumen
                 DisclosureGroup(isExpanded: $showOptions) {
@@ -357,12 +380,16 @@ struct RutaView: View {
                     Text("~\(r.totalMinutes) min").font(.title2.bold()).monospacedDigit().contentTransition(.numericText())
                 }
             }
-            HStack(spacing: 6) {
-                ForEach(r.linesUsed, id: \.self) { id in
-                    if app.red.line(id) != nil { LineBadge(lineId: id) }
-                    if id != r.linesUsed.last { Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.secondary) }
+            HStack(spacing: 8) {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 6) {
+                        ForEach(r.linesUsed, id: \.self) { id in
+                            if app.red.line(id) != nil { LineBadge(lineId: id) }
+                            if id != r.linesUsed.last { Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.secondary) }
+                        }
+                    }
                 }
-                Spacer()
+                .scrollIndicators(.hidden)
                 Text(stopsText).font(.caption).foregroundStyle(Brand.subtle)
             }
 
@@ -485,6 +512,22 @@ struct RutaView: View {
 
     private func timeline(_ r: TransitRoute) -> some View {
         let now = app.now()
+        let milestoneNumbers: [Int: Int] = {
+            var map: [Int: Int] = [:]
+            guard !r.orderedStations.isEmpty else { return map }
+            var n = 1
+            map[0] = n; n += 1
+            for i in 1..<r.orderedStations.count {
+                let isTransferArrival = i - 1 < r.segments.count && r.segments[i - 1].isTransfer
+                let isLast = i == r.orderedStations.count - 1
+                if isTransferArrival || isLast {
+                    map[i] = n
+                    n += 1
+                }
+            }
+            return map
+        }()
+
         return VStack(alignment: .leading, spacing: 0) {
             SectionHeader(app.t("Recorrido", "Itinerary")).padding(.bottom, Space.s)
             ForEach(Array(r.orderedStations.enumerated()), id: \.offset) { i, st in
@@ -493,27 +536,47 @@ struct RutaView: View {
                     TransferCallout(from: seg.from, to: seg.to, segment: seg)
                 }
                 let hasElevatorAlert = app.activeReport(st.id, now: now)?.elevatorIssue == true
+                let stepNum = milestoneNumbers[i]
+                let isTransferArrival = seg?.isTransfer == true
+                let isLast = i == r.orderedStations.count - 1
                 HStack(alignment: .top, spacing: Space.s) {
                     VStack(spacing: 0) {
-                        Rectangle().fill(i == 0 ? .clear : app.color(forLine: st.lineId)).frame(width: 4, height: 10)
-                        Circle()
-                            .fill(i == 0 || i == r.orderedStations.count - 1 ? app.color(forLine: st.lineId) : Color(.systemBackground))
-                            .overlay { Circle().stroke(app.color(forLine: st.lineId), lineWidth: 3) }
-                            .frame(width: 14, height: 14)
-                        Rectangle().fill(i == r.orderedStations.count - 1 ? .clear : app.color(forLine: st.lineId)).frame(width: 4)
+                        Rectangle().fill(i == 0 ? .clear : app.color(forLine: st.lineId)).frame(width: 4, height: 8)
+                        if let stepNum {
+                            Text("\(stepNum)")
+                                .font(.caption2.weight(.heavy).monospacedDigit())
+                                .foregroundStyle(.white)
+                                .frame(width: 22, height: 22)
+                                .background(app.color(forLine: st.lineId).gradient, in: Circle())
+                                .overlay { Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1) }
+                        } else {
+                            Circle()
+                                .fill(Color(.systemBackground))
+                                .overlay { Circle().stroke(app.color(forLine: st.lineId), lineWidth: 3) }
+                                .frame(width: 12, height: 12)
+                        }
+                        Rectangle().fill(isLast ? .clear : app.color(forLine: st.lineId)).frame(width: 4)
                             .frame(minHeight: 18)
                     }
-                    .frame(width: 16)
+                    .frame(width: 24)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(st.officialName).font(i == 0 || i == r.orderedStations.count - 1 ? .body.bold() : .subheadline)
-                        if i == 0 { Text(app.t("Abordaje", "Boarding")).font(.caption).foregroundStyle(Brand.subtle) }
-                        if i == r.orderedStations.count - 1 { Text(app.t("Llegada", "Arrival")).font(.caption).foregroundStyle(Brand.subtle) }
+                        Text(st.officialName)
+                            .font(stepNum != nil ? .body.bold() : .subheadline)
+                        if i == 0 {
+                            Text(app.t("Abordaje", "Boarding")).font(.caption.weight(.medium)).foregroundStyle(Brand.subtle)
+                        } else if isLast {
+                            Text(app.t("Llegada", "Arrival")).font(.caption.weight(.medium)).foregroundStyle(Brand.subtle)
+                        } else if isTransferArrival {
+                            Text(app.t("Continúa por \(app.red.line(st.lineId)?.shortCode ?? st.lineId)",
+                                       "Continue on \(app.red.line(st.lineId)?.shortCode ?? st.lineId)"))
+                                .font(.caption.weight(.medium)).foregroundStyle(Brand.subtle)
+                        }
                         if hasElevatorAlert {
                             Label(app.t("Ascensor reportado", "Elevator alert"), systemImage: "exclamationmark.triangle.fill")
                                 .font(.caption2.weight(.semibold)).foregroundStyle(Brand.warn)
                         }
                     }
-                    .padding(.top, 6)
+                    .padding(.top, 5)
                     Spacer()
                     LineBadge(lineId: st.lineId, compact: true).padding(.top, 6)
                 }

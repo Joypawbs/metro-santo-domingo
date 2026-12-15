@@ -8,6 +8,7 @@ struct StationSheet: View {
     @EnvironmentObject private var app: AppState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var validating = false
 
     var body: some View {
@@ -41,10 +42,11 @@ struct StationSheet: View {
 
     private var header: some View {
         let pinned = app.isPinned(station.id)
+        let badgeFg = Brand.badgeForeground(forHex: line?.colorHex ?? "#64748B")
         return HStack(alignment: .top, spacing: Space.s) {
             ZStack {
                 Circle().fill(app.color(forLine: station.lineId).gradient)
-                LineGlyph(lineId: station.lineId, size: 22).foregroundStyle(.white)
+                LineGlyph(lineId: station.lineId, size: 22).foregroundStyle(badgeFg)
             }
             .frame(width: 44, height: 44)
             .accessibilityHidden(true)
@@ -67,7 +69,7 @@ struct StationSheet: View {
                 Image(systemName: pinned ? "star.fill" : "star")
                     .font(.body.weight(.semibold))
                     .foregroundStyle(pinned ? .yellow : .primary)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .adaptiveGlass(.regular.interactive(), in: Circle())
@@ -75,7 +77,7 @@ struct StationSheet: View {
                                        : app.t("Fijar estación", "Pin station"))
 
             Button { dismiss() } label: {
-                Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: 36, height: 36)
+                Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .adaptiveGlass(.regular.interactive(), in: Circle())
@@ -237,35 +239,39 @@ struct StationSheet: View {
 
     private var actions: some View {
         // Compartir y Ruta a pie están en el pie fijo (siempre a mano)
+        let rowLayout = (app.clearMode || typeSize.isAccessibilitySize)
+            ? AnyLayout(VStackLayout(spacing: Space.s))
+            : AnyLayout(HStackLayout(spacing: Space.s))
+        let placeWord = station.isBus ? app.t("la parada", "stop") : app.t("la estación", "station")
         return VStack(spacing: Space.s) {
-            HStack(spacing: Space.s) {
+            rowLayout {
                 Button {
                     app.originId = station.id
                     app.originWalk = nil
                     app.tab = .ruta
                     dismiss()
-                } label: { Label(app.t("Salir de aquí", "Start here"), systemImage: "circle.circle").frame(maxWidth: .infinity) }
+                } label: { Label(app.t("Salir de aquí", "Start here"), systemImage: "circle.circle").frame(maxWidth: .infinity, minHeight: 44) }
                 Button {
                     app.destinationId = station.id
                     app.tab = .ruta
                     dismiss()
-                } label: { Label(app.t("Ir aquí", "Go here"), systemImage: "mappin.circle").frame(maxWidth: .infinity) }
+                } label: { Label(app.t("Ir aquí", "Go here"), systemImage: "mappin.circle").frame(maxWidth: .infinity, minHeight: 44) }
             }
             .adaptiveGlassButton()
 
-            HStack(spacing: Space.s) {
+            rowLayout {
                 Button {
                     dismiss()
-                    app.ask(app.t("Háblame de la estación \(station.officialName) (\(station.lineId)): accesibilidad, conexiones y qué hay cerca.",
-                                  "Tell me about \(station.officialName) station (\(station.lineId)): accessibility, connections and what's nearby."))
-                } label: { Label(app.t("Preguntar IA", "Ask AI"), systemImage: "sparkles").frame(maxWidth: .infinity) }
+                    app.ask(app.t("Háblame de \(placeWord) \(station.officialName) (\(station.lineId)): accesibilidad, conexiones y qué hay cerca.",
+                                  "Tell me about \(station.officialName) \(placeWord) (\(station.lineId)): accessibility, connections and what's nearby."))
+                } label: { Label(app.t("Preguntar IA", "Ask AI"), systemImage: "sparkles").frame(maxWidth: .infinity, minHeight: 44) }
                 Button { Task { await validate() } } label: {
                     Group {
                         if validating { ProgressView() } else {
                             Label(app.t("Validar GPS", "Validate GPS"), systemImage: "scope")
                         }
                     }
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                 }
             }
             .adaptiveGlassButton()
@@ -276,7 +282,7 @@ struct StationSheet: View {
                 item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
             } label: {
                 Label(app.t("Abrir en Mapas (a pie)", "Open in Maps (walking)"), systemImage: "arrow.triangle.turn.up.right.diamond")
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, minHeight: 44)
             }
             .adaptiveGlassButton()
         }

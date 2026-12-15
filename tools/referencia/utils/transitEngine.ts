@@ -113,6 +113,10 @@ export function findNearestStation(
 /**
  * Determina la tarifa oficial basada en las reglas modeladas en el JSON (nunca constantes sueltas).
  */
+export function isBusLine(lineId: string): boolean {
+  return lineId.startsWith('SIT_') || lineId.startsWith('OMSA_');
+}
+
 export function evaluateRouteFare(
   linesUsed: string[],
   integratedTurnstileTransfersCount: number,
@@ -126,22 +130,45 @@ export function evaluateRouteFare(
   fareExplanationEn: string;
 } {
   const singleRule = dataset.fareRules.metroSingle;
+  const busRule = dataset.fareRules.busSingle;
   const integratedRule = dataset.fareRules.integratedSit;
 
-  // La tarifa integrada (tope de RD$35) aplica cuando hay transbordo por torniquete SIT
-  // (ej. Teleférico T2 Los Alcarrizos <-> Metro / alimentador OMSA) o cuando el usuario
-  // activa combinación con un Corredor de Autobuses SIT / OMSA dentro de 90 minutos.
+  // La tarifa integrada (RD$35 / 90 min) aplica en líneas cuya regla en el dataset es integrada
+  // (Corredores SIT, EBus Cultural, OMSA 27 de Febrero) o al combinar modos (bus + Metro/Teleférico, o T2 multimodal).
+  const usedLines = linesUsed
+    .map((id) => dataset.lines.find((l) => l.id === id))
+    .filter((l): l is NonNullable<typeof l> => Boolean(l));
+  const usesBus = linesUsed.some(isBusLine);
+  const usesRailOrCable = linesUsed.some((l) => !isBusLine(l));
   const usesT2Multimodal = linesUsed.includes('T2') && linesUsed.length > 1;
+  const usesIntegratedBusLine = usedLines.some(
+    (line) =>
+      line.fareRuleId === integratedRule.id ||
+      (isBusLine(line.id) && !busRule.appliesToModes.includes(line.mode))
+  );
   const triggersIntegrated =
-    integratedTurnstileTransfersCount > 0 || externalBusCorridorUsed || usesT2Multimodal;
+    usesIntegratedBusLine ||
+    (usesBus && usesRailOrCable) ||
+    usesT2Multimodal ||
+    (usesRailOrCable && (externalBusCorridorUsed || integratedTurnstileTransfersCount > 0));
 
   if (triggersIntegrated) {
     return {
       fareDOP: integratedRule.amountDOP,
       fareRuleAppliedId: integratedRule.id,
       requires90MinTimer: true,
-      fareExplanationEs: `Aplica ${integratedRule.nameEs} (RD$${integratedRule.amountDOP}.00) válida por ${integratedRule.transferWindowMinutes} minutos al combinar modos con validación en torniquetes del Sistema Integrado (SIT / Corredores / Teleférico L2).`,
-      fareExplanationEn: `Applies ${integratedRule.nameEn} (RD$${integratedRule.amountDOP}.00) valid for ${integratedRule.transferWindowMinutes} minutes when combining modes across Integrated System (SIT) turnstiles.`,
+      fareExplanationEs: `Aplica ${integratedRule.nameEs} (RD$${integratedRule.amountDOP}.00) válida por ${integratedRule.transferWindowMinutes} minutos al combinar Metro, Teleférico, OMSA o Corredores SIT con tu tarjeta recargable.`,
+      fareExplanationEn: `Applies ${integratedRule.nameEn} (RD$${integratedRule.amountDOP}.00) valid for ${integratedRule.transferWindowMinutes} minutes when combining Metro, Cable Car, OMSA, or SIT Corridors with your reloadable card.`,
+    };
+  }
+
+  if (usesBus) {
+    return {
+      fareDOP: busRule.amountDOP,
+      fareRuleAppliedId: busRule.id,
+      requires90MinTimer: false,
+      fareExplanationEs: `Aplica ${busRule.nameEs} (RD$${busRule.amountDOP}.00). La tarifa integrada de RD$${integratedRule.amountDOP}.00 aplica en Corredores SIT, EBus Cultural, Corredor 27 de Febrero y al combinar autobús con Metro o Teleférico.`,
+      fareExplanationEn: `Applies ${busRule.nameEn} (RD$${busRule.amountDOP}.00). The RD$${integratedRule.amountDOP}.00 integrated fare applies on SIT Corridors, the Cultural EBus, the 27 de Febrero Corridor, and when combining bus with Metro or Cable Car.`,
     };
   }
 
@@ -169,10 +196,18 @@ export function computeOptimalRoute(
     allowPhasedLines = true,
   } = options;
 
+  const originRaw = dataset.stations.find((s) => s.id === originId);
+  const destRaw = dataset.stations.find((s) => s.id === destinationId);
+  const allowBusNodes =
+    includeBusCorridor ||
+    (originRaw ? isBusLine(originRaw.lineId) : false) ||
+    (destRaw ? isBusLine(destRaw.lineId) : false);
+
   const stationMap: Record<string, TransitStation> = {};
   for (const st of dataset.stations) {
     if (!allowPhasedLines && st.operationalStatus !== 'OPERATIONAL') continue;
     if (requireStepFree && !st.accessibility.stepFreeVerified) continue;
+    if (!allowBusNodes && isBusLine(st.lineId)) continue;
     stationMap[st.id] = st;
   }
 
@@ -181,7 +216,13 @@ export function computeOptimalRoute(
   if (!origin || !destination) return null;
 
   if (originId === destinationId) {
-    const fareInfo = evaluateRouteFare([origin.lineId], 0, includeBusCorridor, dataset);
+    const busEndpoint = isBusLine(origin.lineId);
+    const fareInfo = evaluateRouteFare(
+      [origin.lineId],
+      0,
+      includeBusCorridor || busEndpoint,
+      dataset
+    );
     return {
       origin,
       destination,
@@ -190,7 +231,7 @@ export function computeOptimalRoute(
       linesUsed: [origin.lineId],
       internalTransfersCount: 0,
       integratedTurnstileTransfersCount: 0,
-      externalBusCorridorUsed: includeBusCorridor,
+      externalBusCorridorUsed: includeBusCorridor || busEndpoint,
       corridorNames: [],
       totalMinutes: 0,
       fareDOP: fareInfo.fareDOP,
@@ -232,7 +273,7 @@ export function computeOptimalRoute(
       const b = list[i + 1];
       // Solo conectar si son consecutivas en orden
       if (b.order - a.order === 1) {
-        const travelMins = lineId.startsWith('T') ? 4 : 2.5;
+        const travelMins = lineId.startsWith('T') ? 4 : isBusLine(lineId) ? 5 : 2.5;
         adj[a.id].push({
           toId: b.id,
           minutes: travelMins,
@@ -325,7 +366,7 @@ export function computeOptimalRoute(
   const linesUsed: string[] = [];
   let internalTransfersCount = 0;
   let integratedTurnstileTransfersCount = 0;
-  let externalBusCorridorUsed = includeBusCorridor;
+  let externalBusCorridorUsed = includeBusCorridor || linesUsed.some(isBusLine);
   const corridorNames: string[] = [];
 
   for (const st of orderedStations) {
@@ -333,6 +374,7 @@ export function computeOptimalRoute(
       linesUsed.push(st.lineId);
     }
   }
+  externalBusCorridorUsed = includeBusCorridor || linesUsed.some(isBusLine);
 
   for (const seg of segments) {
     if (seg.isTransfer) {
@@ -356,6 +398,17 @@ export function computeOptimalRoute(
       if (conn.transferType === 'CORREDOR_OMSA_SIT' && conn.corridorName) {
         if (!corridorNames.includes(conn.corridorName)) {
           corridorNames.push(conn.corridorName);
+        }
+      }
+    }
+  }
+
+  if (corridorNames.length === 0) {
+    for (const lineId of linesUsed) {
+      if (isBusLine(lineId)) {
+        const lineName = dataset.lines.find((l) => l.id === lineId)?.nameEs;
+        if (lineName && !corridorNames.includes(lineName)) {
+          corridorNames.push(lineName);
         }
       }
     }
@@ -453,9 +506,82 @@ export function calculateTransferWindowStatus(
   };
 }
 
+function lineDisplayName(lineId: string, dataset: OfficialTransitNetworkDataset): string {
+  return dataset.lines.find((l) => l.id === lineId)?.nameEs ?? `Línea ${lineId}`;
+}
+
+export function formatRouteStepsEs(
+  route: ComputedTransitRoute,
+  dataset: OfficialTransitNetworkDataset = OFFICIAL_TRANSIT_DATASET
+): string {
+  if (route.segments.length === 0) {
+    return `1. **Ya te encuentras en ${route.origin.officialName}**: no necesitas abordar otra unidad.`;
+  }
+
+  const steps: string[] = [];
+  let stepNum = 1;
+  let legFrom: TransitStation | null = null;
+  let legTo: TransitStation | null = null;
+  let legLine = '';
+  let legStops = 0;
+  let legMinutes = 0;
+
+  const flushLeg = (isContinuation: boolean) => {
+    if (!legFrom || !legTo || legStops === 0) return;
+    const mins = Math.max(1, Math.ceil(legMinutes));
+    const verb = isContinuation ? 'Continúa' : 'Aborda';
+    const stopsText = `${legStops} ${legStops === 1 ? 'parada' : 'paradas'}`;
+    steps.push(
+      `${stepNum}. **${verb} en ${legFrom.officialName} (${lineDisplayName(legLine, dataset)})**: recorre ${stopsText} hasta **${legTo.officialName}** (~${mins} min).`
+    );
+    stepNum++;
+    legFrom = null;
+    legTo = null;
+    legLine = '';
+    legStops = 0;
+    legMinutes = 0;
+  };
+
+  let hadTransfer = false;
+  for (const seg of route.segments) {
+    if (seg.isTransfer) {
+      flushLeg(hadTransfer);
+      hadTransfer = true;
+      const walkMins = Math.max(1, Math.round(seg.minutes));
+      if (seg.transferType === 'INTERNAL_FREE') {
+        steps.push(
+          `${stepNum}. **Transbordo interno gratuito en ${seg.fromStation.officialName}**: camina ~${walkMins} min hacia el andén de **${lineDisplayName(seg.toStation.lineId, dataset)}** sin pagar pasaje adicional.`
+        );
+      } else if (seg.transferType === 'CORREDOR_OMSA_SIT') {
+        const target = seg.corridorName || lineDisplayName(seg.toStation.lineId, dataset);
+        steps.push(
+          `${stepNum}. **Conexión integrada hacia ${target}**: camina ~${walkMins} min hasta la parada **${seg.toStation.officialName}** y valida tu tarjeta dentro de la ventana de 90 minutos.`
+        );
+      } else {
+        steps.push(
+          `${stepNum}. **Conexión integrada en ${seg.toStation.officialName}**: camina ~${walkMins} min hacia **${lineDisplayName(seg.toStation.lineId, dataset)}** y valida en el torniquete SIT.`
+        );
+      }
+      stepNum++;
+    } else {
+      if (!legFrom) legFrom = seg.fromStation;
+      legTo = seg.toStation;
+      legLine = seg.lineId;
+      legStops += 1;
+      legMinutes += seg.minutes;
+    }
+  }
+  flushLeg(hadTransfer);
+
+  steps.push(
+    `${stepNum}. **Llegada a ${route.destination.officialName}**: descenso en el sector **${route.destination.sector}**.`
+  );
+  return steps.join('\n');
+}
+
 /**
  * Motor local de respaldo de IA (Offline Fallback RAG Engine) para cuando no hay internet o cuota.
- * Entiende consultas en español dominicano sobre cómo llegar, tarifas RD$20/RD$35, Plaza de la Bandera, UASD, etc.
+ * Entiende consultas en español dominicano sobre cómo llegar, tarifas RD$20/RD$35, OMSA, SIT, UASD, etc.
  */
 export function resolveOfflineAssistantQuery(
   rawQuery: string,
@@ -471,58 +597,90 @@ export function resolveOfflineAssistantQuery(
   if (q.includes('alcarrizos') && (q.includes('plaza de la bandera') || q.includes('luperon'))) {
     const route = computeOptimalRoute(
       'T2_LOS_ALCARRIZOS',
-      'L2_MARIA_MONTEZ',
+      'OMSA_LUP_PLAZA_BANDERA',
       { includeBusCorridor: true },
       dataset
     );
-    return {
-      replyText:
-        'Para ir desde **Los Alcarrizos hasta la Plaza de la Bandera**:\n\n' +
-        '1. Aborda en **Los Alcarrizos (Teleférico Línea 2 / Terminal SIT)** hacia la estación **María Montez (Km 9 de la Autopista Duarte)** vía enlace integrado SIT / Extensión L2C.\n' +
-        '2. En **María Montez (Km 9)**, toma el **Corredor Av. Gregorio Luperón (OMSA / SIT)** en dirección sur directo hasta la **Plaza de la Bandera**.\n\n' +
-        '• **Tarifa**: hasta **RD$35.00** (Tarifa Integrada: hasta tres entradas en **90 minutos** con la misma tarjeta recargable Metro/SIT).\n' +
-        '• **Tiempo estimado**: ~22 minutos en el tramo troncal + ~12 minutos por Av. Luperón.',
-      matchedRoute: route,
-      isOfflineFallback: true,
-    };
+    if (route) {
+      return {
+        replyText:
+          `Con mucho gusto. Aquí tienes cómo llegar desde **Los Alcarrizos** hasta la **Plaza de la Bandera** (~${route.totalMinutes} min · **RD$${route.fareDOP}.00**):\n\n` +
+          `${formatRouteStepsEs(route, dataset)}\n\n` +
+          `• **Tarifa integrada**: tope de **RD$35.00** (hasta tres entradas en **90 minutos** con la misma tarjeta recargable Metro/SIT).\n` +
+          `• **Resumen**: ${route.orderedStations.length} paradas (${route.linesUsed.join(' → ')}).`,
+        matchedRoute: route,
+        isOfflineFallback: true,
+      };
+    }
   }
 
-  // Detección automática de pares de estaciones mencionadas en la consulta
-  const mentionedStations: TransitStation[] = [];
-  for (const st of dataset.stations) {
-    const cleanName = st.officialName
+  // Detección automática de pares de estaciones mencionadas en la consulta (ordenadas por aparición)
+  const cleanNameOf = (name: string) =>
+    name
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/\(.*\)/g, '')
       .trim();
-    if (cleanName.length >= 4 && q.includes(cleanName)) {
-      mentionedStations.push(st);
+
+  const matches: Array<{ station: TransitStation; pos: number; clean: string }> = [];
+  for (const st of dataset.stations) {
+    const clean = cleanNameOf(st.officialName);
+    if (clean.length < 4) continue;
+    const pos = q.indexOf(clean);
+    if (pos >= 0 && !matches.some((m) => m.clean === clean)) {
+      matches.push({ station: st, pos, clean });
     }
   }
 
   // Alias populares dominicanos
-  if (q.includes('uasd') && !mentionedStations.some((s) => s.id === 'L1_AMIN_ABEL')) {
-    const uasd = dataset.stations.find((s) => s.id === 'L1_AMIN_ABEL');
-    if (uasd) mentionedStations.push(uasd);
-  }
-  if (q.includes('megacentro') && !mentionedStations.some((s) => s.id === 'L2_TRINA_DE_MOYA')) {
-    const mega = dataset.stations.find((s) => s.id === 'L2_TRINA_DE_MOYA');
-    if (mega) mentionedStations.push(mega);
-  }
-  if (q.includes('villa mella') && !mentionedStations.some((s) => s.id === 'L1_MAMA_TINGO')) {
-    const vm = dataset.stations.find((s) => s.id === 'L1_MAMA_TINGO');
-    if (vm) mentionedStations.push(vm);
-  }
-  if (q.includes('la feria') && !mentionedStations.some((s) => s.id === 'L1_CENTRO_DE_LOS_HEROES')) {
-    const feria = dataset.stations.find((s) => s.id === 'L1_CENTRO_DE_LOS_HEROES');
-    if (feria) mentionedStations.push(feria);
+  const aliases: Array<[string, string]> = [
+    ['uasd', 'L1_AMIN_ABEL'],
+    ['megacentro', 'L2_TRINA_DE_MOYA'],
+    ['villa mella', 'L1_MAMA_TINGO'],
+    ['la feria', 'L1_CENTRO_DE_LOS_HEROES'],
+    ['ciudad juan bosch', 'OMSA_CJB_PARQUE'],
+    ['zona colonial', 'OMSA_EBUS_COLON'],
+    ['ciudad colonial', 'OMSA_EBUS_COLON'],
+    ['el conde', 'OMSA_EBUS_COLON'],
+    ['alcazar', 'OMSA_EBUS_ALCAZAR'],
+    ['palacio nacional', 'OMSA_EBUS_PALACIO'],
+    ['plaza de la cultura', 'OMSA_EBUS_CULTURA'],
+    ['bluemall', 'SIT_WC_BLUEMALL'],
+    ['blue mall', 'SIT_WC_BLUEMALL'],
+    ['downtown', 'SIT_NC_DOWNTOWN'],
+    ['intec', 'SIT_NC_LOS_RIOS'],
+    ['jardin botanico', 'OMSA_LIN_BOTANICO'],
+    ['botanico', 'OMSA_LIN_BOTANICO'],
+    ['agora', 'L2_PEDRO_MIR'],
+    ['sambil', 'L1_JUAN_PABLO_DUARTE'],
+    ['nueva barquita', 'OMSA_NB_BARQUITA'],
+    ['domingo savio', 'OMSA_DS_PASEO_RIO'],
+    ['los tres ojos', 'OMSA_27_TRES_OJOS'],
+    ['km 9', 'L2_MARIA_MONTEZ'],
+    ['kilometro 9', 'L2_MARIA_MONTEZ'],
+  ];
+
+  for (const [alias, id] of aliases) {
+    const pos = q.indexOf(alias);
+    if (pos >= 0 && !matches.some((m) => m.station.id === id)) {
+      const st = dataset.stations.find((s) => s.id === id);
+      if (st) matches.push({ station: st, pos, clean: cleanNameOf(st.officialName) });
+    }
   }
 
-  if (mentionedStations.length >= 2) {
-    const origin = mentionedStations[0];
-    const dest = mentionedStations[1];
-    const includeBus = q.includes('corredor') || q.includes('omsa') || q.includes('integrada');
+  matches.sort((a, b) => a.pos - b.pos);
+
+  if (matches.length >= 2) {
+    const origin = matches[0].station;
+    const dest = matches[1].station;
+    const includeBus =
+      q.includes('corredor') ||
+      q.includes('omsa') ||
+      q.includes('sit') ||
+      q.includes('integrada') ||
+      q.includes('autobus') ||
+      q.includes('guagua');
     const route = computeOptimalRoute(
       origin.id,
       dest.id,
@@ -532,10 +690,10 @@ export function resolveOfflineAssistantQuery(
     if (route) {
       return {
         replyText:
-          `Ruta oficial calculada desde **${route.origin.officialName}** (${route.origin.lineId}) hasta **${route.destination.officialName}** (${route.destination.lineId}):\n\n` +
-          `• **Estaciones en ruta**: ${route.orderedStations.length} paradas (${route.linesUsed.join(' → ')})\n` +
-          `• **Tiempo estimado**: ~${route.totalMinutes} minutos\n` +
-          `• **Costo Oficial**: **RD$${route.fareDOP}.00** — ${route.fareExplanationEs}`,
+          `Con mucho gusto. Aquí tienes tu ruta recomendada desde **${route.origin.officialName}** hasta **${route.destination.officialName}** (~${route.totalMinutes} min · **RD$${route.fareDOP}.00**):\n\n` +
+          `${formatRouteStepsEs(route, dataset)}\n\n` +
+          `• **Resumen del viaje**: ${route.orderedStations.length} paradas (${route.linesUsed.join(' → ')})\n` +
+          `• **Tarifa aplicada**: **RD$${route.fareDOP}.00** — ${route.fareExplanationEs}`,
         matchedRoute: route,
         isOfflineFallback: true,
       };
@@ -551,12 +709,18 @@ export function resolveOfflineAssistantQuery(
     q.includes('20') ||
     q.includes('90 minuto')
   ) {
+    const single = dataset.fareRules.metroSingle.amountDOP;
+    const busSingle = dataset.fareRules.busSingle.amountDOP;
+    const sit = dataset.fareRules.integratedSit.amountDOP;
+    const windowMin = dataset.fareRules.integratedSit.transferWindowMinutes;
     return {
       replyText:
-        `Según los datos oficiales configurados (OPRET / FITRAM, verificados el ${dataset.lastVerifiedDate}):\n\n` +
-        `1. **Pasaje Metro / Teleférico**: **RD$${dataset.fareRules.metroSingle.amountDOP}.00** por viaje. Incluye transbordos internos gratuitos sin salir de los torniquetes (L1↔L2 en Juan Pablo Duarte y L2↔T1 en Eduardo Brito/Gualey).\n` +
-        `2. **Tarifa Integrada SIT (90 Minutos)**: tope de **RD$${dataset.fareRules.integratedSit.amountDOP}.00** por trayecto durante **${dataset.fareRules.integratedSit.transferWindowMinutes} minutos** (hasta tres entradas con la misma tarjeta recargable), combinando Metro, Teleférico (L1 y L2 Los Alcarrizos), OMSA y corredores de autobuses incorporados. Los planes Multi 10 y Multi 20 no aplican.\n\n` +
-        `*Nota importante*: ${dataset.fareRules.uiClarificationBannerEs}`,
+        `Con gusto te detallo las tarifas vigentes del sistema integrado de transporte (datos verificados al ${dataset.lastVerifiedDate}):\n\n` +
+        `1. **Viaje sencillo en Metro y Teleférico (RD$${single}.00)**: válido por trayecto, con transbordos internos gratuitos sin salir de torniquetes (L1↔L2 en Juan Pablo Duarte y L2↔T1 en Eduardo Brito/Gualey).\n` +
+        `2. **Viaje sencillo en autobús OMSA estándar (RD$${busSingle}.00)**: aplica cuando tu recorrido usa corredores estándar de OMSA sin combinar con Metro ni Teleférico.\n` +
+        `3. **Tarifa Integrada SIT (RD$${sit}.00 en ${windowMin} minutos)**: aplica en Corredores SIT, OMSA EBus Cultural, OMSA 27 de Febrero y hasta tres validaciones consecutivas con la misma tarjeta recargable al combinar autobús con Metro o Teleférico (o Teleférico L2 con el Metro).\n` +
+        `4. **Tarjeta bancaria sin contacto**: puedes pagar directamente en torniquetes habilitados del Metro con tarjeta Visa o Mastercard contactless (RD$${single}.00 en trayectos ferroviarios).\n\n` +
+        `*Recordatorio*: ${dataset.fareRules.uiClarificationBannerEs}`,
       matchedRoute: null,
       isOfflineFallback: true,
     };
@@ -566,10 +730,12 @@ export function resolveOfflineAssistantQuery(
   if (q.includes('horario') || q.includes('hora') || q.includes('abierto')) {
     return {
       replyText:
-        'Horarios referenciales en el sistema oficial:\n' +
-        '• **Metro L1 y L2**: Lunes a Viernes 6:00 AM – 10:30 PM | Fines de semana 6:00 AM – 10:00 PM.\n' +
-        '• **Teleférico L1 y L2**: Lunes a Viernes 6:00 AM – 10:30 PM | Domingos sujeto a mantenimiento programado.\n' +
-        '• *Aviso de transparencia*: Los horarios en días feriados están marcados como `TODO_VERIFICAR`. Para avisos de último minuto consulta los canales oficiales de **OPRET (`opret.gob.do`)** y **FITRAM (`fitram.gob.do`)**.',
+        'Con gusto te comparto los horarios habituales de operación en Santo Domingo:\n\n' +
+        '1. **Metro de Santo Domingo (L1, L2 y L2C)**: lunes a viernes de 6:00 AM a 10:30 PM; sábados, domingos y feriados sujetos a cierre general a las 10:00 PM.\n' +
+        '2. **Teleférico de Santo Domingo (T1 y T2)**: lunes a viernes de 6:00 AM a 10:30 PM; sábados de 6:00 AM a 9:00 PM; domingos de 8:00 AM a 9:00 PM (sujeto a mantenimiento preventivo).\n' +
+        '3. **Corredores de Autobuses SIT**: operación habitual de 5:30 AM a 10:30 PM u 11:00 PM según el corredor (desde las 5:00 AM en Charles de Gaulle).\n' +
+        '4. **Corredores OMSA y EBus Cultural**: rutas troncales OMSA de 5:30 AM a 10:00 PM; **EBus Cultural** en Zona Colonial de 7:00 AM a 9:00 PM (domingos desde las 8:00 AM).\n\n' +
+        'Para avisos especiales o días feriados, consulta siempre las fuentes oficiales en [opret.gob.do](https://www.opret.gob.do), [fitram.gob.do](https://fitram.gob.do) y [omsa.gob.do](https://omsa.gob.do).',
       matchedRoute: null,
       isOfflineFallback: true,
     };
@@ -577,12 +743,12 @@ export function resolveOfflineAssistantQuery(
 
   return {
     replyText:
-      'Soy un asistente independiente (no oficial) para el Metro y Teleférico de Santo Domingo. Solo respondo con base en los datos publicados por OPRET y FITRAM.\n\n' +
-      'Puedes preguntarme:\n' +
-      '• *"¿Cómo llego de Los Alcarrizos a la Plaza de la Bandera?"*\n' +
-      '• *"¿Cuánto cuesta ir de Mamá Tingó a la UASD?"*\n' +
-      '• *"¿Cuánto cuesta el Metro y cómo funciona la tarifa integrada de 90 minutos?"*\n' +
-      '• Si necesitas un dato que no figure en el registro oficial verificado, te remitiré directamente a `opret.gob.do`.',
+      '¡Hola! Con mucho gusto te ayudo a planificar tu traslado por Santo Domingo. Puedo orientarte con **rutas, tarifas y horarios** del **Metro, Teleférico, Corredores SIT y OMSA** usando nuestra guía local verificada.\n\n' +
+      'Por ejemplo, puedes preguntarme:\n' +
+      '1. **Rutas multimodales**: *"¿Cómo llego de Los Alcarrizos a la Plaza de la Bandera?"*\n' +
+      '2. **Autobuses SIT y OMSA**: *"¿Cómo voy de BlueMall a la Zona Colonial?"*\n' +
+      '3. **Tarifas y transbordos**: *"¿Cómo funciona la tarifa integrada de RD$35 en 90 minutos?"*\n' +
+      '4. **Horarios de servicio**: *"¿A qué hora abren y cierran las líneas y corredores?"*',
     matchedRoute: null,
     isOfflineFallback: true,
   };

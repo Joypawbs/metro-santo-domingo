@@ -15,8 +15,8 @@ struct MapaView: View {
     @FocusState private var searchFocused: Bool
 
     static let santoDomingo = MKCoordinateRegion(
-        center: CLLocationCoordinate2D(latitude: 18.505, longitude: -69.93),
-        span: MKCoordinateSpan(latitudeDelta: 0.17, longitudeDelta: 0.17))
+        center: CLLocationCoordinate2D(latitude: 18.498, longitude: -69.920),
+        span: MKCoordinateSpan(latitudeDelta: 0.19, longitudeDelta: 0.21))
 
     private var suggestions: [Station] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -68,7 +68,7 @@ struct MapaView: View {
         }
     }
 
-    // MARK: Barra superior: buscador + chips de línea
+    // MARK: Barra superior: buscador + filtros por modo y línea
 
     private var topBar: some View {
         VStack(alignment: .leading, spacing: Space.s) {
@@ -77,7 +77,7 @@ struct MapaView: View {
                 HStack(spacing: Space.s) {
                     Image(systemName: "magnifyingglass").foregroundStyle(Brand.subtle)
                     TextField("", text: $query,
-                              prompt: Text(app.t("Buscar estación o lugar…", "Search station or place…")).foregroundColor(Brand.subtle))
+                              prompt: Text(app.t("Buscar estación, parada o lugar…", "Search station, stop or place…")).foregroundColor(Brand.subtle))
                         .focused($searchFocused)
                         .submitLabel(.search)
                         .onSubmit { if let first = suggestions.first { open(first) } }
@@ -114,8 +114,22 @@ struct MapaView: View {
                 GlassGroup(spacing: 8) {
                     HStack(spacing: 8) {
                         GlassChip(title: app.t("Todas (\(app.red.stations.count))", "All (\(app.red.stations.count))"),
-                                  selected: app.lineFilter == nil && !app.contactlessOnly) {
-                            Motion.run { app.lineFilter = nil; app.contactlessOnly = false }
+                                  selected: app.modeFilter == nil && app.lineFilter == nil && !app.contactlessOnly) {
+                            Motion.run { app.modeFilter = nil; app.lineFilter = nil; app.contactlessOnly = false }
+                        }
+                        ForEach(LineMode.allCases, id: \.self) { m in
+                            GlassChip(title: m.shortLabel(app.lang), systemImage: m.symbol,
+                                      selected: app.modeFilter == m, tint: Self.modeColor(m)) {
+                                Motion.run {
+                                    if app.modeFilter == m {
+                                        app.modeFilter = nil
+                                        app.lineFilter = nil
+                                    } else {
+                                        app.modeFilter = m
+                                        app.lineFilter = nil
+                                    }
+                                }
+                            }
                         }
                         // Piloto de pago con Visa/Mastercard sin contacto, Apple Pay y Google Pay
                         GlassChip(title: app.t("Tarjeta bancaria", "Bank card"), systemImage: "creditcard.fill",
@@ -124,12 +138,6 @@ struct MapaView: View {
                         }
                         .accessibilityHint(app.t("Muestra solo las estaciones que aceptan tarjeta bancaria sin contacto",
                                                  "Shows only stations that accept contactless bank cards"))
-                        ForEach(app.red.lines.filter { line in app.red.stations.contains { $0.lineId == line.id } }) { line in
-                            GlassChip(title: line.shortCode, lineId: line.id, selected: app.lineFilter == line.id,
-                                      tint: Color(hex: line.colorHex)) {
-                                Motion.run { app.lineFilter = app.lineFilter == line.id ? nil : line.id }
-                            }
-                        }
                     }
                 }
                 .padding(.vertical, 4)
@@ -139,11 +147,45 @@ struct MapaView: View {
             .scrollIndicators(.hidden)
             .chipRowFade()
             .padding(.horizontal, -Space.m)
-            // Solo aparece si la red está cerrada o cierra en menos de una hora
+
+            if let mode = app.modeFilter {
+                let modeLines = app.red.lines.filter { line in
+                    line.mode == mode && app.red.stations.contains { $0.lineId == line.id }
+                }
+                ScrollView(.horizontal) {
+                    GlassGroup(spacing: 8) {
+                        HStack(spacing: 8) {
+                            ForEach(modeLines) { line in
+                                GlassChip(title: line.shortCode, lineId: line.id, selected: app.lineFilter == line.id,
+                                          tint: Color(hex: line.colorHex)) {
+                                    Motion.run { app.lineFilter = app.lineFilter == line.id ? nil : line.id }
+                                }
+                            }
+                        }
+                    }
+                    .padding(.vertical, 2)
+                    .padding(.leading, Space.m)
+                    .padding(.trailing, Space.xl)
+                }
+                .scrollIndicators(.hidden)
+                .chipRowFade()
+                .padding(.horizontal, -Space.m)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+            // Solo aparece si la red troncal está cerrada, cierra pronto o hay aviso activo
             ServiceBanner()
         }
         .padding(.horizontal, Space.m)
         .padding(.top, Space.xs)
+    }
+
+    static func modeColor(_ mode: LineMode) -> Color {
+        switch mode {
+        case .metro: Brand.metro
+        case .teleferico: Brand.telefericoBlue
+        case .corredorSit: Brand.sit
+        case .omsa: Brand.omsa
+        }
     }
 
     // MARK: Botones flotantes y caminata
@@ -305,24 +347,42 @@ struct StationPin: View {
     let station: Station
     let highlighted: Bool
     var isCurrentTripStop = false
+    var compactDot = false
     @EnvironmentObject private var app: AppState
 
     var body: some View {
         let contactless = app.acceptsContactless(station.id)
-        ZStack {
-            if isCurrentTripStop {
-                Circle().stroke(.tint, lineWidth: 3).frame(width: 38, height: 38)
+        let hex = app.red.line(station.lineId)?.colorHex ?? "#64748B"
+        let fg = Brand.badgeForeground(forHex: hex)
+        Group {
+            if compactDot {
+                Circle()
+                    .fill(Color(hex: hex).gradient)
+                    .frame(width: 14, height: 14)
+                    .overlay { Circle().strokeBorder(.white, lineWidth: 2) }
+                    .shadow(color: .black.opacity(0.22), radius: 2, y: 1)
+                    .overlay(alignment: .topTrailing) {
+                        if app.contactlessOnly && contactless {
+                            ContactlessBadge(compact: true).offset(x: 10, y: -8)
+                        }
+                    }
+            } else {
+                ZStack {
+                    if isCurrentTripStop {
+                        Circle().stroke(.tint, lineWidth: 3).frame(width: 38, height: 38)
+                    }
+                    Circle().fill(Color(hex: hex).gradient)
+                    LineGlyph(lineId: station.lineId, size: 13).foregroundStyle(fg)
+                }
+                .frame(width: highlighted ? 30 : 24, height: highlighted ? 30 : 24)
+                .overlay { Circle().strokeBorder(.white, lineWidth: highlighted ? 3 : 2) }
+                // Con el filtro de tarjeta bancaria, el distintivo en cada estación del piloto
+                .overlay(alignment: .topTrailing) {
+                    if app.contactlessOnly && contactless { ContactlessBadge(compact: true).offset(x: 10, y: -8) }
+                }
+                .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
             }
-            Circle().fill(app.color(forLine: station.lineId).gradient)
-            LineGlyph(lineId: station.lineId, size: 13).foregroundStyle(.white)
         }
-        .frame(width: highlighted ? 30 : 24, height: highlighted ? 30 : 24)
-        .overlay { Circle().strokeBorder(.white, lineWidth: highlighted ? 3 : 2) }
-        // Con el filtro de tarjeta bancaria, el distintivo en cada estación del piloto
-        .overlay(alignment: .topTrailing) {
-            if app.contactlessOnly && contactless { ContactlessBadge(compact: true).offset(x: 10, y: -8) }
-        }
-        .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
         .opacity(station.operationalStatus == .operational ? 1 : 0.7)
         .accessibilityLabel(contactless ? app.t("\(station.officialName), \(station.lineId), acepta tarjeta bancaria",
                                                 "\(station.officialName), \(station.lineId), accepts bank cards")

@@ -119,11 +119,14 @@ extension LineNow {
         return lang.pick("Sin servicio", "No service") + holidayTag
     }
 
-    /// "Tren cada ~3 min" / "Cabinas continuas"
+    /// "Tren cada ~3 min" / "Autobús cada ~5 min" / "Cabinas continuas"
     func frequency(_ lang: Lang) -> String? {
         guard isOpen else { return nil }
         if continuous { return lang.pick("Cabinas continuas", "Continuous cabins") }
         guard let w = maxWaitMinutes else { return nil }
+        if lineId.hasPrefix("SIT_") || lineId.hasPrefix("OMSA_") {
+            return lang.pick("Autobús cada ~\(w) min", "Bus every ~\(w) min")
+        }
         return lang.pick("Tren cada ~\(w) min", "Train every ~\(w) min")
     }
 }

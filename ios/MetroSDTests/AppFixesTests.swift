@@ -148,4 +148,123 @@ final class AppFixesTests: XCTestCase {
         let summary = await Gemini.summarize("Servicio operando con normalidad en toda la red.", lang: .es, allowCloud: false)
         XCTAssertTrue(summary.hasPrefix("Resumen claro: "))
     }
+
+    func testOmsaAndSitMultimodalRouting() throws {
+        let busRule = red.fareRules.busSingle
+        let sitRule = red.fareRules.integratedSit
+        XCTAssertEqual(busRule.appliesToModes, [.omsa])
+
+        // Solo OMSA estándar -> RD$15 (busSingle)
+        let lincolnOnly = try XCTUnwrap(TransitEngine.route(from: "OMSA_LIN_BOTANICO", to: "OMSA_LIN_FERIA", in: red))
+        XCTAssertEqual(lincolnOnly.linesUsed, ["OMSA_LIN"])
+        XCTAssertEqual(lincolnOnly.fareDOP, busRule.amountDOP)
+        XCTAssertEqual(lincolnOnly.fareRuleAppliedId, busRule.id)
+        XCTAssertFalse(lincolnOnly.requires90MinTimer)
+        let lincolnBreakdown = FareCalculator.breakdown(for: lincolnOnly, fares: ServiceData.bundled.fares)
+        XCTAssertFalse(lincolnBreakdown.integrated)
+        XCTAssertEqual(lincolnBreakdown.totalDOP, busRule.amountDOP)
+        XCTAssertNil(lincolnBreakdown.multi10PerTripDOP)
+        XCTAssertTrue(SiriAnswers.fare(lincolnOnly, in: red, lang: .es).contains("tarifa sencilla del autobús"))
+
+        // Solo corredor SIT -> RD$35 (integratedSit)
+        let sitChurchill = try XCTUnwrap(TransitEngine.route(from: "SIT_WC_ARROYO_HONDO", to: "SIT_WC_FERIA", in: red))
+        XCTAssertEqual(sitChurchill.linesUsed, ["SIT_WC"])
+        XCTAssertEqual(sitChurchill.fareDOP, 35)
+        XCTAssertEqual(sitChurchill.fareRuleAppliedId, sitRule.id)
+        XCTAssertTrue(sitChurchill.requires90MinTimer)
+        let sitBreakdown = FareCalculator.breakdown(for: sitChurchill, fares: ServiceData.bundled.fares)
+        XCTAssertTrue(sitBreakdown.integrated)
+        XCTAssertEqual(sitBreakdown.totalDOP, 35)
+        XCTAssertEqual(sitBreakdown.items.count, 1)
+
+        let sitIndependencia = try XCTUnwrap(TransitEngine.route(from: "SIT_IN_PARQUE", to: "SIT_IN_KM12", in: red))
+        XCTAssertEqual(sitIndependencia.linesUsed, ["SIT_IN"])
+        XCTAssertEqual(sitIndependencia.fareDOP, 35)
+        XCTAssertEqual(sitIndependencia.fareRuleAppliedId, sitRule.id)
+        XCTAssertTrue(sitIndependencia.requires90MinTimer)
+
+        // Solo OMSA EBus Cultural -> RD$35 (integratedSit)
+        let ebusOnly = try XCTUnwrap(TransitEngine.route(from: "OMSA_EBUS_CULTURA", to: "OMSA_EBUS_ALCAZAR", in: red))
+        XCTAssertEqual(ebusOnly.linesUsed, ["OMSA_EBUS"])
+        XCTAssertEqual(ebusOnly.fareDOP, 35)
+        XCTAssertEqual(ebusOnly.fareRuleAppliedId, sitRule.id)
+        XCTAssertTrue(ebusOnly.requires90MinTimer)
+        let ebusBreakdown = FareCalculator.breakdown(for: ebusOnly, fares: ServiceData.bundled.fares)
+        XCTAssertTrue(ebusBreakdown.integrated)
+        XCTAssertEqual(ebusBreakdown.totalDOP, 35)
+        XCTAssertEqual(ebusBreakdown.items.count, 1)
+
+        // Solo OMSA 27 de Febrero -> RD$35 (integratedSit)
+        let omsa27Only = try XCTUnwrap(TransitEngine.route(from: "OMSA_27_LAS_CAOBAS", to: "OMSA_27_MAXIMO_GOMEZ", in: red))
+        XCTAssertEqual(omsa27Only.linesUsed, ["OMSA_27"])
+        XCTAssertEqual(omsa27Only.fareDOP, 35)
+        XCTAssertEqual(omsa27Only.fareRuleAppliedId, sitRule.id)
+        XCTAssertTrue(omsa27Only.requires90MinTimer)
+
+        // OMSA estándar + Metro -> RD$35 (integratedSit)
+        let omsaPlusMetro = try XCTUnwrap(TransitEngine.route(from: "OMSA_JFK_LOS_MINA", to: "L1_AMIN_ABEL", in: red))
+        XCTAssertTrue(omsaPlusMetro.linesUsed.contains("OMSA_JFK"))
+        XCTAssertTrue(omsaPlusMetro.linesUsed.contains("L1"))
+        XCTAssertEqual(omsaPlusMetro.fareDOP, 35)
+        XCTAssertEqual(omsaPlusMetro.fareDOP, sitRule.amountDOP)
+        XCTAssertEqual(omsaPlusMetro.fareRuleAppliedId, sitRule.id)
+        XCTAssertTrue(omsaPlusMetro.requires90MinTimer)
+
+        let cjb = try XCTUnwrap(TransitEngine.route(from: "L1_CENTRO_DE_LOS_HEROES", to: "OMSA_CJB_PARQUE", in: red))
+        XCTAssertTrue(cjb.linesUsed.contains("OMSA_CJB"))
+        XCTAssertEqual(cjb.fareDOP, 35)
+        XCTAssertEqual(cjb.fareRuleAppliedId, sitRule.id)
+        XCTAssertTrue(cjb.requires90MinTimer)
+
+        let railOnly = try XCTUnwrap(TransitEngine.route(from: "L1_MAMA_TINGO", to: "L2_CONCEPCION_BONA", in: red))
+        XCTAssertEqual(railOnly.fareDOP, red.fareRules.metroSingle.amountDOP)
+        XCTAssertFalse(railOnly.requires90MinTimer)
+
+        XCTAssertEqual(TransitEngine.evaluateFare(linesUsed: ["OMSA_LIN"], integratedTurnstileTransfers: 0, busCorridorUsed: true, in: red).fareRuleAppliedId, busRule.id)
+        XCTAssertEqual(TransitEngine.evaluateFare(linesUsed: ["SIT_WC"], integratedTurnstileTransfers: 0, busCorridorUsed: true, in: red).fareRuleAppliedId, sitRule.id)
+        XCTAssertEqual(TransitEngine.evaluateFare(linesUsed: ["OMSA_EBUS"], integratedTurnstileTransfers: 0, busCorridorUsed: true, in: red).fareRuleAppliedId, sitRule.id)
+        XCTAssertEqual(TransitEngine.evaluateFare(linesUsed: ["OMSA_LIN", "L1"], integratedTurnstileTransfers: 1, busCorridorUsed: true, in: red).fareRuleAppliedId, sitRule.id)
+        XCTAssertEqual(TransitEngine.evaluateFare(linesUsed: ["T2", "L1"], integratedTurnstileTransfers: 1, busCorridorUsed: false, in: red).fareRuleAppliedId, sitRule.id)
+    }
+
+    func testAllSitAndOmsaLinesHaveOfficialSourceOrToVerify() {
+        let busLines = red.lines.filter(\.mode.isBus)
+        XCTAssertEqual(busLines.count, 12)
+        for line in busLines {
+            if line.verificationStatus == .toVerify { continue }
+            let source = line.officialSource?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            XCTAssertFalse(source.isEmpty, "\(line.id) debe tener officialSource o ser TODO_VERIFICAR")
+        }
+    }
+
+    func testChatStepParserExtractsNumberedStepsAndBullets() {
+        let sample = """
+        Con mucho gusto te guío:
+
+        1. **Aborda en BlueMall**: recorre 3 paradas.
+        2. **Transborda en La Feria**: valida en [OPRET](https://www.opret.gob.do).
+        • **Tarifa integrada**: RD$35.00 en 90 minutos.
+        """
+        let blocks = ChatStepParser.parse(sample)
+        XCTAssertEqual(blocks.count, 4)
+        XCTAssertEqual(blocks[0], .paragraph(tokens: [.text("Con mucho gusto te guío:")]))
+        XCTAssertEqual(blocks[1], .numberedStep(number: 1, tokens: [.bold("Aborda en BlueMall"), .text(": recorre 3 paradas.")]))
+        XCTAssertEqual(blocks[2], .numberedStep(number: 2, tokens: [
+            .bold("Transborda en La Feria"), .text(": valida en "), .link(label: "OPRET", url: "https://www.opret.gob.do"), .text(".")
+        ]))
+        XCTAssertEqual(blocks[3], .bullet(tokens: [.bold("Tarifa integrada"), .text(": RD$35.00 en 90 minutos.")]))
+    }
+
+    func testRemasteredGeminiPromptAndOfflineSteps() {
+        let sys = Gemini.systemInstruction(red)
+        XCTAssertTrue(sys.contains("OMSA"))
+        XCTAssertTrue(sys.contains("Corredores SIT"))
+        XCTAssertTrue(sys.contains("pasos numerados"))
+        XCTAssertTrue(sys.contains("18"))
+
+        let offline = TransitEngine.offlineAnswer("¿Cómo voy de BlueMall a la Zona Colonial?", in: red)
+        XCTAssertNotNil(offline.matchedRoute)
+        XCTAssertTrue(offline.replyText.contains("Con mucho gusto"))
+        XCTAssertTrue(offline.replyText.contains("1. **"))
+    }
 }

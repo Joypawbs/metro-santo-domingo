@@ -55,6 +55,7 @@ enum ServiceSync {
         return new.stations.count >= 40
             && new.stations.allSatisfy { lineIds.contains($0.lineId) }
             && new.fareRules.metroSingle.amountDOP > 0
+            && new.fareRules.busSingle.amountDOP > 0
             && new.lastVerifiedDate > current.lastVerifiedDate
     }
 

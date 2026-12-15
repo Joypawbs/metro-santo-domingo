@@ -5,6 +5,7 @@ import SwiftUI
 struct EstacionesView: View {
     @EnvironmentObject private var app: AppState
     @State private var query = ""
+    @State private var modeFilter: LineMode? = nil
     @State private var lineFilter: String? = nil
     @State private var onlyStepFree = false
     @State private var contactlessOnly = false
@@ -32,7 +33,9 @@ struct EstacionesView: View {
     }
 
     private func matchesFilters(_ st: Station) -> Bool {
-        (lineFilter == nil || st.lineId == lineFilter)
+        let modeOk = modeFilter == nil || app.red.line(st.lineId)?.mode == modeFilter
+        let lineOk = lineFilter == nil || st.lineId == lineFilter
+        return modeOk && lineOk
             && (!onlyStepFree || st.accessibility.stepFreeVerified)
             && (!contactlessOnly || app.acceptsContactless(st.id))
     }
@@ -43,34 +46,66 @@ struct EstacionesView: View {
         ScrollViewReader { proxy in
             List {
                 Section {
-                    ScrollView(.horizontal) {
-                        GlassGroup(spacing: 8) {
-                            HStack(spacing: 8) {
-                                GlassChip(title: app.t("Todas", "All"),
-                                          selected: lineFilter == nil && !onlyStepFree && !contactlessOnly) {
-                                    Motion.run { lineFilter = nil; onlyStepFree = false; contactlessOnly = false }
-                                }
-                                ForEach(app.red.lines.filter { l in app.red.stations.contains { $0.lineId == l.id } }) { line in
-                                    GlassChip(title: line.shortCode, lineId: line.id, selected: lineFilter == line.id,
-                                              tint: Color(hex: line.colorHex)) {
-                                        Motion.run { lineFilter = lineFilter == line.id ? nil : line.id }
+                    VStack(alignment: .leading, spacing: 6) {
+                        ScrollView(.horizontal) {
+                            GlassGroup(spacing: 8) {
+                                HStack(spacing: 8) {
+                                    GlassChip(title: app.t("Todas", "All"),
+                                              selected: modeFilter == nil && lineFilter == nil && !onlyStepFree && !contactlessOnly) {
+                                        Motion.run { modeFilter = nil; lineFilter = nil; onlyStepFree = false; contactlessOnly = false }
+                                    }
+                                    ForEach(LineMode.allCases, id: \.self) { m in
+                                        GlassChip(title: m.shortLabel(app.lang), systemImage: m.symbol,
+                                                  selected: modeFilter == m, tint: MapaView.modeColor(m)) {
+                                            Motion.run {
+                                                if modeFilter == m {
+                                                    modeFilter = nil
+                                                    lineFilter = nil
+                                                } else {
+                                                    modeFilter = m
+                                                    lineFilter = nil
+                                                }
+                                            }
+                                        }
+                                    }
+                                    GlassChip(title: app.t("Tarjeta bancaria", "Bank card"), systemImage: "creditcard.fill",
+                                              selected: contactlessOnly, tint: Color(hex: "#0F5C8C")) {
+                                        Motion.run { contactlessOnly.toggle() }
+                                    }
+                                    GlassChip(title: app.t("Sin escalones", "Step-free"), systemImage: "figure.roll",
+                                              selected: onlyStepFree, tint: .blue) {
+                                        Motion.run { onlyStepFree.toggle() }
                                     }
                                 }
-                                GlassChip(title: app.t("Tarjeta bancaria", "Bank card"), systemImage: "creditcard.fill",
-                                          selected: contactlessOnly, tint: Color(hex: "#0F5C8C")) {
-                                    Motion.run { contactlessOnly.toggle() }
-                                }
-                                GlassChip(title: app.t("Sin escalones", "Step-free"), systemImage: "figure.roll",
-                                          selected: onlyStepFree, tint: .blue) {
-                                    Motion.run { onlyStepFree.toggle() }
-                                }
                             }
+                            .padding(.vertical, 4)
+                            .padding(.trailing, Space.xl)
                         }
-                        .padding(.vertical, 4)
-                        .padding(.trailing, Space.xl)
+                        .scrollIndicators(.hidden)
+                        .chipRowFade()
+
+                        if let mode = modeFilter {
+                            let lines = app.red.lines.filter { l in
+                                l.mode == mode && app.red.stations.contains { $0.lineId == l.id }
+                            }
+                            ScrollView(.horizontal) {
+                                GlassGroup(spacing: 8) {
+                                    HStack(spacing: 8) {
+                                        ForEach(lines) { line in
+                                            GlassChip(title: line.shortCode, lineId: line.id, selected: lineFilter == line.id,
+                                                      tint: Color(hex: line.colorHex)) {
+                                                Motion.run { lineFilter = lineFilter == line.id ? nil : line.id }
+                                            }
+                                        }
+                                    }
+                                }
+                                .padding(.vertical, 2)
+                                .padding(.trailing, Space.xl)
+                            }
+                            .scrollIndicators(.hidden)
+                            .chipRowFade()
+                        }
                     }
-                    .scrollIndicators(.hidden)
-                    .chipRowFade()
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 0, leading: Space.m, bottom: 0, trailing: Space.m))
                 }
@@ -149,7 +184,7 @@ struct EstacionesView: View {
             }
         }
         .tabBarClearance()
-        .searchable(text: $query, prompt: app.t("Estación, sector o lugar (ej. UASD)", "Station, area or place (e.g. UASD)"))
+        .searchable(text: $query, prompt: app.t("Estación, parada o lugar (ej. UASD, BlueMall)", "Station, stop or place (e.g. UASD, BlueMall)"))
         .navigationTitle(app.t("Estaciones", "Stations"))
         .toolbar { SettingsToolbarButton() }
     }
@@ -173,7 +208,9 @@ private struct PinnedStationRow: View {
             if lineSvc.continuous { return app.t("Cabinas continuas", "Continuous cabins") }
             let passes = LiveService.passes(at: station, line: lineSvc, red: app.red, now: now, holidays: holidays, count: 1)
             let soonest = passes.compactMap { $0.times.first }.min()
-            guard let t = soonest else { return app.t("Últimos trenes", "Last trains") }
+            guard let t = soonest else {
+                return station.isBus ? app.t("Últimos buses", "Last buses") : app.t("Últimos trenes", "Last trains")
+            }
             let mins = max(0, Int((Double(t - DayClock.seconds(now)) / 60).rounded(.up)))
             return mins == 0 ? app.t("Llegando", "Arriving") : app.t("En ~\(mins) min", "In ~\(mins) min")
         }()

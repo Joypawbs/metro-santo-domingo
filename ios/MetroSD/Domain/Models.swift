@@ -27,6 +27,7 @@ struct FareRule: Codable, Hashable, Sendable {
     let nameEn: String
     let amountDOP: Int
     let transferWindowMinutes: Int
+    let appliesToModes: [LineMode]
     let requiresIntegratedTurnstile: Bool
     let descriptionEs: String
     let descriptionEn: String
@@ -37,6 +38,7 @@ struct FareRule: Codable, Hashable, Sendable {
 
 struct FareRules: Codable, Hashable, Sendable {
     let metroSingle: FareRule
+    let busSingle: FareRule
     let integratedSit: FareRule
     let uiClarificationBannerEs: String
     let uiClarificationBannerEn: String
@@ -104,11 +106,44 @@ struct Station: Codable, Hashable, Identifiable, Sendable {
     let verificationStatus: VerificationStatus
 
     var isTeleferico: Bool { lineId.hasPrefix("T") }
+    var isSit: Bool { lineId.hasPrefix("SIT_") }
+    var isOmsa: Bool { lineId.hasPrefix("OMSA_") }
+    var isBus: Bool { isSit || isOmsa }
 }
 
-enum LineMode: String, Codable, Hashable, Sendable {
+enum LineMode: String, Codable, Hashable, CaseIterable, Sendable {
     case metro = "METRO"
     case teleferico = "TELEFERICO"
+    case corredorSit = "CORREDOR_SIT"
+    case omsa = "OMSA"
+
+    var isBus: Bool { self == .corredorSit || self == .omsa }
+
+    var symbol: String {
+        switch self {
+        case .metro: "tram.fill"
+        case .teleferico: "cablecar.fill"
+        case .corredorSit, .omsa: "bus.fill"
+        }
+    }
+
+    func label(_ lang: Lang) -> String {
+        switch self {
+        case .metro: "Metro"
+        case .teleferico: lang.pick("Teleférico", "Cable Car")
+        case .corredorSit: lang.pick("Corredores SIT", "SIT Corridors")
+        case .omsa: "OMSA"
+        }
+    }
+
+    func shortLabel(_ lang: Lang) -> String {
+        switch self {
+        case .metro: "Metro"
+        case .teleferico: lang.pick("Teleférico", "Cable")
+        case .corredorSit: "SIT"
+        case .omsa: "OMSA"
+        }
+    }
 }
 
 struct Line: Codable, Hashable, Identifiable, Sendable {
@@ -124,6 +159,8 @@ struct Line: Codable, Hashable, Identifiable, Sendable {
     let scheduleSummaryEs: String
     let scheduleSummaryEn: String
     let verificationStatus: VerificationStatus
+    let officialSource: String?
+    let fareRuleId: String?
 }
 
 struct ServiceNotice: Codable, Hashable, Identifiable, Sendable {

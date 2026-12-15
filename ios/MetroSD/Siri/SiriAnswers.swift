@@ -10,20 +10,44 @@ enum SiriAnswers {
 
     // MARK: Texto para la voz
 
-    /// Quita lo que la voz lee mal: paréntesis, flechas, barras y viñetas
+    /// Quita lo que la voz lee mal: paréntesis, flechas, barras y códigos sueltos
     static func speakable(_ s: String) -> String {
-        s.replacingOccurrences(of: #"\s*\([^)]*\)"#, with: "", options: .regularExpression)
+        var clean = s.replacingOccurrences(of: #"\s*\([^)]*\)"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: " ↔ ", with: " – ")
             .replacingOccurrences(of: " / ", with: ", ")
             .replacingOccurrences(of: " · ", with: ", ")
-            .trimmingCharacters(in: .whitespaces)
+            .replacingOccurrences(of: "_", with: " ")
+        clean = clean
+            .replacingOccurrences(of: #"\bL2C\b"#, with: "Línea 2C", options: .regularExpression)
+            .replacingOccurrences(of: #"\bL([12])\b"#, with: "Línea $1", options: .regularExpression)
+            .replacingOccurrences(of: #"\bT([123])\b"#, with: "Línea $1", options: .regularExpression)
+        return clean.trimmingCharacters(in: .whitespaces)
     }
 
     /// "Gualey (T1)" → "Gualey"
     static func spokenName(_ st: Station) -> String { speakable(st.officialName) }
 
-    /// "la Línea 1 del Metro", "el Teleférico Línea 2", "Metro Line 1", "Cable Car Line 2"
+    /// "la Línea 1 del Metro", "el Teleférico Línea 2", "el Corredor Winston Churchill", "el EBus Cultural de la OMSA"
     static func spokenLine(_ lineId: String, in red: TransitNetwork, lang: Lang) -> String {
+        if let line = red.line(lineId) {
+            switch line.mode {
+            case .corredorSit:
+                let clean = speakable(lang.pick(line.nameEs, line.nameEn))
+                return lang.pick("el \(clean)", "the \(clean)")
+            case .omsa:
+                if lineId == "OMSA_EBUS" {
+                    return lang.pick("el EBus Cultural de la OMSA", "the OMSA Cultural EBus")
+                }
+                let raw = speakable(lang.pick(line.nameEs, line.nameEn))
+                let trimmed = raw
+                    .replacingOccurrences(of: "OMSA Corredor ", with: "")
+                    .replacingOccurrences(of: "OMSA ", with: "")
+                    .replacingOccurrences(of: " Corridor", with: "")
+                return lang.pick("el corredor OMSA \(trimmed)", "the OMSA \(trimmed) corridor")
+            case .teleferico, .metro:
+                break
+            }
+        }
         let number = lineId.dropFirst()
         let cable = red.line(lineId).map { $0.mode == .teleferico } ?? lineId.hasPrefix("T")
         return cable ? lang.pick("el Teleférico Línea \(number)", "Cable Car Line \(number)")
@@ -109,6 +133,14 @@ enum SiriAnswers {
             let waitMin = open ? (status.minutesToClose ?? 0) : (status.minutesToOpen ?? 0)
             wait = spokenDuration(minutes: waitMin, lang: lang)
             isHoliday = status.isHoliday
+        } else if st.isBus {
+            let lt = BuiltInHours.lastTrain(.bus, at: now)
+            open = lt.isOpen
+            closing = Clock.display("22:00")
+            let target = open ? lt.lastDeparture : (lt.opensAt ?? lt.lastDeparture)
+            let waitMin = max(0, Int((target.timeIntervalSince(now) / 60).rounded()))
+            wait = spokenDuration(minutes: waitMin, lang: lang)
+            isHoliday = false
         } else {
             let s = Commuter.serviceStatus(now: now, lang: lang)
             let cable = st.isTeleferico
@@ -288,6 +320,9 @@ enum SiriAnswers {
             let w = red.fareRules.integratedSit.transferWindowMinutes
             text += lang.pick(" Es la tarifa integrada del SIT, válida por \(w) minutos para transbordar.",
                               " That's the SIT integrated fare, valid for \(w) minutes of transfers.")
+        } else if !r.linesUsed.isEmpty && r.linesUsed.allSatisfy(TransitEngine.isBusLine) {
+            text += lang.pick(" Es la tarifa sencilla del autobús.",
+                              " That's the single bus fare.")
         } else {
             text += lang.pick(" Es el pasaje del Metro y el Teleférico; los cambios de línea por dentro de las estaciones son gratis.",
                               " That's the Metro and Cable Car fare; line changes inside stations are free.")
@@ -299,12 +334,28 @@ enum SiriAnswers {
 
     /// Lugares populares que no son el nombre de una estación (los mismos del asistente sin conexión)
     static let placeAliases: [(alias: String, stationId: String)] = [
-        ("uasd", "L1_AMIN_ABEL"), ("megacentro", "L2_TRINA_DE_MOYA"),
-        ("villa mella", "L1_MAMA_TINGO"), ("la feria", "L1_CENTRO_DE_LOS_HEROES"),
+        ("uasd", "L1_AMIN_ABEL"),
+        ("megacentro", "L2_TRINA_DE_MOYA"),
+        ("villa mella", "L1_MAMA_TINGO"),
+        ("la feria", "L1_CENTRO_DE_LOS_HEROES"),
+        ("agora mall", "L2_PEDRO_MIR"),
+        ("agora", "L2_PEDRO_MIR"),
+        ("bluemall", "SIT_WC_BLUEMALL"),
+        ("blue mall", "SIT_WC_BLUEMALL"),
+        ("zona colonial", "OMSA_EBUS_COLON"),
+        ("ciudad colonial", "OMSA_EBUS_COLON"),
+        ("ciudad juan bosch", "OMSA_CJB_PARQUE"),
+        ("jardin botanico", "OMSA_LIN_BOTANICO"),
+        ("intec", "SIT_NC_LOS_RIOS"),
+        ("downtown", "SIT_NC_DOWNTOWN"),
+        ("nueva barquita", "OMSA_NB_BARQUITA"),
+        ("domingo savio", "OMSA_DS_PASEO_RIO"),
+        ("los tres ojos", "OMSA_27_TRES_OJOS"),
+        ("plaza de la bandera", "OMSA_LUP_PLAZA_BANDERA"),
     ]
 
-    private static let fillers = ["la estacion de ", "la estacion ", "estacion de ", "estacion ", "the station ",
-                                  "station ", "la ", "el ", "the "]
+    private static let fillers = ["la estacion de ", "la estacion ", "estacion de ", "estacion ", "parada ",
+                                  "the station ", "station ", "la ", "el ", "the "]
 
     /// Estaciones que coinciden con lo que se dijo (nombre, lugar conocido o sector), la mejor primero
     static func stations(matching raw: String, in red: TransitNetwork) -> [Station] {
@@ -319,8 +370,8 @@ enum SiriAnswers {
             let name = foldForSearch(speakable(st.officialName))
             if name == q { return 100 }
             if name.count >= 4 && q.contains(name) { return 90 }
+            if placeAliases.contains(where: { $0.stationId == st.id && q.contains($0.alias) }) { return 85 }
             if q.count >= 3 && name.contains(q) { return 80 }
-            if placeAliases.contains(where: { $0.stationId == st.id && q.contains($0.alias) }) { return 70 }
             let landmarks = Commuter.urbanContext(st).landmarks.map { foldForSearch(speakable($0)) }
             if landmarks.contains(where: { (q.count >= 3 && $0.contains(q)) || ($0.count >= 4 && q.contains($0)) }) {
                 return 60

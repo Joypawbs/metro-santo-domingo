@@ -13,12 +13,23 @@ struct AsistenteView: View {
     @StateObject private var dictation = Dictation()
     @FocusState private var focused: Bool
 
-    private var quick: [String] {
-        [app.t("Desde donde estoy, ¿cómo llego a la UASD?", "From where I am, how do I get to UASD?"),
-         app.t("¿Cuánto cuesta el pasaje integrado?", "How much is the integrated fare?"),
-         app.t("¿Cómo voy de Los Alcarrizos a la UASD?", "How do I get from Los Alcarrizos to UASD?"),
-         app.t("¿A qué hora cierra el Metro?", "When does the Metro close?"),
-         app.t("¿Qué estaciones tienen ascensor?", "Which stations have elevators?")]
+    private struct QuickPrompt {
+        let symbol: String
+        let tint: Color
+        let text: String
+    }
+
+    private var quick: [QuickPrompt] {
+        [QuickPrompt(symbol: "location.fill", tint: Brand.metro,
+                     text: app.t("Desde donde estoy, ¿cómo llego a la UASD?", "From where I am, how do I get to UASD?")),
+         QuickPrompt(symbol: "bus.fill", tint: Brand.sit,
+                     text: app.t("¿Cómo voy de BlueMall a la Zona Colonial?", "How do I get from BlueMall to Zona Colonial?")),
+         QuickPrompt(symbol: "arrow.triangle.branch", tint: Brand.teal,
+                     text: app.t("¿Cómo llego de Los Alcarrizos a la Plaza de la Bandera?", "How do I get from Los Alcarrizos to Plaza de la Bandera?")),
+         QuickPrompt(symbol: "creditcard.fill", tint: Brand.omsa,
+                     text: app.t("¿Cómo funciona la tarifa integrada de RD$35 en 90 minutos?", "How does the RD$35 integrated 90-minute fare work?")),
+         QuickPrompt(symbol: "clock.fill", tint: Brand.telefericoBlue,
+                     text: app.t("¿Cuáles son los horarios de Metro, SIT y OMSA?", "What are the Metro, SIT and OMSA operating hours?"))]
     }
 
     private static let chatEnd = "fin-del-chat"
@@ -38,8 +49,13 @@ struct AsistenteView: View {
                     if thinking {
                         HStack(spacing: Space.s) {
                             ProgressView()
-                            Text(app.t("Consultando…", "Thinking…")).font(.subheadline).foregroundStyle(Brand.subtle)
+                            Text(app.t("Preparando tu guía paso a paso…", "Preparing your step-by-step guide…"))
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.primary)
                         }
+                        .padding(.horizontal, Space.m)
+                        .padding(.vertical, Space.s)
+                        .adaptiveGlass(.regular, in: Capsule())
                         .id("thinking")
                     }
                     // Final real del chat: la última línea de la respuesta
@@ -109,24 +125,34 @@ struct AsistenteView: View {
         }
     }
 
-    // MARK: Encabezado: modos y preguntas rápidas
+    // MARK: Encabezado: tarjeta de bienvenida, modos y preguntas rápidas
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: Space.m) {
-            HStack(spacing: Space.s) {
-                MetroGlassBadge(size: 44)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(app.t("Asistente independiente", "Independent assistant")).font(.headline)
-                    // Promete solo lo que puede cumplir: si Gemini no responde, lo dice cada burbuja
-                    Text(Gemini.isAvailable ? app.t("Gemini con datos de OPRET y FITRAM · si no responde, contesta el motor local",
-                                                    "Gemini with OPRET and FITRAM data · if it doesn’t answer, the local engine does")
-                                            : app.t("Solo motor local en esta instalación (sin asistente en la nube) · rutas y tarifas sin conexión",
-                                                    "Local engine only in this install (no cloud assistant) · offline routes and fares"))
-                        .font(.caption).foregroundStyle(Brand.subtle)
-                    // Fecha de los datos que usa el asistente (aviso si pasaron más de 60 días)
-                    DataFreshnessLabel(compact: true)
+            VStack(alignment: .leading, spacing: Space.s) {
+                HStack(spacing: Space.s) {
+                    MetroGlassBadge(size: 46)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(app.t("Tu guía de movilidad", "Your mobility guide"))
+                            .font(.headline.bold())
+                        Text(app.t("Metro · Teleférico · Corredores SIT · OMSA", "Metro · Cable Car · SIT · OMSA"))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Brand.teal)
+                    }
+                    Spacer(minLength: 0)
                 }
+                Text(Gemini.isAvailable
+                     ? app.t("Orientación cálida y verificada con pasos numerados claros. Si no hay conexión, el motor local responde al instante.",
+                             "Warm, verified guidance in clear numbered steps. If offline, the local engine responds right away.")
+                     : app.t("Guía local sin conexión con pasos numerados y tarifas verificadas para las 18 líneas y corredores.",
+                             "Offline local guide with clear numbered steps and verified fares across all 18 lines and corridors."))
+                    .font(.caption).foregroundStyle(Brand.subtle)
+                    .fixedSize(horizontal: false, vertical: true)
+                DataFreshnessLabel(compact: true)
             }
+            .padding(Space.m)
+            .surface(Radius.panel, tint: Brand.metro)
+
             ScrollView(.horizontal) {
                 GlassGroup(spacing: 8) {
                     HStack(spacing: 8) {
@@ -144,14 +170,24 @@ struct AsistenteView: View {
             .chipRowFade()
             if app.chat.isEmpty {
                 VStack(alignment: .leading, spacing: Space.s) {
-                    ForEach(quick, id: \.self) { q in
-                        Button { Task { await send(q) } } label: {
-                            HStack {
-                                Text(q).font(.subheadline).multilineTextAlignment(.leading)
+                    ForEach(quick, id: \.text) { q in
+                        Button { Task { await send(q.text) } } label: {
+                            HStack(spacing: Space.s) {
+                                Image(systemName: q.symbol)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 32, height: 32)
+                                    .background(q.tint.gradient, in: Circle())
+                                    .accessibilityHidden(true)
+                                Text(q.text).font(.subheadline.weight(.medium)).multilineTextAlignment(.leading)
                                 Spacer()
-                                Image(systemName: "arrow.up.circle").foregroundStyle(.tint)
+                                Image(systemName: "arrow.up.circle.fill")
+                                    .font(.title3)
+                                    .foregroundStyle(.tint)
                             }
-                            .padding(Space.m)
+                            .padding(.horizontal, Space.m)
+                            .padding(.vertical, Space.s)
+                            .frame(minHeight: 50)
                             .surface(Radius.small)
                         }
                         .pressable()
@@ -244,7 +280,7 @@ struct AsistenteView: View {
     }
 }
 
-/// Burbuja del chat. Las respuestas traen enlaces de fuentes, la ruta que se detectó, copiar, reintentar y audio.
+/// Burbuja del chat. Las respuestas traen pasos en bolitas y negrita, ruta sugerida, copiar, reintentar y voz.
 private struct Bubble: View {
     let message: ChatMessage
     @ObservedObject var speaker: Speaker
@@ -263,11 +299,13 @@ private struct Bubble: View {
     @ViewBuilder private var sourceLabel: some View {
         if message.source == "local" {
             Label {
-                Text(app.t("Motor local", "Local engine") + (message.fallback.map { " · " + $0.label(app.lang) } ?? ""))
+                Text(app.t("Guía local", "Local guide") + (message.fallback.map { " · " + $0.label(app.lang) } ?? ""))
             } icon: { Image(systemName: "internaldrive") }
-            .font(.caption2).foregroundStyle(Brand.subtle)
+            .font(.caption2.weight(.medium)).foregroundStyle(Brand.subtle)
         } else {
-            Label("Gemini", systemImage: "sparkles").font(.caption2).foregroundStyle(Brand.subtle)
+            Label("Movilízate RD IA · Gemini", systemImage: "sparkles")
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(Brand.subtle)
         }
     }
 
@@ -278,21 +316,38 @@ private struct Bubble: View {
                 Text(message.text)
                     .padding(.horizontal, Space.m).padding(.vertical, Space.s)
                     .foregroundStyle(.white)
-                    .background(Color.accentColor.gradient, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                    .background(
+                        LinearGradient(colors: [Brand.metro, Brand.teal], startPoint: .topLeading, endPoint: .bottomTrailing),
+                        in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                    )
             }
         } else {
             let options = RouteOptions(requireStepFree: message.routeRequireStepFree ?? false,
                                        includeBusCorridor: message.routeIncludeBusCorridor ?? false)
             VStack(alignment: .leading, spacing: Space.s) {
+                HStack(spacing: 6) {
+                    Image(systemName: message.source == "local" ? "checkmark.shield.fill" : "sparkles")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Brand.teal)
+                    Text(message.source == "local" ? app.t("Guía verificada", "Verified guide") : "Movilízate RD IA")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Brand.subtle)
+                    Spacer()
+                }
+
                 MarkdownText(text: PendingNote.humanized(message.text, lang: app.lang))
+
                 if let ids = message.routeStationIds, ids.count == 2,
                    let r = TransitEngine.route(from: ids[0], to: ids[1], options: options, in: app.red) {
                     Button { app.showOnMap(r) } label: {
                         HStack(spacing: Space.s) {
-                            Image(systemName: "map")
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text("\(r.origin.officialName) → \(r.destination.officialName)").font(.subheadline.bold()).lineLimit(1)
-                                Text("\(Money.rd(r.fareDOP)) · ~\(r.totalMinutes) min").font(.caption).foregroundStyle(Brand.subtle)
+                            Image(systemName: "map.fill")
+                                .foregroundStyle(.tint)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(r.origin.officialName) → \(r.destination.officialName)")
+                                    .font(.subheadline.bold()).lineLimit(1)
+                                Text("\(Money.rd(r.fareDOP)) · ~\(r.totalMinutes) min · \(r.linesUsed.joined(separator: " → "))")
+                                    .font(.caption).foregroundStyle(Brand.subtle).lineLimit(1)
                             }
                             Spacer()
                             Image(systemName: "chevron.right").font(.caption)
@@ -318,14 +373,18 @@ private struct Bubble: View {
                     }
                     .scrollIndicators(.hidden)
                 }
-                HStack(spacing: Space.m) {
+                HStack(spacing: Space.s) {
                     sourceLabel
                     Spacer()
                     if canRetry, let prompt = retryPrompt {
                         Button { onRetry(prompt) } label: {
                             Image(systemName: "arrow.clockwise")
+                                .font(.caption.weight(.semibold))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(Color.secondary.opacity(0.12), in: Capsule())
                         }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(.plain)
                         .accessibilityLabel(app.t("Reintentar con Gemini", "Retry with Gemini"))
                     }
                     Button {
@@ -333,19 +392,28 @@ private struct Bubble: View {
                         app.showToast(app.t("Respuesta copiada", "Answer copied"))
                     } label: {
                         Image(systemName: "doc.on.doc")
+                            .font(.caption.weight(.semibold))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Color.secondary.opacity(0.12), in: Capsule())
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.plain)
                     .accessibilityLabel(app.t("Copiar respuesta", "Copy answer"))
                     Button { Task { await speaker.toggle(message.text, id: message.id.uuidString, lang: app.lang, allowCloud: app.aiCloudConsent) } } label: {
-                        Image(systemName: isSpeakingThis ? "stop.circle" : "speaker.wave.2")
+                        Image(systemName: isSpeakingThis ? "stop.circle.fill" : "speaker.wave.2.fill")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(isSpeakingThis ? Brand.danger : .primary)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Color.secondary.opacity(0.12), in: Capsule())
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.plain)
                     .accessibilityLabel(app.t("Escuchar respuesta", "Listen to answer"))
                 }
             }
             .padding(Space.m)
             .surface()
-            .padding(.trailing, Space.l)
+            .padding(.trailing, Space.m)
         }
     }
 }

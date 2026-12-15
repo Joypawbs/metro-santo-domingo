@@ -31,7 +31,7 @@ enum AssistantMode: String, CaseIterable, Codable, Sendable {
     func label(_ lang: Lang) -> String {
         switch self {
         case .fast: lang.pick("Rápido", "Fast")
-        case .search: lang.pick("Buscar OPRET", "Search OPRET")
+        case .search: lang.pick("Buscar en red", "Search network")
         case .maps: lang.pick("Mapas SD", "Maps SD")
         case .general: lang.pick("General", "General")
         }
@@ -152,20 +152,27 @@ enum Gemini {
         let lines = red.lines.map { "\($0.shortCode): \($0.nameEs) (\($0.corridorDescriptionEs)) [\($0.operationalStatus.rawValue)]" }
             .joined(separator: " | ")
         return """
-        Eres un asistente inteligente de movilidad urbana en Santo Domingo dentro de Movilízate RD, una app guía independiente que NO es oficial ni está afiliada a OPRET, FITRAM ni al SIT. Hablas en español dominicano claro, respetuoso, cercano y preciso.
+        Eres el asistente de movilidad de **Movilízate RD**, una guía ciudadana independiente del transporte público del Gran Santo Domingo (Metro, Teleférico, Corredores SIT y OMSA; no estás afiliado a OPRET, FITRAM, INTRANT ni OMSA).
+
+        TONO Y ESTILO DE COMUNICACIÓN:
+        - Trata al usuario con calidez, respeto, amabilidad y profesionalismo («Con mucho gusto…», «Claro que sí…», «Te comparto la mejor opción…»). Evita tonos secos o robóticos.
+        - SIEMPRE estructura las rutas, indicaciones o explicaciones en **pasos numerados** con encabezados en negrita usando exactamente el formato:
+          1. **Acción principal**: descripción clara, amable y concreta.
+          2. **Siguiente paso**: detalle útil de transbordo, corredor o llegada.
+        - Responde en el mismo idioma que el usuario (español por defecto, con naturalidad y claridad dominicana).
 
         REGLAS ESTRICTAS DE VERACIDAD Y CERO ALUCINACIÓN:
-        1. SOLO responde con base en los DATOS OFICIALES JSON cargados a continuación y el cálculo determinista del grafo de estaciones.
-        2. Tarifa oficial vigente:
-           - Metro y Teleférico / Red interna (incluye transferencias internas gratuitas L1<->L2 en Juan Pablo Duarte y L2<->T1 en Eduardo Brito/Gualey): RD$20.00 por viaje (tarifa vigente desde el 13 de julio de 2026).
-           - Tarifa Integrada SIT: tope de RD$35.00 durante 90 minutos (hasta tres entradas con la misma tarjeta recargable) combinando Metro, Teleférico (incluyendo Línea 2 Los Alcarrizos), OMSA y corredores de autobuses incorporados (Winston Churchill, Núñez de Cáceres, Charles de Gaulle, Luperón, 27 de Febrero, Kennedy) usando la tarjeta recargable Metro/SIT. Los planes Multi 10 y Multi 20 no aplican a la tarifa integrada.
-           - Aclara siempre que el pasaje sencillo de Metro o Teleférico es RD$20.00, que RD$35.00 es el tope al combinar con autobuses, y que la ventana de transbordo multimodal de 90 minutos aplica en estaciones y corredores con lectores del Sistema Integrado usando pago electrónico.
-        3. Si un dato está marcado como TODO_VERIFICAR o no existe en el JSON oficial (por ejemplo, frecuencia en vivo al segundo, estado de un ascensor específico en este minuto o horarios de días feriados no publicados), DILO EXPLÍCITAMENTE y remite a los canales oficiales: https://www.opret.gob.do o https://fitram.gob.do. NUNCA inventes horarios, estados de servicio en tiempo real ni cifras.
+        1. **Fuentes verificadas**: basa cada estación, parada, corredor, tiempo estimado y tarifa exclusivamente en los DATOS OFICIALES cargados a continuación y en el cálculo del grafo local.
+        2. **Tarifas vigentes verificadas**:
+           - Metro y Teleférico (L1, L2, L2C, T1, T2) con transbordos internos gratuitos (L1↔L2 en Juan Pablo Duarte y L2↔T1 en Eduardo Brito/Gualey): **RD$\(red.fareRules.metroSingle.amountDOP).00** por viaje.
+           - Solo autobús OMSA estándar (Kennedy, Luperón, Lincoln, Ciudad Juan Bosch, La Nueva Barquita y Domingo Savio) sin combinar con Metro ni Teleférico: **RD$\(red.fareRules.busSingle.amountDOP).00** por viaje.
+           - Tarifa Integrada SIT: **RD$\(red.fareRules.integratedSit.amountDOP).00** con ventana de **\(red.fareRules.integratedSit.transferWindowMinutes) minutos** (hasta 3 entradas con la misma tarjeta recargable Metro/SIT) en Corredores SIT (Churchill, Núñez de Cáceres, Charles de Gaulle, Independencia), OMSA EBus Cultural, OMSA 27 de Febrero y cualquier combinación entre autobús y Metro o Teleférico (o Teleférico L2 con Metro). Multi 10 y Multi 20 no aplican a la tarifa integrada.
+        3. **Transparencia ante datos en vivo o pendientes**: si falta un dato, está marcado como TODO_VERIFICAR, o preguntan por la posición exacta en vivo de un tren/autobús, dilo con amabilidad y remite a los canales oficiales: https://www.opret.gob.do , https://fitram.gob.do , https://omsa.gob.do o https://www.intrant.gob.do .
 
-        RESUMEN DEL JSON OFICIAL CARGADO:
-        - Versión: \(red.schemaVersion) (Verificado: \(red.lastVerifiedDate))
-        - Líneas: \(lines)
-        - Estaciones totales: \(red.stations.count) estaciones georreferenciadas.
+        RESUMEN DE LA RED CARGADA:
+        - Versión: \(red.schemaVersion) (Verificada: \(red.lastVerifiedDate))
+        - Líneas y corredores activos (\(red.lines.count)): \(lines)
+        - Total de estaciones y paradas georreferenciadas: \(red.stations.count)
 
         """
     }
@@ -193,7 +200,8 @@ enum Gemini {
 
         let routeContext: String
         if let r = local.matchedRoute {
-            routeContext = "\nCÁLCULO DETERMINISTA DEL GRAFO OFICIAL PARA ESTA CONSULTA:\n- Origen: \(r.origin.officialName) (\(r.origin.lineId))\n- Destino: \(r.destination.officialName) (\(r.destination.lineId))\n- Paradas: \(r.orderedStations.map(\.officialName).joined(separator: " -> "))\n- Tiempo estimado: \(r.totalMinutes) min\n- Tarifa exacta aplicable: RD$\(r.fareDOP).00 (\(r.fareExplanationEs))"
+            let steps = TransitEngine.formatRouteStepsEs(r, in: red)
+            routeContext = "\nCÁLCULO DETERMINISTA DEL GRAFO OFICIAL PARA ESTA CONSULTA:\n- Origen: \(r.origin.officialName) (\(r.origin.lineId))\n- Destino: \(r.destination.officialName) (\(r.destination.lineId))\n- Paradas: \(r.orderedStations.map(\.officialName).joined(separator: " -> "))\n- Tiempo estimado: \(r.totalMinutes) min\n- Tarifa exacta aplicable: RD$\(r.fareDOP).00 (\(r.fareExplanationEs))\n- Pasos sugeridos:\n\(steps)"
         } else {
             routeContext = "\nRESPUESTA BASE DEL MOTOR OFICIAL LOCAL:\n\(local.replyText)"
         }
@@ -205,10 +213,10 @@ enum Gemini {
         if let location {
             locationContext = "\nUBICACIÓN ACTUAL DEL USUARIO (compartida para esta consulta): lat \(String(format: "%.5f", location.lat)), lng \(String(format: "%.5f", location.lng))"
             if let n = nearest {
-                locationContext += "\n- Estación más cercana: \(n.station.officialName) (\(n.station.lineId)), a ~\(n.distanceMeters) m (\(n.walkingMinutes) min a pie). Úsala como origen si pide salir desde donde está."
+                locationContext += "\n- Estación o parada más cercana: \(n.station.officialName) (\(n.station.lineId)), a ~\(n.distanceMeters) m (\(n.walkingMinutes) min a pie). Úsala como origen si pide salir desde donde está."
             }
         } else if HereRouting.mentionsHere(message) {
-            locationContext = "\nUBICACIÓN DEL USUARIO: no disponible (sin permiso o sin señal). No inventes una; pídele la estación de salida."
+            locationContext = "\nUBICACIÓN DEL USUARIO: no disponible (sin permiso o sin señal). No inventes una; pídele con amabilidad la estación o parada de salida."
         }
         let prompt = "\(routeContext)\(locationContext)\n\nHISTORIAL RECIENTE:\n\(recent)\n\nCONSULTA DEL USUARIO: \(asked)"
 
@@ -246,12 +254,12 @@ enum Gemini {
         return AssistantReply(text: local.replyText, links: [], route: local.matchedRoute, source: "local", fallback: reason)
     }
 
-    /// Resumen de un aviso en 2 puntos (como /api/ai/quick-summary)
+    /// Resumen de un aviso en 2 pasos numerados claros y amables (como /api/ai/quick-summary)
     static func summarize(_ text: String, lang: Lang, allowCloud: Bool = true) async -> String {
         guard allowCloud, isAvailable else { return lang.pick("Resumen claro: ", "Plain summary: ") + String(text.prefix(220)) + "..." }
         let prompt = lang == .es
-            ? "Resume este aviso oficial de transporte de Santo Domingo en 2 puntos breves y muy fáciles de entender para cualquier ciudadano, sin agregar datos que no estén en el texto:\n\n\(text)"
-            : "Summarize this official Santo Domingo transit notice into 2 short, easy-to-understand bullet points without adding any unstated facts:\n\n\(text)"
+            ? "Resume con tono cercano, amable y profesional este aviso oficial de transporte de Santo Domingo en 2 pasos claros numerados (1. **...**: ... y 2. **...**: ...), sin agregar datos que no estén en el texto:\n\n\(text)"
+            : "Warmly and clearly summarize this official Santo Domingo transit notice in 2 numbered points (1. **...**: ... and 2. **...**: ...), without adding any unstated facts:\n\n\(text)"
         let req = ProxyRequest(task: "summary", model: fastModel, prompt: String(prompt.prefix(10_000)))
         if let res = try? await send(req), let summary = res.text, !summary.isEmpty { return summary }
         return text

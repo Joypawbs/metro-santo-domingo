@@ -309,6 +309,46 @@ const URBAN_CONTEXT_BY_STATION: Record<string, StationUrbanContext> = {
     landmarks: ['Los Alcarrizos', 'Av. Duarte', 'Hospital Dr. Vinicio Calventi'],
     corridors: ['Enlace SIT con Metro L2C (Pablo Adón Guzmán)', 'OMSA Duarte'],
   },
+  OMSA_EBUS_ALCAZAR: {
+    landmarks: ['Alcázar de Colón', 'Plaza España', 'Ciudad Colonial'],
+    corridors: ['OMSA EBus Cultural Eléctrico'],
+  },
+  OMSA_EBUS_CULTURA: {
+    landmarks: ['Plaza de la Cultura', 'Teatro Nacional', 'Gazcue'],
+    corridors: ['OMSA EBus Cultural Eléctrico', 'Metro L1 Casandra Damirón'],
+  },
+  OMSA_27_PLAZA_BANDERA: {
+    landmarks: ['Plaza de la Bandera', 'Junta Central Electoral', 'Av. 27 de Febrero esq. Luperón'],
+    corridors: ['OMSA Corredor 27 de Febrero', 'OMSA Corredor Gregorio Luperón'],
+  },
+  OMSA_LUP_PLAZA_BANDERA: {
+    landmarks: ['Plaza de la Bandera', 'Av. Gregorio Luperón', 'Ministerio de Defensa'],
+    corridors: ['OMSA Corredor Gregorio Luperón', 'OMSA 27 de Febrero'],
+  },
+  OMSA_CJB_PARQUE: {
+    landmarks: ['Ciudad Juan Bosch', 'Parque Central', 'Santo Domingo Este'],
+    corridors: ['OMSA Corredor Ciudad Juan Bosch'],
+  },
+  SIT_WC_BLUEMALL: {
+    landmarks: ['BlueMall Santo Domingo', 'Piantini', 'Av. Winston Churchill'],
+    corridors: ['Corredor Winston Churchill (SIT)', 'OMSA 27 de Febrero'],
+  },
+  SIT_NC_DOWNTOWN: {
+    landmarks: ['Downtown Center', 'Bella Vista', 'Av. Rómulo Betancourt'],
+    corridors: ['Corredor Núñez de Cáceres (SIT)'],
+  },
+  OMSA_LIN_BOTANICO: {
+    landmarks: ['Jardín Botánico Nacional', 'Arroyo Hondo', 'INTEC'],
+    corridors: ['OMSA Corredor Abraham Lincoln', 'Corredor Núñez de Cáceres'],
+  },
+  OMSA_NB_BARQUITA: {
+    landmarks: ['La Nueva Barquita', 'Teleférico T1 Sabana Perdida'],
+    corridors: ['OMSA Corredor La Nueva Barquita', 'Enlace Teleférico T1'],
+  },
+  OMSA_DS_PASEO_RIO: {
+    landmarks: ['Nuevo Domingo Savio', 'Paseo del Río', 'Los Guandules'],
+    corridors: ['OMSA Corredor Domingo Savio', 'Enlace Teleférico T1'],
+  },
 };
 
 export function getStationUrbanContext(station: TransitStation): StationUrbanContext {
@@ -318,9 +358,10 @@ export function getStationUrbanContext(station: TransitStation): StationUrbanCon
   const corridors = station.connections
     .map((c) => c.corridorName || `Conexión Línea ${c.targetLineId}`)
     .slice(0, 2);
+  const isBusStop = station.lineId.startsWith('SIT_') || station.lineId.startsWith('OMSA_');
 
   return {
-    landmarks: [station.sector, `Estación #${station.order} · ${station.lineId}`],
+    landmarks: [station.sector, `${isBusStop ? 'Parada' : 'Estación'} #${station.order} · ${station.lineId}`],
     corridors:
       corridors.length > 0
         ? corridors
@@ -338,7 +379,19 @@ export function buildWhatsAppArrivalMessage(
   lang: 'es' | 'en' = 'es'
 ): { text: string; url: string } {
   const isTeleferico = station.lineId.startsWith('T');
-  const vehicle = isTeleferico
+  const isOmsa = station.lineId.startsWith('OMSA_');
+  const isSit = station.lineId.startsWith('SIT_');
+  const isBus = isOmsa || isSit;
+
+  const vehicle = isOmsa
+    ? lang === 'es'
+      ? 'el autobús OMSA'
+      : 'the OMSA bus'
+    : isSit
+    ? lang === 'es'
+      ? 'el Corredor SIT'
+      : 'the SIT Bus Corridor'
+    : isTeleferico
     ? lang === 'es'
       ? 'el Teleférico'
       : 'the Cable Car'
@@ -346,18 +399,21 @@ export function buildWhatsAppArrivalMessage(
     ? 'el Metro'
     : 'the Metro';
 
+  const stopWordEs = isBus ? 'la parada' : 'la estación';
+  const stopWordEn = isBus ? 'stop' : 'station';
+
   let text: string;
   if (activeRoute && activeRoute.destination.id !== station.id) {
     const estMins = Math.max(4, Math.round(activeRoute.totalMinutes * 0.65));
     text =
       lang === 'es'
-        ? `Voy en ${vehicle} por la estación ${station.officialName} rumbo a ${activeRoute.destination.officialName}, llego en aprox. ${estMins} min.`
-        : `I'm on ${vehicle} passing ${station.officialName} station heading to ${activeRoute.destination.officialName}, arriving in approx. ${estMins} min.`;
+        ? `Voy en ${vehicle} por ${stopWordEs} ${station.officialName} rumbo a ${activeRoute.destination.officialName}, llego en aprox. ${estMins} min.`
+        : `I'm on ${vehicle} passing ${station.officialName} ${stopWordEn} heading to ${activeRoute.destination.officialName}, arriving in approx. ${estMins} min.`;
   } else {
     text =
       lang === 'es'
-        ? `Estoy en ${vehicle}, estación ${station.officialName} (${station.lineId} · ${station.sector}). Te aviso al salir.`
-        : `I'm at ${vehicle} station ${station.officialName} (${station.lineId} · ${station.sector}). I'll message when exiting.`;
+        ? `Estoy en ${vehicle}, ${isBus ? 'parada' : 'estación'} ${station.officialName} (${station.lineId} · ${station.sector}). Te aviso al salir.`
+        : `I'm at ${vehicle} ${stopWordEn} ${station.officialName} (${station.lineId} · ${station.sector}). I'll message when exiting.`;
   }
 
   return {

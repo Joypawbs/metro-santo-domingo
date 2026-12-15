@@ -163,27 +163,59 @@ enum Commuter {
                                       corridors: ["Corredor Charles de Gaulle (SIT)"]),
         "T2_LOS_ALCARRIZOS": .init(landmarks: ["Los Alcarrizos", "Av. Duarte", "Hospital Dr. Vinicio Calventi"],
                                    corridors: ["Enlace SIT con Metro L2C (Pablo Adón Guzmán)", "OMSA Duarte"]),
+        "OMSA_EBUS_ALCAZAR": .init(landmarks: ["Alcázar de Colón", "Plaza España", "Ciudad Colonial"],
+                                   corridors: ["OMSA EBus Cultural Eléctrico"]),
+        "OMSA_EBUS_CULTURA": .init(landmarks: ["Plaza de la Cultura", "Teatro Nacional", "Gazcue"],
+                                   corridors: ["OMSA EBus Cultural Eléctrico", "Metro L1 Casandra Damirón"]),
+        "OMSA_27_PLAZA_BANDERA": .init(landmarks: ["Plaza de la Bandera", "Junta Central Electoral", "Av. 27 de Febrero esq. Luperón"],
+                                       corridors: ["OMSA Corredor 27 de Febrero", "OMSA Corredor Gregorio Luperón"]),
+        "OMSA_LUP_PLAZA_BANDERA": .init(landmarks: ["Plaza de la Bandera", "Av. Gregorio Luperón", "Ministerio de Defensa"],
+                                        corridors: ["OMSA Corredor Gregorio Luperón", "OMSA 27 de Febrero"]),
+        "OMSA_CJB_PARQUE": .init(landmarks: ["Ciudad Juan Bosch", "Parque Central", "Santo Domingo Este"],
+                                 corridors: ["OMSA Corredor Ciudad Juan Bosch"]),
+        "SIT_WC_BLUEMALL": .init(landmarks: ["BlueMall Santo Domingo", "Piantini", "Av. Winston Churchill"],
+                                 corridors: ["Corredor Winston Churchill (SIT)", "OMSA 27 de Febrero"]),
+        "SIT_NC_DOWNTOWN": .init(landmarks: ["Downtown Center", "Bella Vista", "Av. Rómulo Betancourt"],
+                                 corridors: ["Corredor Núñez de Cáceres (SIT)"]),
+        "OMSA_LIN_BOTANICO": .init(landmarks: ["Jardín Botánico Nacional", "Arroyo Hondo", "INTEC"],
+                                   corridors: ["OMSA Corredor Abraham Lincoln", "Corredor Núñez de Cáceres"]),
+        "OMSA_NB_BARQUITA": .init(landmarks: ["La Nueva Barquita", "Teleférico T1 Sabana Perdida"],
+                                  corridors: ["OMSA Corredor La Nueva Barquita", "Enlace Teleférico T1"]),
+        "OMSA_DS_PASEO_RIO": .init(landmarks: ["Nuevo Domingo Savio", "Paseo del Río", "Los Guandules"],
+                                   corridors: ["OMSA Corredor Domingo Savio", "Enlace Teleférico T1"]),
     ]
 
     static func urbanContext(_ st: Station) -> UrbanContext {
         if let exact = urbanByStation[st.id] { return exact }
         let corridors = st.connections.map { $0.corridorName ?? "Conexión Línea \($0.targetLineId)" }.prefix(2)
-        return UrbanContext(landmarks: [st.sector, "Estación #\(st.order) · \(st.lineId)"],
+        let stopLabel = st.isBus ? "Parada" : "Estación"
+        return UrbanContext(landmarks: [st.sector, "\(stopLabel) #\(st.order) · \(st.lineId)"],
                             corridors: corridors.isEmpty ? ["Rutas urbanas alimentadoras OMSA / SIT"] : Array(corridors))
     }
 
     static func whatsAppArrival(_ st: Station, route: TransitRoute?, lang: Lang) -> (text: String, url: URL) {
-        let vehicle = st.isTeleferico ? lang.pick("el Teleférico", "the Cable Car") : lang.pick("el Metro", "the Metro")
+        let vehicle: String
+        if st.isOmsa {
+            vehicle = lang.pick("el autobús OMSA", "the OMSA bus")
+        } else if st.isSit {
+            vehicle = lang.pick("el Corredor SIT", "the SIT Bus Corridor")
+        } else if st.isTeleferico {
+            vehicle = lang.pick("el Teleférico", "the Cable Car")
+        } else {
+            vehicle = lang.pick("el Metro", "the Metro")
+        }
+        let stopWordEs = st.isBus ? "la parada" : "la estación"
+        let stopWordEn = st.isBus ? "stop" : "station"
         let text: String
         if let r = route, r.destination.id != st.id {
             let est = max(4, jsRound(Double(r.totalMinutes) * 0.65))
             text = lang.pick(
-                "Voy en \(vehicle) por la estación \(st.officialName) rumbo a \(r.destination.officialName), llego en aprox. \(est) min.",
-                "I'm on \(vehicle) passing \(st.officialName) station heading to \(r.destination.officialName), arriving in approx. \(est) min.")
+                "Voy en \(vehicle) por \(stopWordEs) \(st.officialName) rumbo a \(r.destination.officialName), llego en aprox. \(est) min.",
+                "I'm on \(vehicle) passing \(st.officialName) \(stopWordEn) heading to \(r.destination.officialName), arriving in approx. \(est) min.")
         } else {
             text = lang.pick(
-                "Estoy en \(vehicle), estación \(st.officialName) (\(st.lineId) · \(st.sector)). Te aviso al salir.",
-                "I'm at \(vehicle) station \(st.officialName) (\(st.lineId) · \(st.sector)). I'll message when exiting.")
+                "Estoy en \(vehicle), \(st.isBus ? "parada" : "estación") \(st.officialName) (\(st.lineId) · \(st.sector)). Te aviso al salir.",
+                "I'm at \(vehicle) \(stopWordEn) \(st.officialName) (\(st.lineId) · \(st.sector)). I'll message when exiting.")
         }
         var c = URLComponents(string: "https://wa.me/")!
         c.queryItems = [URLQueryItem(name: "text", value: text)]
