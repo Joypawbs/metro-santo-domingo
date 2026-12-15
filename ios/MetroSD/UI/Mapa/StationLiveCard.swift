@@ -29,7 +29,7 @@ struct StationLiveCard: View {
                             .font(.subheadline)
                     }
                     ForEach(passes, id: \.towards.id) { p in
-                        PassesRow(passes: p, nowSeconds: DayClock.seconds(now))
+                        PassesRow(passes: p, nowSeconds: DayClock.seconds(now), isBus: station.isBus)
                     }
                     let day = ServiceDay(now, holidays: holidays)
                     let lastTrains = line.lastTrains.filter { $0.stationId == station.id && $0.days.contains(day) }
@@ -58,8 +58,11 @@ struct StationLiveCard: View {
     private func name(_ id: String) -> String { app.red.station(id)?.officialName ?? id }
 
     private func footnote(state: LineNow, line: LineService) -> String {
-        var parts = [app.t("Pasos estimados con el intervalo de la franja; no es un horario oficial ni la posición del tren.",
-                           "Times estimated from the interval for this time band; not an official timetable or train position.")]
+        var parts = [station.isBus
+            ? app.t("Pasos estimados con el intervalo de la franja; no es un horario oficial ni la posición del vehículo.",
+                    "Times estimated from the interval for this time band; not an official timetable or vehicle position.")
+            : app.t("Pasos estimados con el intervalo de la franja; no es un horario oficial ni la posición del tren.",
+                    "Times estimated from the interval for this time band; not an official timetable or train position.")]
         if let note = state.headway?.note(app.lang) { parts.append(note) }
         if let src = app.service.source(line.hoursSource) {
             parts.append(app.t("Horario: \(src.title).", "Hours: \(src.title)."))
@@ -72,6 +75,7 @@ struct StationLiveCard: View {
 private struct PassesRow: View {
     let passes: EstimatedPasses
     let nowSeconds: Int
+    var isBus = false
     @EnvironmentObject private var app: AppState
 
     var body: some View {
@@ -92,7 +96,9 @@ private struct PassesRow: View {
                     }
                 }
             } else {
-                Text(app.t("Sin más trenes hoy en esta dirección", "No more trains today this way"))
+                Text(isBus
+                     ? app.t("Sin más autobuses hoy en esta dirección", "No more buses today this way")
+                     : app.t("Sin más trenes hoy en esta dirección", "No more trains today this way"))
                     .font(.footnote).foregroundStyle(Brand.subtle)
             }
         }

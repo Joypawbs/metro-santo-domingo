@@ -5,7 +5,7 @@ import Foundation
 // pasan por Commuter, así que cambiar una hora aquí se nota allí.
 
 enum ServiceMode: String, Codable, Hashable, Sendable {
-    case metro, teleferico
+    case metro, teleferico, bus
 }
 
 enum BuiltInHours {
@@ -18,6 +18,8 @@ enum BuiltInHours {
         case .metro: return (6 * 60, (1...5).contains(dayOfWeek) ? 22 * 60 + 30 : 22 * 60)
         // Teleférico: L-S 6:00 AM – 9:00 PM; domingo 8:00 AM – 9:00 PM
         case .teleferico: return (dayOfWeek == 0 ? 8 * 60 : 6 * 60, 21 * 60)
+        // Corredores SIT / OMSA: 5:30 AM – 10:00 PM referencial
+        case .bus: return (5 * 60 + 30, 22 * 60)
         }
     }
 

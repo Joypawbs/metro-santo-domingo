@@ -148,4 +148,52 @@ final class AppFixesTests: XCTestCase {
         let summary = await Gemini.summarize("Servicio operando con normalidad en toda la red.", lang: .es, allowCloud: false)
         XCTAssertTrue(summary.hasPrefix("Resumen claro: "))
     }
+
+    func testOmsaAndSitMultimodalRouting() {
+        let ebus = TransitEngine.route(from: "SIT_WC_BLUEMALL", to: "OMSA_EBUS_COLON", in: red)
+        XCTAssertNotNil(ebus)
+        XCTAssertEqual(ebus?.fareDOP, 35)
+        XCTAssertEqual(ebus?.requires90MinTimer, true)
+        XCTAssertEqual(ebus?.externalBusCorridorUsed, true)
+
+        let cjb = TransitEngine.route(from: "L1_CENTRO_DE_LOS_HEROES", to: "OMSA_CJB_PARQUE", in: red)
+        XCTAssertNotNil(cjb)
+        XCTAssertTrue(cjb?.linesUsed.contains("OMSA_CJB") ?? false)
+        XCTAssertEqual(cjb?.fareDOP, 35)
+
+        let railOnly = TransitEngine.route(from: "L1_MAMA_TINGO", to: "L2_CONCEPCION_BONA", in: red)
+        XCTAssertEqual(railOnly?.fareDOP, 20)
+        XCTAssertEqual(railOnly?.requires90MinTimer, false)
+    }
+
+    func testChatStepParserExtractsNumberedStepsAndBullets() {
+        let sample = """
+        Con mucho gusto te guío:
+
+        1. **Aborda en BlueMall**: recorre 3 paradas.
+        2. **Transborda en La Feria**: valida en [OPRET](https://www.opret.gob.do).
+        • **Tarifa integrada**: RD$35.00 en 90 minutos.
+        """
+        let blocks = ChatStepParser.parse(sample)
+        XCTAssertEqual(blocks.count, 4)
+        XCTAssertEqual(blocks[0], .paragraph([.text("Con mucho gusto te guío:")]))
+        XCTAssertEqual(blocks[1], .numberedStep(number: 1, tokens: [.bold("Aborda en BlueMall"), .text(": recorre 3 paradas.")]))
+        XCTAssertEqual(blocks[2], .numberedStep(number: 2, tokens: [
+            .bold("Transborda en La Feria"), .text(": valida en "), .link(label: "OPRET", url: "https://www.opret.gob.do"), .text(".")
+        ]))
+        XCTAssertEqual(blocks[3], .bullet([.bold("Tarifa integrada"), .text(": RD$35.00 en 90 minutos.")]))
+    }
+
+    func testRemasteredGeminiPromptAndOfflineSteps() {
+        let sys = Gemini.systemInstruction(red)
+        XCTAssertTrue(sys.contains("OMSA"))
+        XCTAssertTrue(sys.contains("Corredores SIT"))
+        XCTAssertTrue(sys.contains("pasos numerados"))
+        XCTAssertTrue(sys.contains("18"))
+
+        let offline = TransitEngine.offlineAnswer("¿Cómo voy de BlueMall a la Zona Colonial?", in: red)
+        XCTAssertNotNil(offline.matchedRoute)
+        XCTAssertTrue(offline.replyText.contains("Con mucho gusto"))
+        XCTAssertTrue(offline.replyText.contains("1. **"))
+    }
 }

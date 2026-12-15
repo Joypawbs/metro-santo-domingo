@@ -46,6 +46,11 @@ enum Space {
 enum Brand {
     /// Azul océano principal de Movilízate RD
     static let metro = Color(hex: "#08599E")
+    /// Turquesa complementario del emblema Movilízate RD
+    static let teal = Color(hex: "#0D9488")
+    /// Colores de referencia de autobuses integrados
+    static let sit = Color(hex: "#0284C7")
+    static let omsa = Color(hex: "#15803D")
     /// Extremos del degradado del Teleférico
     static let telefericoRed = Color(hex: "#EB1B25")
     static let telefericoBlue = Color(hex: "#244098")
@@ -58,6 +63,18 @@ enum Brand {
     static let subtle = Color(UIColor { $0.userInterfaceStyle == .dark
         ? UIColor(red: 0.706, green: 0.706, blue: 0.733, alpha: 1)
         : UIColor(red: 0.361, green: 0.361, blue: 0.388, alpha: 1) })
+
+    /// Texto oscuro sobre fondos claros (ej. amarillo L2C #F59E0B) para cumplir WCAG AA (≥ 4.5:1)
+    static func badgeForeground(forHex hex: String) -> Color {
+        let s = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+        let v = UInt64(s, radix: 16) ?? 0x64748B
+        func lin(_ c: Double) -> Double { c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+        let r = lin(Double((v >> 16) & 0xFF) / 255)
+        let g = lin(Double((v >> 8) & 0xFF) / 255)
+        let b = lin(Double(v & 0xFF) / 255)
+        let lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+        return lum > 0.42 ? Color.black.opacity(0.88) : .white
+    }
 }
 
 extension Color {
@@ -92,33 +109,39 @@ enum Money {
 }
 
 extension View {
-    /// Superficie de tarjeta (gris del sistema elevado, esquina continua y filo de luz)
+    /// Superficie de tarjeta (elevación, borde adaptado a contraste y sombra suave en modo claro)
     func surface(_ radius: CGFloat = Radius.card, tint: Color? = nil) -> some View {
         modifier(Surface(radius: radius, tint: tint))
     }
 
     /// Botón que se hunde un poco al tocarlo (tarjetas y filas)
     func pressable() -> some View { buttonStyle(PressableStyle()) }
+
+    /// Garantiza tamaño táctil mínimo accesible de Apple HIG (44×44 pt)
+    func minTouchTarget() -> some View { frame(minWidth: 44, minHeight: 44) }
 }
 
 private struct Surface: ViewModifier {
     let radius: CGFloat
     let tint: Color?
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let border = contrast == .increased
+            ? Color.primary.opacity(0.32)
+            : (scheme == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.07))
         content
             .background {
-                shape.fill(Color(.secondarySystemBackground))
-                    .overlay { if let tint { shape.fill(tint.opacity(0.08)) } }
+                shape.fill(Color(.secondarySystemGroupedBackground))
+                    .overlay { if let tint { shape.fill(tint.opacity(scheme == .dark ? 0.14 : 0.08)) } }
             }
             .overlay {
-                shape.strokeBorder(
-                    LinearGradient(colors: [.white.opacity(0.35), .white.opacity(0)], startPoint: .top, endPoint: .center),
-                    lineWidth: 0.75)
-                    .blendMode(.plusLighter)
+                shape.strokeBorder(border, lineWidth: contrast == .increased ? 1.25 : 0.75)
                     .allowsHitTesting(false)
             }
+            .shadow(color: scheme == .light ? Color.black.opacity(0.05) : .clear, radius: 8, y: 3)
     }
 }
 

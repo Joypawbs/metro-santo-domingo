@@ -110,18 +110,23 @@ enum TransitEngine {
                               walkingMinutes: max(1, jsRound(Double(bestDistance) / 75)))
     }
 
+    static func isBusLine(_ lineId: String) -> Bool {
+        lineId.hasPrefix("SIT_") || lineId.hasPrefix("OMSA_")
+    }
+
     /// Tarifa según las reglas del JSON oficial (nunca constantes sueltas)
     static func evaluateFare(linesUsed: [String], integratedTurnstileTransfers: Int, busCorridorUsed: Bool,
                              in red: TransitNetwork) -> FareEvaluation {
         let single = red.fareRules.metroSingle
         let integrated = red.fareRules.integratedSit
-        // La tarifa integrada aplica con transbordo por torniquete SIT, corredor de autobuses o T2 combinado
+        // La tarifa integrada aplica con transbordo por torniquete SIT, corredor SIT/OMSA o T2 combinado
         let usesT2Multimodal = linesUsed.contains("T2") && linesUsed.count > 1
-        if integratedTurnstileTransfers > 0 || busCorridorUsed || usesT2Multimodal {
+        let usesBusLine = linesUsed.contains(where: isBusLine)
+        if integratedTurnstileTransfers > 0 || busCorridorUsed || usesT2Multimodal || usesBusLine {
             return FareEvaluation(
                 fareDOP: integrated.amountDOP, fareRuleAppliedId: integrated.id, requires90MinTimer: true,
-                fareExplanationEs: "Aplica \(integrated.nameEs) (RD$\(integrated.amountDOP).00) válida por \(integrated.transferWindowMinutes) minutos al combinar modos con validación en torniquetes del Sistema Integrado (SIT / Corredores / Teleférico L2).",
-                fareExplanationEn: "Applies \(integrated.nameEn) (RD$\(integrated.amountDOP).00) valid for \(integrated.transferWindowMinutes) minutes when combining modes across Integrated System (SIT) turnstiles.")
+                fareExplanationEs: "Aplica \(integrated.nameEs) (RD$\(integrated.amountDOP).00) válida por \(integrated.transferWindowMinutes) minutos al combinar Metro, Teleférico, OMSA o Corredores SIT con tu tarjeta recargable.",
+                fareExplanationEn: "Applies \(integrated.nameEn) (RD$\(integrated.amountDOP).00) valid for \(integrated.transferWindowMinutes) minutes when combining Metro, Cable Car, OMSA, or SIT Corridors with your reloadable card.")
         }
         return FareEvaluation(
             fareDOP: single.amountDOP, fareRuleAppliedId: single.id, requires90MinTimer: false,
@@ -141,10 +146,17 @@ enum TransitEngine {
     /// Ruta óptima (Dijkstra) entre dos estaciones sobre el grafo local
     static func route(from originId: String, to destinationId: String, options: RouteOptions = .init(),
                       in red: TransitNetwork) -> TransitRoute? {
+        let originRaw = red.station(originId)
+        let destRaw = red.station(destinationId)
+        let allowBusNodes = options.includeBusCorridor
+            || (originRaw.map { isBusLine($0.lineId) } ?? false)
+            || (destRaw.map { isBusLine($0.lineId) } ?? false)
+
         // Estaciones habilitadas, en el orden del JSON (el mismo que Object.keys en la web)
         let nodes = red.stations.filter { st in
             if !options.allowPhasedLines && st.operationalStatus != .operational { return false }
             if options.requireStepFree && !st.accessibility.stepFreeVerified { return false }
+            if !allowBusNodes && isBusLine(st.lineId) { return false }
             return true
         }
         var index: [String: Int] = [:]
@@ -153,12 +165,13 @@ enum TransitEngine {
         let origin = nodes[o], destination = nodes[d]
 
         if originId == destinationId {
+            let busEndpoint = isBusLine(origin.lineId)
             let fare = evaluateFare(linesUsed: [origin.lineId], integratedTurnstileTransfers: 0,
-                                    busCorridorUsed: options.includeBusCorridor, in: red)
+                                    busCorridorUsed: options.includeBusCorridor || busEndpoint, in: red)
             return TransitRoute(
                 origin: origin, destination: destination, orderedStations: [origin], segments: [],
                 linesUsed: [origin.lineId], internalTransfersCount: 0, integratedTurnstileTransfersCount: 0,
-                externalBusCorridorUsed: options.includeBusCorridor, corridorNames: [], totalMinutes: 0,
+                externalBusCorridorUsed: options.includeBusCorridor || busEndpoint, corridorNames: [], totalMinutes: 0,
                 fareDOP: fare.fareDOP, fareRuleAppliedId: fare.fareRuleAppliedId,
                 fareExplanationEs: fare.fareExplanationEs, fareExplanationEn: fare.fareExplanationEn,
                 requires90MinTimer: fare.requires90MinTimer,
@@ -183,7 +196,7 @@ enum TransitEngine {
             for k in 0..<max(0, list.count - 1) {
                 let a = list[k], b = list[k + 1]
                 if nodes[b].order - nodes[a].order == 1 {
-                    let mins = lineId.hasPrefix("T") ? 4.0 : 2.5
+                    let mins = lineId.hasPrefix("T") ? 4.0 : (isBusLine(lineId) ? 5.0 : 2.5)
                     adj[a].append(Edge(to: b, minutes: mins, lineId: lineId, isTransfer: false, transferType: nil, corridorName: nil))
                     adj[b].append(Edge(to: a, minutes: mins, lineId: lineId, isTransfer: false, transferType: nil, corridorName: nil))
                 }
@@ -234,7 +247,7 @@ enum TransitEngine {
         for st in ordered where !linesUsed.contains(st.lineId) { linesUsed.append(st.lineId) }
 
         var internalTransfers = 0, integratedTransfers = 0
-        var busUsed = options.includeBusCorridor
+        var busUsed = options.includeBusCorridor || linesUsed.contains(where: isBusLine)
         var corridors: [String] = []
         for seg in segments where seg.isTransfer {
             switch seg.transferType {
@@ -252,6 +265,13 @@ enum TransitEngine {
             for c in origin.connections + destination.connections
             where c.transferType == .busCorridor {
                 if let name = c.corridorName, !corridors.contains(name) { corridors.append(name) }
+            }
+        }
+        if corridors.isEmpty {
+            for lineId in linesUsed where isBusLine(lineId) {
+                if let lineName = red.line(lineId)?.nameEs, !corridors.contains(lineName) {
+                    corridors.append(lineName)
+                }
             }
         }
 
@@ -290,46 +310,157 @@ enum TransitEngine {
                                     progressPercent: jsRound(Double(remaining) / Double(total) * 100), urgency: urgency)
     }
 
+    private static func lineDisplayName(_ lineId: String, in red: TransitNetwork) -> String {
+        red.line(lineId)?.nameEs ?? "Línea \(lineId)"
+    }
+
+    /// Pasos numerados en formato claro y amable para mostrar con bolitas y negritas
+    static func formatRouteStepsEs(_ route: TransitRoute, in red: TransitNetwork) -> String {
+        if route.segments.isEmpty {
+            return "1. **Ya te encuentras en \(route.origin.officialName)**: no necesitas abordar otra unidad."
+        }
+        var steps: [String] = []
+        var stepNum = 1
+        var legFrom: Station?
+        var legTo: Station?
+        var legLine = ""
+        var legStops = 0
+        var legMinutes = 0.0
+
+        func flushLeg(isContinuation: Bool) {
+            guard let from = legFrom, let to = legTo, legStops > 0 else { return }
+            let mins = max(1, Int(legMinutes.rounded(.up)))
+            let verb = isContinuation ? "Continúa" : "Aborda"
+            let stopsText = "\(legStops) \(legStops == 1 ? "parada" : "paradas")"
+            steps.append(
+                "\(stepNum). **\(verb) en \(from.officialName) (\(lineDisplayName(legLine, in: red)))**: recorre \(stopsText) hasta **\(to.officialName)** (~\(mins) min)."
+            )
+            stepNum += 1
+            legFrom = nil
+            legTo = nil
+            legLine = ""
+            legStops = 0
+            legMinutes = 0
+        }
+
+        var hadTransfer = false
+        for seg in route.segments {
+            if seg.isTransfer {
+                flushLeg(isContinuation: hadTransfer)
+                hadTransfer = true
+                let walkMins = max(1, jsRound(seg.minutes))
+                switch seg.transferType {
+                case .internalFree:
+                    steps.append(
+                        "\(stepNum). **Transbordo interno gratuito en \(seg.from.officialName)**: camina ~\(walkMins) min hacia el andén de **\(lineDisplayName(seg.to.lineId, in: red))** sin pagar pasaje adicional."
+                    )
+                case .busCorridor:
+                    let target = (seg.corridorName?.isEmpty == false ? seg.corridorName! : nil)
+                        ?? lineDisplayName(seg.to.lineId, in: red)
+                    steps.append(
+                        "\(stepNum). **Conexión integrada hacia \(target)**: camina ~\(walkMins) min hasta la parada **\(seg.to.officialName)** y valida tu tarjeta dentro de la ventana de 90 minutos."
+                    )
+                default:
+                    steps.append(
+                        "\(stepNum). **Conexión integrada en \(seg.to.officialName)**: camina ~\(walkMins) min hacia **\(lineDisplayName(seg.to.lineId, in: red))** y valida en el torniquete SIT."
+                    )
+                }
+                stepNum += 1
+            } else {
+                if legFrom == nil { legFrom = seg.from }
+                legTo = seg.to
+                legLine = seg.lineId
+                legStops += 1
+                legMinutes += seg.minutes
+            }
+        }
+        flushLeg(isContinuation: hadTransfer)
+
+        steps.append(
+            "\(stepNum). **Llegada a \(route.destination.officialName)**: descenso en el sector **\(route.destination.sector)**."
+        )
+        return steps.joined(separator: "\n")
+    }
+
     /// Asistente local de respaldo (sin conexión o sin cuota de Gemini)
     static func offlineAnswer(_ rawQuery: String, in red: TransitNetwork) -> OfflineAnswer {
         let q = foldForSearch(rawQuery)
 
         if q.contains("alcarrizos") && (q.contains("plaza de la bandera") || q.contains("luperon")) {
-            let route = self.route(from: "T2_LOS_ALCARRIZOS", to: "L2_MARIA_MONTEZ",
-                                   options: RouteOptions(includeBusCorridor: true), in: red)
-            return OfflineAnswer(replyText:
-                "Para ir desde **Los Alcarrizos hasta la Plaza de la Bandera**:\n\n" +
-                "1. Aborda en **Los Alcarrizos (Teleférico Línea 2 / Terminal SIT)** hacia la estación **María Montez (Km 9 de la Autopista Duarte)** vía enlace integrado SIT / Extensión L2C.\n" +
-                "2. En **María Montez (Km 9)**, toma el **Corredor Av. Gregorio Luperón (OMSA / SIT)** en dirección sur directo hasta la **Plaza de la Bandera**.\n\n" +
-                "• **Tarifa**: hasta **RD$35.00** (Tarifa Integrada: hasta tres entradas en **90 minutos** con la misma tarjeta recargable Metro/SIT).\n" +
-                "• **Tiempo estimado**: ~22 minutos en el tramo troncal + ~12 minutos por Av. Luperón.",
-                matchedRoute: route)
+            if let route = self.route(from: "T2_LOS_ALCARRIZOS", to: "OMSA_LUP_PLAZA_BANDERA",
+                                      options: RouteOptions(includeBusCorridor: true), in: red) {
+                return OfflineAnswer(replyText:
+                    "Con mucho gusto. Aquí tienes cómo llegar desde **Los Alcarrizos** hasta la **Plaza de la Bandera** (~\(route.totalMinutes) min · **RD$\(route.fareDOP).00**):\n\n" +
+                    "\(formatRouteStepsEs(route, in: red))\n\n" +
+                    "• **Tarifa integrada**: tope de **RD$35.00** (hasta tres entradas en **90 minutos** con la misma tarjeta recargable Metro/SIT).\n" +
+                    "• **Resumen**: \(route.orderedStations.count) paradas (\(route.linesUsed.joined(separator: " → "))).",
+                    matchedRoute: route)
+            }
         }
 
-        // Estaciones mencionadas en la consulta
-        var mentioned: [Station] = []
-        for st in red.stations {
-            let clean = foldForSearch(st.officialName)
+        func cleanName(_ name: String) -> String {
+            foldForSearch(name)
                 .replacingOccurrences(of: #"\(.*\)"#, with: "", options: .regularExpression)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            if clean.count >= 4 && q.contains(clean) { mentioned.append(st) }
-        }
-        // Alias populares dominicanos
-        for (alias, id) in [("uasd", "L1_AMIN_ABEL"), ("megacentro", "L2_TRINA_DE_MOYA"),
-                            ("villa mella", "L1_MAMA_TINGO"), ("la feria", "L1_CENTRO_DE_LOS_HEROES")]
-        where q.contains(alias) && !mentioned.contains(where: { $0.id == id }) {
-            if let st = red.station(id) { mentioned.append(st) }
         }
 
-        if mentioned.count >= 2 {
-            let includeBus = q.contains("corredor") || q.contains("omsa") || q.contains("integrada")
-            if let r = route(from: mentioned[0].id, to: mentioned[1].id,
+        // Estaciones mencionadas en la consulta, preservando orden de aparición
+        var matches: [(station: Station, pos: Int, clean: String)] = []
+        for st in red.stations {
+            let clean = cleanName(st.officialName)
+            guard clean.count >= 4, let range = q.range(of: clean) else { continue }
+            let pos = q.distance(from: q.startIndex, to: range.lowerBound)
+            if !matches.contains(where: { $0.clean == clean }) {
+                matches.append((st, pos, clean))
+            }
+        }
+
+        // Alias populares dominicanos
+        let aliases: [(String, String)] = [
+            ("uasd", "L1_AMIN_ABEL"),
+            ("megacentro", "L2_TRINA_DE_MOYA"),
+            ("villa mella", "L1_MAMA_TINGO"),
+            ("la feria", "L1_CENTRO_DE_LOS_HEROES"),
+            ("ciudad juan bosch", "OMSA_CJB_PARQUE"),
+            ("zona colonial", "OMSA_EBUS_COLON"),
+            ("ciudad colonial", "OMSA_EBUS_COLON"),
+            ("el conde", "OMSA_EBUS_COLON"),
+            ("alcazar", "OMSA_EBUS_ALCAZAR"),
+            ("palacio nacional", "OMSA_EBUS_PALACIO"),
+            ("plaza de la cultura", "OMSA_EBUS_CULTURA"),
+            ("bluemall", "SIT_WC_BLUEMALL"),
+            ("blue mall", "SIT_WC_BLUEMALL"),
+            ("downtown", "SIT_NC_DOWNTOWN"),
+            ("intec", "SIT_NC_LOS_RIOS"),
+            ("jardin botanico", "OMSA_LIN_BOTANICO"),
+            ("botanico", "OMSA_LIN_BOTANICO"),
+            ("agora", "L2_PEDRO_MIR"),
+            ("sambil", "L1_JUAN_PABLO_DUARTE"),
+            ("nueva barquita", "OMSA_NB_BARQUITA"),
+            ("domingo savio", "OMSA_DS_PASEO_RIO"),
+            ("los tres ojos", "OMSA_27_TRES_OJOS"),
+            ("km 9", "L2_MARIA_MONTEZ"),
+            ("kilometro 9", "L2_MARIA_MONTEZ"),
+        ]
+        for (alias, id) in aliases {
+            guard let range = q.range(of: alias), !matches.contains(where: { $0.station.id == id }),
+                  let st = red.station(id) else { continue }
+            let pos = q.distance(from: q.startIndex, to: range.lowerBound)
+            matches.append((st, pos, cleanName(st.officialName)))
+        }
+        matches = matches.enumerated()
+            .sorted { ($0.element.pos, $0.offset) < ($1.element.pos, $1.offset) }
+            .map(\.element)
+
+        if matches.count >= 2 {
+            let includeBus = ["corredor", "omsa", "sit", "integrada", "autobus", "guagua"].contains(where: q.contains)
+            if let r = route(from: matches[0].station.id, to: matches[1].station.id,
                              options: RouteOptions(includeBusCorridor: includeBus), in: red) {
                 return OfflineAnswer(replyText:
-                    "Ruta oficial calculada desde **\(r.origin.officialName)** (\(r.origin.lineId)) hasta **\(r.destination.officialName)** (\(r.destination.lineId)):\n\n" +
-                    "• **Estaciones en ruta**: \(r.orderedStations.count) paradas (\(r.linesUsed.joined(separator: " → ")))\n" +
-                    "• **Tiempo estimado**: ~\(r.totalMinutes) minutos\n" +
-                    "• **Costo Oficial**: **RD$\(r.fareDOP).00** — \(r.fareExplanationEs)",
+                    "Con mucho gusto. Aquí tienes tu ruta recomendada desde **\(r.origin.officialName)** hasta **\(r.destination.officialName)** (~\(r.totalMinutes) min · **RD$\(r.fareDOP).00**):\n\n" +
+                    "\(formatRouteStepsEs(r, in: red))\n\n" +
+                    "• **Resumen del viaje**: \(r.orderedStations.count) paradas (\(r.linesUsed.joined(separator: " → ")))\n" +
+                    "• **Tarifa aplicada**: **RD$\(r.fareDOP).00** — \(r.fareExplanationEs)",
                     matchedRoute: r)
             }
         }
@@ -337,29 +468,32 @@ enum TransitEngine {
         if ["tarifa", "precio", "cuanto cuesta", "35", "20", "90 minuto"].contains(where: q.contains) {
             let f = red.fareRules
             return OfflineAnswer(replyText:
-                "Según los datos oficiales configurados (OPRET / FITRAM, verificados el \(red.lastVerifiedDate)):\n\n" +
-                "1. **Pasaje Metro / Teleférico**: **RD$\(f.metroSingle.amountDOP).00** por viaje. Incluye transbordos internos gratuitos sin salir de los torniquetes (L1↔L2 en Juan Pablo Duarte y L2↔T1 en Eduardo Brito/Gualey).\n" +
-                "2. **Tarifa Integrada SIT (90 Minutos)**: tope de **RD$\(f.integratedSit.amountDOP).00** por trayecto durante **\(f.integratedSit.transferWindowMinutes) minutos** (hasta tres entradas con la misma tarjeta recargable), combinando Metro, Teleférico (L1 y L2 Los Alcarrizos), OMSA y corredores de autobuses incorporados. Los planes Multi 10 y Multi 20 no aplican.\n\n" +
-                "*Nota importante*: \(f.uiClarificationBannerEs)",
+                "Con gusto te detallo las tarifas vigentes del sistema integrado de transporte (datos verificados al \(red.lastVerifiedDate)):\n\n" +
+                "1. **Viaje sencillo en Metro y Teleférico (RD$\(f.metroSingle.amountDOP).00)**: válido por trayecto, con transbordos internos gratuitos sin salir de torniquetes (L1↔L2 en Juan Pablo Duarte y L2↔T1 en Eduardo Brito/Gualey).\n" +
+                "2. **Tarifa Integrada SIT (tope de RD$\(f.integratedSit.amountDOP).00 en \(f.integratedSit.transferWindowMinutes) minutos)**: cubre hasta tres validaciones consecutivas con la misma tarjeta recargable al combinar Metro, Teleférico L2 (Los Alcarrizos), Corredores SIT y OMSA.\n" +
+                "3. **Tarjeta bancaria sin contacto**: puedes pagar directamente en torniquetes habilitados del Metro con tarjeta Visa o Mastercard contactless (RD$\(f.metroSingle.amountDOP).00 en trayectos ferroviarios).\n\n" +
+                "*Recordatorio*: \(f.uiClarificationBannerEs)",
                 matchedRoute: nil)
         }
 
         if q.contains("horario") || q.contains("hora") || q.contains("abierto") {
             return OfflineAnswer(replyText:
-                "Horarios referenciales en el sistema oficial:\n" +
-                "• **Metro L1 y L2**: Lunes a Viernes 6:00 AM – 10:30 PM | Fines de semana 6:00 AM – 10:00 PM.\n" +
-                "• **Teleférico L1 y L2**: Lunes a Viernes 6:00 AM – 10:30 PM | Domingos sujeto a mantenimiento programado.\n" +
-                "• *Aviso de transparencia*: Los horarios en días feriados están marcados como `TODO_VERIFICAR`. Para avisos de último minuto consulta los canales oficiales de **OPRET (`opret.gob.do`)** y **FITRAM (`fitram.gob.do`)**.",
+                "Con gusto te comparto los horarios habituales de operación en Santo Domingo:\n\n" +
+                "1. **Metro de Santo Domingo (L1, L2 y L2C)**: lunes a viernes de 6:00 AM a 10:30 PM; sábados, domingos y feriados sujetos a cierre general a las 10:00 PM.\n" +
+                "2. **Teleférico de Santo Domingo (T1 y T2)**: lunes a viernes de 6:00 AM a 10:30 PM; sábados de 6:00 AM a 9:00 PM; domingos de 8:00 AM a 9:00 PM (sujeto a mantenimiento preventivo).\n" +
+                "3. **Corredores de Autobuses SIT**: operación habitual de 5:30 AM a 10:30 PM u 11:00 PM según el corredor (desde las 5:00 AM en Charles de Gaulle).\n" +
+                "4. **Corredores OMSA y EBus Cultural**: rutas troncales OMSA de 5:30 AM a 10:00 PM; **EBus Cultural** en Zona Colonial de 7:00 AM a 9:00 PM (domingos desde las 8:00 AM).\n\n" +
+                "Para avisos especiales o días feriados, consulta siempre las fuentes oficiales en [opret.gob.do](https://www.opret.gob.do), [fitram.gob.do](https://fitram.gob.do) y [omsa.gob.do](https://omsa.gob.do).",
                 matchedRoute: nil)
         }
 
         return OfflineAnswer(replyText:
-            "Soy un asistente independiente (no oficial) para el Metro y Teleférico de Santo Domingo. Solo respondo con base en los datos publicados por OPRET y FITRAM.\n\n" +
-            "Puedes preguntarme:\n" +
-            "• *\"¿Cómo llego de Los Alcarrizos a la Plaza de la Bandera?\"*\n" +
-            "• *\"¿Cuánto cuesta ir de Mamá Tingó a la UASD?\"*\n" +
-            "• *\"¿Cuánto cuesta el Metro y cómo funciona la tarifa integrada de 90 minutos?\"*\n" +
-            "• Si necesitas un dato que no figure en el registro oficial verificado, te remitiré directamente a `opret.gob.do`.",
+            "¡Hola! Con mucho gusto te ayudo a planificar tu traslado por Santo Domingo. Puedo orientarte con **rutas, tarifas y horarios** del **Metro, Teleférico, Corredores SIT y OMSA** usando nuestra guía local verificada.\n\n" +
+            "Por ejemplo, puedes preguntarme:\n" +
+            "1. **Rutas multimodales**: *\"¿Cómo llego de Los Alcarrizos a la Plaza de la Bandera?\"*\n" +
+            "2. **Autobuses SIT y OMSA**: *\"¿Cómo voy de BlueMall a la Zona Colonial?\"*\n" +
+            "3. **Tarifas y transbordos**: *\"¿Cómo funciona la tarifa integrada de RD$35 en 90 minutos?\"*\n" +
+            "4. **Horarios de servicio**: *\"¿A qué hora abren y cierran las líneas y corredores?\"*",
             matchedRoute: nil)
     }
 }

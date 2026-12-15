@@ -358,7 +358,11 @@ struct LastTrainWidgetView: View {
 
     @ViewBuilder
     private func content(_ st: WidgetSnapshot.Station, lt: BuiltInHours.LastTrain, t: (String, String) -> String) -> some View {
-        let symbol = st.mode == .metro ? "tram.fill" : "cablecar.fill"
+        let symbol: String = switch st.mode {
+        case .metro: "tram.fill"
+        case .teleferico: "cablecar.fill"
+        case .bus: "bus.fill"
+        }
         let time = BuiltInHours.clock(lt.lastDeparture)
         let opens = lt.opensAt.map(BuiltInHours.clock) ?? ""
         switch family {

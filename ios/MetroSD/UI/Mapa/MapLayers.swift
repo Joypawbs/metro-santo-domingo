@@ -20,11 +20,23 @@ struct ModernMapLayer: View {
             UserAnnotation()
             ForEach(app.red.lines) { line in
                 let coords = MapGeometry.lineCoordinates(line.id, in: app.red)
-                if coords.count > 1, app.lineFilter == nil || app.lineFilter == line.id {
+                let filteredMode = app.modeFilter != nil || app.lineFilter != nil
+                if coords.count > 1, MapGeometry.isLineVisible(line, app: app) {
+                    let width: CGFloat = switch line.mode {
+                    case .metro: 5.5
+                    case .teleferico: 4.0
+                    case .corridorSit: filteredMode ? 5.0 : 3.5
+                    case .omsa: filteredMode ? 5.0 : 3.0
+                    }
+                    let dash: [CGFloat] = line.operationalStatus != .operational
+                        ? [8, 6]
+                        : (line.mode == .omsa && !filteredMode ? [6, 4] : [])
+                    let alpha: Double = app.mapRoute != nil
+                        ? 0.32
+                        : (line.mode.isBus && !filteredMode ? 0.72 : 0.92)
                     MapPolyline(coordinates: coords)
-                        .stroke(Color(hex: line.colorHex).opacity(app.mapRoute == nil ? 0.9 : 0.35),
-                                style: StrokeStyle(lineWidth: line.mode == .teleferico ? 4 : 6, lineCap: .round,
-                                                   dash: line.operationalStatus == .operational ? [] : [8, 6]))
+                        .stroke(Color(hex: line.colorHex).opacity(alpha),
+                                style: StrokeStyle(lineWidth: width, lineCap: .round, dash: dash))
                 }
             }
             if let r = app.mapRoute {
@@ -42,10 +54,12 @@ struct ModernMapLayer: View {
             ForEach(MapGeometry.visibleStations(app)) { st in
                 let isRouteStop = app.mapRoute?.orderedStations.contains(st) ?? false
                 let isCurrentTripStop = app.activeTrip?.currentStation.id == st.id
+                let highlighted = isRouteStop || isCurrentTripStop
+                let compactDot = st.isBus && !highlighted && app.modeFilter == nil && app.lineFilter == nil
                 Annotation(st.officialName,
                            coordinate: MapGeometry.displayCoordinate(for: st, in: app.red, filter: app.lineFilter),
                            anchor: .center) {
-                    StationPin(station: st, highlighted: isRouteStop || isCurrentTripStop, isCurrentTripStop: isCurrentTripStop)
+                    StationPin(station: st, highlighted: highlighted, isCurrentTripStop: isCurrentTripStop, compactDot: compactDot)
                         // Origen, destino y trasbordos con nombre propio sobre la ruta
                         .overlay(alignment: .bottom) {
                             if let role = app.mapRoute?.role(of: st) { PinRoleTag(role: role).fixedSize().offset(y: 20) }
@@ -109,7 +123,7 @@ struct LegacyMapLayer: UIViewRepresentable {
         let contactlessSig = app.service.contactless.stationIds.sorted().joined(separator: ",")
         let schemeSig = colorScheme == .dark ? "dark" : "light"
         let currentTripSig = app.activeTrip?.currentStation.id ?? "-"
-        let signature = [app.lineFilter ?? "*", app.contactlessOnly ? "tarjeta" : "-",
+        let signature = [app.modeFilter?.rawValue ?? "*", app.lineFilter ?? "*", app.contactlessOnly ? "tarjeta" : "-",
                          app.mapRoute.map { $0.orderedStations.map(\.id).joined(separator: ",") } ?? "-",
                          walking.map { "\($0.distance)" } ?? "-",
                          app.lang.rawValue, schemeSig, contactlessSig, currentTripSig].joined(separator: "|")
@@ -128,13 +142,20 @@ struct LegacyMapLayer: UIViewRepresentable {
         map.removeAnnotations(map.annotations.filter { !($0 is MKUserLocation) })
 
         let dimmed = app.mapRoute != nil
-        for line in app.red.lines where app.lineFilter == nil || app.lineFilter == line.id {
+        let filteredMode = app.modeFilter != nil || app.lineFilter != nil
+        for line in app.red.lines where MapGeometry.isLineVisible(line, app: app) {
             let coords = MapGeometry.lineCoordinates(line.id, in: app.red)
             guard coords.count > 1 else { continue }
             let p = StyledPolyline(coordinates: coords, count: coords.count)
-            p.color = UIColor(Color(hex: line.colorHex)).withAlphaComponent(dimmed ? 0.35 : 0.9)
-            p.width = line.mode == .teleferico ? 4 : 6
-            p.dashed = line.operationalStatus != .operational
+            let alpha: CGFloat = dimmed ? 0.32 : (line.mode.isBus && !filteredMode ? 0.72 : 0.92)
+            p.color = UIColor(Color(hex: line.colorHex)).withAlphaComponent(alpha)
+            p.width = switch line.mode {
+            case .metro: 5.5
+            case .teleferico: 4.0
+            case .corridorSit: filteredMode ? 5.0 : 3.5
+            case .omsa: filteredMode ? 5.0 : 3.0
+            }
+            p.dashed = line.operationalStatus != .operational || (line.mode == .omsa && !filteredMode)
             map.addOverlay(p)
         }
         if let r = app.mapRoute {
@@ -170,14 +191,15 @@ struct LegacyMapLayer: UIViewRepresentable {
         for st in MapGeometry.visibleStations(app) {
             let isCurrent = currentTripId == st.id
             let highlighted = routeIds.contains(st.id) || isCurrent
+            let compactDot = st.isBus && !highlighted && app.modeFilter == nil && app.lineFilter == nil
             // Origen, destino y cambio con su etiqueta, igual que en iOS 17+
             let role = app.mapRoute?.role(of: st)
             let roleKey = role.map { "\($0)" } ?? "-"
             let badge = app.contactlessOnly && app.acceptsContactless(st.id)
-            let key = "\(st.lineId)-\(highlighted)-\(isCurrent)-\(st.operationalStatus.rawValue)-\(roleKey)-\(app.lang.rawValue)-\(badge)-\(schemeSig)"
+            let key = "\(st.lineId)-\(highlighted)-\(isCurrent)-\(compactDot)-\(st.operationalStatus.rawValue)-\(roleKey)-\(app.lang.rawValue)-\(badge)-\(schemeSig)"
             if c.pinImages[key] == nil {
                 let renderer = ImageRenderer(content: VStack(spacing: 2) {
-                    StationPin(station: st, highlighted: highlighted, isCurrentTripStop: isCurrent)
+                    StationPin(station: st, highlighted: highlighted, isCurrentTripStop: isCurrent, compactDot: compactDot)
                     if let role { PinRoleTag(role: role).fixedSize() }
                 }
                 .environment(\.colorScheme, colorScheme)
@@ -329,13 +351,21 @@ enum MapGeometry {
     }
 
     @MainActor
+    static func isLineVisible(_ line: Line, app: AppState) -> Bool {
+        if let lf = app.lineFilter { return line.id == lf }
+        if let mf = app.modeFilter { return line.mode == mf }
+        return true
+    }
+
+    @MainActor
     static func visibleStations(_ app: AppState) -> [Station] {
         let routeIds = Set(app.mapRoute?.orderedStations.map(\.id) ?? [])
         let currentId = app.activeTrip?.currentStation.id
-        return app.red.stations.filter {
-            let matchesFilter = (app.lineFilter == nil || $0.lineId == app.lineFilter)
-                && (!app.contactlessOnly || app.acceptsContactless($0.id))
-            return matchesFilter || routeIds.contains($0.id) || currentId == $0.id
+        return app.red.stations.filter { st in
+            let matchesMode = app.modeFilter == nil || app.red.line(st.lineId)?.mode == app.modeFilter
+            let matchesLine = app.lineFilter == nil || st.lineId == app.lineFilter
+            let matchesCard = !app.contactlessOnly || app.acceptsContactless(st.id)
+            return (matchesMode && matchesLine && matchesCard) || routeIds.contains(st.id) || currentId == st.id
         }
     }
 }

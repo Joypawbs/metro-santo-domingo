@@ -225,7 +225,7 @@ struct CardFace: View {
     }
 }
 
-/// Monitor de último tren (hora de Santo Domingo) alimentado desde servicio.json
+/// Monitor de últimas salidas (hora de Santo Domingo) alimentado desde servicio.json
 struct LastTrainMonitor: View {
     @EnvironmentObject private var app: AppState
 
@@ -237,11 +237,14 @@ struct LastTrainMonitor: View {
             let metro = app.service.line("L1").map { LiveService.status(of: $0, at: now, holidays: holidays) }
             let t1 = app.service.line("T1").map { LiveService.status(of: $0, at: now, holidays: holidays) }
             let t2 = app.service.line("T2").map { LiveService.status(of: $0, at: now, holidays: holidays) }
+            let sit = app.service.line("SIT_WC").map { LiveService.status(of: $0, at: now, holidays: holidays) }
+            let omsa = app.service.line("OMSA_27").map { LiveService.status(of: $0, at: now, holidays: holidays) }
+            let ebus = app.service.line("OMSA_EBUS").map { LiveService.status(of: $0, at: now, holidays: holidays) }
             let isHoliday = metro?.isHoliday ?? false
             let weather = Commuter.serviceStatus(now: now, lang: app.lang)
 
             VStack(alignment: .leading, spacing: Space.s) {
-                SectionHeader(title: app.t("Último tren", "Last train"),
+                SectionHeader(title: app.t("Últimas salidas", "Last departures"),
                               subtitle: isHoliday
                                   ? app.t("Hora de Santo Domingo · Feriado", "Santo Domingo time · Holiday")
                                   : app.t("Hora de Santo Domingo", "Santo Domingo time")) {
@@ -250,6 +253,9 @@ struct LastTrainMonitor: View {
                 if let metro { row(lineId: "L1", title: "Metro L1 / L2 / L2C", state: metro) }
                 if let t1 { row(lineId: "T1", title: app.t("Teleférico T1 (Sabana Perdida)", "Cable Car T1 (Sabana Perdida)"), state: t1) }
                 if let t2 { row(lineId: "T2", title: app.t("Teleférico T2 (Los Alcarrizos)", "Cable Car T2 (Los Alcarrizos)"), state: t2) }
+                if let sit { row(lineId: "SIT_WC", title: app.t("Corredores SIT (Churchill / Núñez / Charles)", "SIT Corridors (Churchill / Núñez / Charles)"), state: sit) }
+                if let omsa { row(lineId: "OMSA_27", title: app.t("OMSA Troncales (27 Feb / Kennedy / Luperón)", "OMSA Trunk Routes (27 Feb / Kennedy / Luperón)"), state: omsa) }
+                if let ebus { row(lineId: "OMSA_EBUS", title: app.t("OMSA EBus Cultural (Zona Colonial)", "OMSA EBus Cultural (Colonial Zone)"), state: ebus) }
                 Label(app.lang == .es ? weather.telefericoWeatherNoticeEs : weather.telefericoWeatherNoticeEn, systemImage: "cloud.bolt")
                     .font(.caption).foregroundStyle(Brand.subtle)
             }
@@ -269,7 +275,7 @@ struct LastTrainMonitor: View {
             }
             return app.t("Sin servicio", "No service")
         }()
-        return HStack {
+        return HStack(spacing: Space.s) {
             LineGlyph(lineId: lineId, size: 20).foregroundStyle(app.color(forLine: lineId))
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).font(.subheadline.weight(.semibold))
@@ -282,6 +288,7 @@ struct LastTrainMonitor: View {
                 Text(remaining).font(.caption).monospacedDigit()
             }
         }
+        .accessibilityElement(children: .combine)
     }
 }
 

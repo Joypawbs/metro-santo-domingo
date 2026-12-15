@@ -214,6 +214,25 @@ final class SiriAnswersTests: XCTestCase {
                        "Tu estación más cercana es Mamá Tingó, a unos 6 minutos a pie. ")
         XCTAssertEqual(SiriAnswers.startIntro(st, .planner, lang: .en), "Starting from Mamá Tingó, your planner's origin. ")
     }
+
+    func testBusLinesSpeakCleanlyInSiri() throws {
+        XCTAssertEqual(SiriAnswers.stations(matching: "BlueMall", in: red).first?.id, "SIT_WC_BLUEMALL")
+        XCTAssertEqual(SiriAnswers.stations(matching: "Zona Colonial", in: red).first?.id, "OMSA_EBUS_COLON")
+        XCTAssertEqual(SiriAnswers.stations(matching: "Ciudad Juan Bosch", in: red).first?.id, "OMSA_CJB_PARQUE")
+
+        let ebusRoute = route("SIT_WC_BLUEMALL", "OMSA_EBUS_COLON")
+        let cjbRoute = route("L1_CENTRO_DE_LOS_HEROES", "OMSA_CJB_PARQUE")
+        for r in [ebusRoute, cjbRoute] {
+            for lang in Lang.allCases {
+                assertSpeakable(SiriAnswers.route(r, in: red, lang: lang))
+                assertSpeakable(SiriAnswers.fare(r, in: red, lang: lang))
+            }
+        }
+        let ebusStop = try XCTUnwrap(red.station("OMSA_EBUS_COLON"))
+        for lang in Lang.allCases {
+            assertSpeakable(SiriAnswers.lastTrain(from: ebusStop, in: red, lang: lang))
+        }
+    }
 }
 
 /// Frases de Siri en inglés: una por cada frase en español, con los mismos parámetros

@@ -104,11 +104,44 @@ struct Station: Codable, Hashable, Identifiable, Sendable {
     let verificationStatus: VerificationStatus
 
     var isTeleferico: Bool { lineId.hasPrefix("T") }
+    var isSit: Bool { lineId.hasPrefix("SIT_") }
+    var isOmsa: Bool { lineId.hasPrefix("OMSA_") }
+    var isBus: Bool { isSit || isOmsa }
 }
 
-enum LineMode: String, Codable, Hashable, Sendable {
+enum LineMode: String, Codable, Hashable, CaseIterable, Sendable {
     case metro = "METRO"
     case teleferico = "TELEFERICO"
+    case corredorSit = "CORREDOR_SIT"
+    case omsa = "OMSA"
+
+    var isBus: Bool { self == .corredorSit || self == .omsa }
+
+    var symbol: String {
+        switch self {
+        case .metro: "tram.fill"
+        case .teleferico: "cablecar.fill"
+        case .corredorSit, .omsa: "bus.fill"
+        }
+    }
+
+    func label(_ lang: Lang) -> String {
+        switch self {
+        case .metro: "Metro"
+        case .teleferico: lang.pick("Teleférico", "Cable Car")
+        case .corredorSit: lang.pick("Corredores SIT", "SIT Corridors")
+        case .omsa: "OMSA"
+        }
+    }
+
+    func shortLabel(_ lang: Lang) -> String {
+        switch self {
+        case .metro: "Metro"
+        case .teleferico: lang.pick("Teleférico", "Cable")
+        case .corredorSit: "SIT"
+        case .omsa: "OMSA"
+        }
+    }
 }
 
 struct Line: Codable, Hashable, Identifiable, Sendable {

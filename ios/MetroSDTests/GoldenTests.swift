@@ -153,6 +153,8 @@ final class GoldenTests: XCTestCase {
         XCTAssertEqual(r.fareDOP, 20)
         XCTAssertFalse(r.requires90MinTimer)
         XCTAssertEqual(r.orderedStations.count, 16)
-        XCTAssertEqual(red.stations.count, 47)
+        XCTAssertEqual(red.stations.count, 115)
+        XCTAssertEqual(red.stations.filter { !$0.isBus }.count, 47)
+        XCTAssertEqual(red.lines.count, 18)
     }
 }

@@ -1,14 +1,18 @@
 {
- "schemaVersion": "2026.12-SD-SIT-v2",
- "lastVerifiedDate": "2026-12-11",
+ "schemaVersion": "2026.12-SD-SIT-OMSA-v3",
+ "lastVerifiedDate": "2026-12-15",
  "managingEntities": [
   "OPRET (Oficina para el Reordenamiento del Transporte)",
   "FITRAM (Fideicomiso para el Desarrollo del Sistema de Transporte Masivo)",
+  "OMSA (Operadora Metropolitana de Servicios de Autobuses)",
+  "INTRANT / SIT (Corredores Reformados de Autobuses)",
   "OPTIC (Oficina Gubernamental de Tecnologías de la Información y Comunicación)"
  ],
  "officialSources": [
   "https://www.opret.gob.do",
   "https://fitram.gob.do",
+  "https://omsa.gob.do",
+  "https://www.intrant.gob.do",
   "https://optic.gob.do",
   "OpenStreetMap & Google Places Geodesic Audit Gran Santo Domingo"
  ],
@@ -177,6 +181,174 @@
    "verificationStatus": "VERIFIED"
   },
   {
+   "id": "SIT_NC",
+   "nameEs": "Corredor Núñez de Cáceres (SIT)",
+   "nameEn": "Núñez de Cáceres Bus Corridor (SIT)",
+   "shortCode": "NC",
+   "mode": "CORREDOR_SIT",
+   "colorHex": "#0284C7",
+   "corridorDescriptionEs": "Los Ríos (INTEC) ↔ Autopista 30 de Mayo / Malecón",
+   "corridorDescriptionEn": "Los Ríos (INTEC) ↔ Autopista 30 de Mayo / Malecón",
+   "operationalStatus": "OPERATIONAL",
+   "scheduleSummaryEs": "Lunes a Domingo 5:30 AM – 10:30 PM · pago electrónico integrado (RD$35 / 90 min).",
+   "scheduleSummaryEn": "Mon–Sun 5:30 AM – 10:30 PM · integrated electronic fare (RD$35 / 90 min).",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_WC",
+   "nameEs": "Corredor Winston Churchill (SIT)",
+   "nameEn": "Winston Churchill Bus Corridor (SIT)",
+   "shortCode": "WC",
+   "mode": "CORREDOR_SIT",
+   "colorHex": "#0891B2",
+   "corridorDescriptionEs": "Arroyo Hondo / Estadio Quisqueya ↔ Centro de los Héroes (La Feria)",
+   "corridorDescriptionEn": "Arroyo Hondo / Quisqueya Stadium ↔ Centro de los Héroes (La Feria)",
+   "operationalStatus": "OPERATIONAL",
+   "scheduleSummaryEs": "Lunes a Domingo 5:30 AM – 11:00 PM · intervalos pico ~5 min · tarifa integrada RD$35.",
+   "scheduleSummaryEn": "Mon–Sun 5:30 AM – 11:00 PM · peak headway ~5 min · RD$35 integrated fare.",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_CG",
+   "nameEs": "Corredor Charles de Gaulle (SIT)",
+   "nameEn": "Charles de Gaulle Bus Corridor (SIT)",
+   "shortCode": "CG",
+   "mode": "CORREDOR_SIT",
+   "colorHex": "#C2410C",
+   "corridorDescriptionEs": "Villa Mella (Mamá Tingó) ↔ Autopista Las Américas / Los Tres Ojos",
+   "corridorDescriptionEn": "Villa Mella (Mamá Tingó) ↔ Las Américas Hwy / Los Tres Ojos",
+   "operationalStatus": "OPERATIONAL",
+   "scheduleSummaryEs": "Lunes a Domingo 5:00 AM – 11:00 PM · conecta Santo Domingo Norte y Este con RD$35 en 90 min.",
+   "scheduleSummaryEn": "Mon–Sun 5:00 AM – 11:00 PM · links Santo Domingo Norte & Este with RD$35 within 90 min.",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_IN",
+   "nameEs": "Corredor Independencia (SIT)",
+   "nameEn": "Independencia Bus Corridor (SIT)",
+   "shortCode": "IN",
+   "mode": "CORREDOR_SIT",
+   "colorHex": "#B45309",
+   "corridorDescriptionEs": "Parque Independencia (Zona Colonial) ↔ Km 12 Carretera Sánchez / Haina",
+   "corridorDescriptionEn": "Independencia Park (Colonial Zone) ↔ Km 12 Sánchez Hwy / Haina",
+   "operationalStatus": "OPERATIONAL",
+   "scheduleSummaryEs": "Lunes a Domingo 5:00 AM – 11:00 PM · 68 autobuses cada ~6 min · tarifa única integrada RD$35.",
+   "scheduleSummaryEn": "Mon–Sun 5:00 AM – 11:00 PM · 68 buses every ~6 min · RD$35 integrated fare.",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_27",
+   "nameEs": "OMSA Corredor 27 de Febrero",
+   "nameEn": "OMSA 27 de Febrero Corridor",
+   "shortCode": "O27",
+   "mode": "OMSA",
+   "colorHex": "#15803D",
+   "corridorDescriptionEs": "Las Caobas / Prolongación 27 de Febrero ↔ Hipódromo V Centenario",
+   "corridorDescriptionEn": "Las Caobas / Prol. 27 de Febrero ↔ V Centenario Racetrack",
+   "operationalStatus": "OPERATIONAL",
+   "scheduleSummaryEs": "Lunes a Sábado 6:00 AM – 10:00 PM · Domingos 6:30 AM – 9:30 PM · pago integrado SIT RD$35.",
+   "scheduleSummaryEn": "Mon–Sat 6:00 AM – 10:00 PM · Sun 6:30 AM – 9:30 PM · SIT integrated fare RD$35.",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_JFK",
+   "nameEs": "OMSA Corredor John F. Kennedy",
+   "nameEn": "OMSA John F. Kennedy Corridor",
+   "shortCode": "OKN",
+   "mode": "OMSA",
+   "colorHex": "#047857",
+   "corridorDescriptionEs": "Km 9 Autopista Duarte ↔ Los Mina / El Tamarindo",
+   "corridorDescriptionEn": "Km 9 Duarte Hwy ↔ Los Mina / El Tamarindo",
+   "operationalStatus": "OPERATIONAL",
+   "scheduleSummaryEs": "Lunes a Sábado 6:00 AM – 10:00 PM · Domingos 6:30 AM – 9:30 PM · corredor troncal oeste–este.",
+   "scheduleSummaryEn": "Mon–Sat 6:00 AM – 10:00 PM · Sun 6:30 AM – 9:30 PM · west–east trunk corridor.",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_LUP",
+   "nameEs": "OMSA Corredor Gregorio Luperón",
+   "nameEn": "OMSA Gregorio Luperón Corridor",
+   "shortCode": "OLP",
+   "mode": "OMSA",
+   "colorHex": "#0F766E",
+   "corridorDescriptionEs": "Km 9 Autopista Duarte ↔ Plaza de la Bandera / Km 12 (30 de Mayo)",
+   "corridorDescriptionEn": "Km 9 Duarte Hwy ↔ Plaza de la Bandera / Km 12 (30 de Mayo)",
+   "operationalStatus": "OPERATIONAL",
+   "scheduleSummaryEs": "Lunes a Sábado 6:00 AM – 10:00 PM · Domingos 6:30 AM – 9:30 PM · enlace hacia Plaza de la Bandera.",
+   "scheduleSummaryEn": "Mon–Sat 6:00 AM – 10:00 PM · Sun 6:30 AM – 9:30 PM · link to Plaza de la Bandera.",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_LIN",
+   "nameEs": "OMSA Corredor Abraham Lincoln",
+   "nameEn": "OMSA Abraham Lincoln Corridor",
+   "shortCode": "OLN",
+   "mode": "OMSA",
+   "colorHex": "#1D4ED8",
+   "corridorDescriptionEs": "Jardín Botánico / Arroyo Hondo ↔ La Feria / Malecón",
+   "corridorDescriptionEn": "Botanical Garden / Arroyo Hondo ↔ La Feria / Malecón",
+   "operationalStatus": "OPERATIONAL",
+   "scheduleSummaryEs": "Lunes a Sábado 6:00 AM – 10:00 PM · Domingos 6:30 AM – 9:30 PM · pago electrónico integrado.",
+   "scheduleSummaryEn": "Mon–Sat 6:00 AM – 10:00 PM · Sun 6:30 AM – 9:30 PM · integrated electronic fare.",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_CJB",
+   "nameEs": "OMSA Corredor Ciudad Juan Bosch",
+   "nameEn": "OMSA Ciudad Juan Bosch Corridor",
+   "shortCode": "OJB",
+   "mode": "OMSA",
+   "colorHex": "#9A3412",
+   "corridorDescriptionEs": "Ciudad Juan Bosch ↔ Hipódromo / Megacentro (Concepción Bona)",
+   "corridorDescriptionEn": "Ciudad Juan Bosch ↔ Racetrack / Megacentro (Concepción Bona)",
+   "operationalStatus": "OPERATIONAL",
+   "scheduleSummaryEs": "Lunes a Domingo 6:00 AM – 10:00 PM · reforzado con 25 unidades integradas al Metro en Concepción Bona.",
+   "scheduleSummaryEn": "Mon–Sun 6:00 AM – 10:00 PM · reinforced fleet linked to Metro at Concepción Bona.",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_NB",
+   "nameEs": "OMSA Corredor La Nueva Barquita",
+   "nameEn": "OMSA La Nueva Barquita Corridor",
+   "shortCode": "ONB",
+   "mode": "OMSA",
+   "colorHex": "#0369A1",
+   "corridorDescriptionEs": "La Nueva Barquita ↔ Sabana Perdida / Villa Mella / Parque Mirador Norte",
+   "corridorDescriptionEn": "La Nueva Barquita ↔ Sabana Perdida / Villa Mella / Mirador Norte Park",
+   "operationalStatus": "OPERATIONAL",
+   "scheduleSummaryEs": "Lunes a Domingo 6:00 AM – 10:00 PM · relanzado Oct 2026 con conexión directa al Metro L1 y Teleférico T1.",
+   "scheduleSummaryEn": "Mon–Sun 6:00 AM – 10:00 PM · relaunched Oct 2026 linking directly to Metro L1 & Cable Car T1.",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_DS",
+   "nameEs": "OMSA Corredor Domingo Savio",
+   "nameEn": "OMSA Domingo Savio Corridor",
+   "shortCode": "ODS",
+   "mode": "OMSA",
+   "colorHex": "#0D9488",
+   "corridorDescriptionEs": "Nuevo Domingo Savio ↔ Gualey (Eduardo Brito) / Av. Duarte",
+   "corridorDescriptionEn": "Nuevo Domingo Savio ↔ Gualey (Eduardo Brito) / Av. Duarte",
+   "operationalStatus": "OPERATIONAL",
+   "scheduleSummaryEs": "Lunes a Domingo 6:00 AM – 10:00 PM · intervalos ~8–10 min · tarifa integrada RD$35.",
+   "scheduleSummaryEn": "Mon–Sun 6:00 AM – 10:00 PM · ~8–10 min headways · RD$35 integrated fare.",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_EBUS",
+   "nameEs": "OMSA EBus Cultural Eléctrico",
+   "nameEn": "OMSA Cultural Electric Bus",
+   "shortCode": "EBus",
+   "mode": "OMSA",
+   "colorHex": "#059669",
+   "corridorDescriptionEs": "Plaza de la Cultura (Casandra Damirón) ↔ Ciudad Colonial / Alcázar de Colón",
+   "corridorDescriptionEn": "Plaza de la Cultura (Casandra Damirón) ↔ Colonial Zone / Alcázar de Colón",
+   "operationalStatus": "OPERATIONAL",
+   "scheduleSummaryEs": "Lunes a Domingo 6:00 AM – 10:00 PM · autobuses 100 % eléctricos accesibles · pago electrónico RD$35 (90 min).",
+   "scheduleSummaryEn": "Mon–Sun 6:00 AM – 10:00 PM · 100% electric accessible buses · RD$35 electronic integrated fare.",
+   "verificationStatus": "VERIFIED"
+  },
+  {
    "id": "T3",
    "nameEs": "Teleférico Línea 3 / Metro 1B (Expansión Futura)",
    "nameEn": "Cable Car Line 3 / Metro 1B (Future Expansion)",
@@ -206,12 +378,22 @@
    "sector": "Villa Mella, Santo Domingo Norte",
    "connections": [
     {
-     "targetLineId": "CORREDOR_CHARLES_DE_GAULLE",
+     "targetStationId": "SIT_CG_VILLA_MELLA",
+     "targetLineId": "SIT_CG",
      "transferType": "CORREDOR_OMSA_SIT",
-     "corridorName": "Corredor Charles de Gaulle / OMSA Norte",
-     "walkingMinutes": 2,
-     "notesEs": "Transbordo externo con Tarifa Integrada RD$35 (90 min) en autobuses habilitados.",
-     "notesEn": "External transfer with RD$35 Integrated Fare (90 min) on enabled buses."
+     "corridorName": "Corredor Charles de Gaulle (SIT)",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Corredor Charles de Gaulle (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Charles de Gaulle Corridor (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "OMSA_NB_VILLA_MELLA",
+     "targetLineId": "OMSA_NB",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor La Nueva Barquita",
+     "walkingMinutes": 3,
+     "notesEs": "Conexión con autobuses OMSA hacia Sabana Perdida y La Nueva Barquita.",
+     "notesEn": "Connection with OMSA buses toward Sabana Perdida and La Nueva Barquita."
     }
    ],
    "accessibility": {
@@ -314,7 +496,17 @@
    "distanceToTrackMeters": 6,
    "coordinateSource": "OpenStreetMap Node Verification (Parque Mirador Norte)",
    "sector": "Santo Domingo Norte",
-   "connections": [],
+   "connections": [
+    {
+     "targetStationId": "OMSA_NB_MIRADOR_NORTE",
+     "targetLineId": "OMSA_NB",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor La Nueva Barquita",
+     "walkingMinutes": 3,
+     "notesEs": "Conexión con OMSA hacia Sabana Perdida y La Nueva Barquita.",
+     "notesEn": "Connection with OMSA toward Sabana Perdida and La Nueva Barquita."
+    }
+   ],
    "accessibility": {
     "hasElevator": true,
     "hasRamp": true,
@@ -449,12 +641,13 @@
      "notesEn": "Free internal L1 ↔ L2 transfer without exiting turnstiles (RD$35 fare)."
     },
     {
-     "targetLineId": "CORREDOR_KENNEDY_OMSA",
+     "targetStationId": "OMSA_JFK_DUARTE",
+     "targetLineId": "OMSA_JFK",
      "transferType": "CORREDOR_OMSA_SIT",
-     "corridorName": "Corredor Kennedy / OMSA C1",
+     "corridorName": "OMSA Corredor John F. Kennedy",
      "walkingMinutes": 3,
-     "notesEs": "Transbordo externo en superficie con Tarifa Integrada RD$35 (90 min).",
-     "notesEn": "Surface transfer with RD$35 Integrated Fare (90 min)."
+     "notesEs": "Transbordo en superficie con Corredor Kennedy (RD$35 / 90 min).",
+     "notesEn": "Surface transfer with Kennedy Corridor (RD$35 / 90 min)."
     }
    ],
    "accessibility": {
@@ -484,12 +677,13 @@
    "sector": "Centro Olímpico, Distrito Nacional",
    "connections": [
     {
-     "targetLineId": "CORREDOR_27_FEBRERO",
+     "targetStationId": "OMSA_27_MAXIMO_GOMEZ",
+     "targetLineId": "OMSA_27",
      "transferType": "CORREDOR_OMSA_SIT",
-     "corridorName": "Corredor 27 de Febrero / OMSA",
-     "walkingMinutes": 2,
-     "notesEs": "Conexión en superficie con autobuses de Av. 27 de Febrero (Tarifa Integrada RD$35).",
-     "notesEn": "Surface connection with Av. 27 de Febrero buses (RD$35 Integrated Fare)."
+     "corridorName": "OMSA Corredor 27 de Febrero",
+     "walkingMinutes": 3,
+     "notesEs": "Conexión en superficie con autobuses OMSA de Av. 27 de Febrero (RD$35 / 90 min).",
+     "notesEn": "Surface connection with Av. 27 de Febrero OMSA buses (RD$35 / 90 min)."
     }
    ],
    "accessibility": {
@@ -516,7 +710,17 @@
    "distanceToTrackMeters": 3.9,
    "coordinateSource": "OpenStreetMap Node Verification (Plaza de la Cultura / Teatro Nacional)",
    "sector": "Gazcue, Distrito Nacional",
-   "connections": [],
+   "connections": [
+    {
+     "targetStationId": "OMSA_EBUS_CULTURA",
+     "targetLineId": "OMSA_EBUS",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA EBus Cultural Eléctrico",
+     "walkingMinutes": 3,
+     "notesEs": "Parada directa del EBus Cultural eléctrico rumbo a Ciudad Colonial (RD$35 / 90 min).",
+     "notesEn": "Direct stop for the electric EBus Cultural to the Colonial Zone (RD$35 / 90 min)."
+    }
+   ],
    "accessibility": {
     "hasElevator": true,
     "hasRamp": true,
@@ -591,7 +795,17 @@
    "distanceToTrackMeters": 4.3,
    "coordinateSource": "OpenStreetMap Node Verification (Av. Correa y Cidrón esq. Abraham Lincoln)",
    "sector": "La Feria, Distrito Nacional",
-   "connections": [],
+   "connections": [
+    {
+     "targetStationId": "OMSA_LIN_UASD",
+     "targetLineId": "OMSA_LIN",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor Abraham Lincoln",
+     "walkingMinutes": 3,
+     "notesEs": "Conexión en Av. Lincoln hacia Piantini, Ágora Mall y Jardín Botánico.",
+     "notesEn": "Connection along Av. Lincoln toward Piantini, Ágora Mall & Botanical Garden."
+    }
+   ],
    "accessibility": {
     "hasElevator": true,
     "hasRamp": true,
@@ -618,12 +832,31 @@
    "sector": "Centro de los Héroes (La Feria), Distrito Nacional",
    "connections": [
     {
-     "targetLineId": "CORREDOR_INDEPENDENCIA",
+     "targetStationId": "SIT_WC_FERIA",
+     "targetLineId": "SIT_WC",
      "transferType": "CORREDOR_OMSA_SIT",
-     "corridorName": "Corredor Independencia / OMSA Sur",
-     "walkingMinutes": 2,
-     "notesEs": "Transbordo con rutas de Av. Independencia (Tarifa Integrada RD$35 en unidades SIT).",
-     "notesEn": "Transfer to Av. Independencia bus routes (RD$35 Integrated Fare on SIT units)."
+     "corridorName": "Corredor Winston Churchill (SIT)",
+     "walkingMinutes": 3,
+     "notesEs": "Terminal sur del Corredor Winston Churchill integrada en torniquete SIT.",
+     "notesEn": "South terminal of Winston Churchill Corridor integrated at SIT turnstile."
+    },
+    {
+     "targetStationId": "SIT_IN_FERIA",
+     "targetLineId": "SIT_IN",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Corredor Independencia (SIT)",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con el Corredor Av. Independencia (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Av. Independencia Corridor (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "OMSA_LIN_FERIA",
+     "targetLineId": "OMSA_LIN",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor Abraham Lincoln",
+     "walkingMinutes": 3,
+     "notesEs": "Conexión en superficie con autobuses OMSA hacia Av. Abraham Lincoln.",
+     "notesEn": "Surface connection with OMSA buses heading up Av. Abraham Lincoln."
     }
    ],
    "accessibility": {
@@ -660,12 +893,22 @@
      "notesEn": "Rail continuation toward Line 2C Los Alcarrizos Extension."
     },
     {
-     "targetLineId": "CORREDOR_LUPERON_PLAZA_BANDERA",
+     "targetStationId": "OMSA_LUP_KM9",
+     "targetLineId": "OMSA_LUP",
      "transferType": "CORREDOR_OMSA_SIT",
-     "corridorName": "Corredor Av. Gregorio Luperón (hacia Plaza de la Bandera)",
+     "corridorName": "OMSA Corredor Gregorio Luperón",
      "walkingMinutes": 3,
-     "notesEs": "Conexión directa por Av. Luperón hacia Plaza de la Bandera con Tarifa Integrada RD$35 (90 min).",
-     "notesEn": "Direct connection along Av. Luperón toward Plaza de la Bandera with RD$35 Integrated Fare (90 min)."
+     "notesEs": "Conexión directa por Av. Luperón hacia Plaza de la Bandera (RD$35 / 90 min).",
+     "notesEn": "Direct connection along Av. Luperón toward Plaza de la Bandera (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "OMSA_JFK_KM9",
+     "targetLineId": "OMSA_JFK",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor John F. Kennedy",
+     "walkingMinutes": 3,
+     "notesEs": "Conexión con Corredor Kennedy hacia Centro Olímpico y Los Mina.",
+     "notesEn": "Connection with Kennedy Corridor toward Centro Olímpico and Los Mina."
     }
    ],
    "accessibility": {
@@ -695,12 +938,22 @@
    "sector": "Los Prados, Distrito Nacional",
    "connections": [
     {
-     "targetLineId": "CORREDOR_NUNEZ_DE_CACERES",
+     "targetStationId": "SIT_NC_KENNEDY",
+     "targetLineId": "SIT_NC",
      "transferType": "CORREDOR_OMSA_SIT",
      "corridorName": "Corredor Núñez de Cáceres (SIT)",
-     "walkingMinutes": 2,
-     "notesEs": "Transbordo oficial con el Corredor Núñez de Cáceres (Tarifa Integrada RD$35 / 90 min).",
-     "notesEn": "Official transfer with Núñez de Cáceres Bus Corridor (RD$35 Integrated Fare / 90 min)."
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo oficial con el Corredor Núñez de Cáceres (RD$35 / 90 min).",
+     "notesEn": "Official transfer with Núñez de Cáceres Bus Corridor (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "OMSA_JFK_NUNEZ",
+     "targetLineId": "OMSA_JFK",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor John F. Kennedy",
+     "walkingMinutes": 3,
+     "notesEs": "Conexión con Corredor Kennedy sobre la Av. John F. Kennedy.",
+     "notesEn": "Connection with Kennedy Corridor along Av. John F. Kennedy."
     }
    ],
    "accessibility": {
@@ -754,12 +1007,13 @@
    "sector": "Piantini / Paraíso, Distrito Nacional",
    "connections": [
     {
-     "targetLineId": "CORREDOR_WINSTON_CHURCHILL",
+     "targetStationId": "SIT_WC_KENNEDY",
+     "targetLineId": "SIT_WC",
      "transferType": "CORREDOR_OMSA_SIT",
      "corridorName": "Corredor Winston Churchill (SIT)",
-     "walkingMinutes": 2,
-     "notesEs": "Transbordo oficial con el Corredor Winston Churchill (Tarifa Integrada RD$35 / 90 min).",
-     "notesEn": "Official transfer with Winston Churchill Bus Corridor (RD$35 Integrated Fare / 90 min)."
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo oficial con el Corredor Winston Churchill (RD$35 / 90 min).",
+     "notesEn": "Official transfer with Winston Churchill Bus Corridor (RD$35 / 90 min)."
     }
    ],
    "accessibility": {
@@ -786,7 +1040,26 @@
    "distanceToTrackMeters": 4.1,
    "coordinateSource": "OpenStreetMap Node Verification (Av. John F. Kennedy esq. Abraham Lincoln)",
    "sector": "Piantini / Arroyo Hondo, Distrito Nacional",
-   "connections": [],
+   "connections": [
+    {
+     "targetStationId": "OMSA_LIN_AGORA",
+     "targetLineId": "OMSA_LIN",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor Abraham Lincoln",
+     "walkingMinutes": 3,
+     "notesEs": "Parada junto a Ágora Mall para Corredor Lincoln hacia La Feria y Jardín Botánico.",
+     "notesEn": "Stop next to Ágora Mall for Lincoln Corridor toward La Feria & Botanical Garden."
+    },
+    {
+     "targetStationId": "OMSA_JFK_AGORA",
+     "targetLineId": "OMSA_JFK",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor John F. Kennedy",
+     "walkingMinutes": 3,
+     "notesEs": "Conexión con Corredor Kennedy en Ágora Mall.",
+     "notesEn": "Connection with Kennedy Corridor at Ágora Mall."
+    }
+   ],
    "accessibility": {
     "hasElevator": true,
     "hasRamp": true,
@@ -945,7 +1218,17 @@
    "distanceToTrackMeters": 4.3,
    "coordinateSource": "OpenStreetMap Node Verification (Av. Padre Castellanos esq. Duarte)",
    "sector": "Mejoramiento Social, Distrito Nacional",
-   "connections": [],
+   "connections": [
+    {
+     "targetStationId": "OMSA_DS_DUARTE",
+     "targetLineId": "OMSA_DS",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor Domingo Savio",
+     "walkingMinutes": 3,
+     "notesEs": "Conexión con Corredor Domingo Savio hacia Los Guandules y Nuevo Domingo Savio.",
+     "notesEn": "Connection with Domingo Savio Corridor toward Los Guandules & Nuevo Domingo Savio."
+    }
+   ],
    "accessibility": {
     "hasElevator": true,
     "hasRamp": true,
@@ -1028,6 +1311,15 @@
      "walkingMinutes": 3,
      "notesEs": "Transferencia interna gratuita Metro L2 ↔ Teleférico Línea 1 sin costo adicional (RD$35).",
      "notesEn": "Free internal transfer Metro L2 ↔ Cable Car Line 1 at no extra cost (RD$35)."
+    },
+    {
+     "targetStationId": "OMSA_DS_GUALEY",
+     "targetLineId": "OMSA_DS",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor Domingo Savio",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con autobuses del Corredor Domingo Savio (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Domingo Savio Corridor buses (RD$35 / 90 min)."
     }
    ],
    "accessibility": {
@@ -1055,7 +1347,17 @@
    "distanceToTrackMeters": 4.2,
    "coordinateSource": "OpenStreetMap Node Verification (Av. San Vicente de Paúl esq. Venezuela)",
    "sector": "Los Mina, Santo Domingo Este",
-   "connections": [],
+   "connections": [
+    {
+     "targetStationId": "OMSA_JFK_LOS_MINA",
+     "targetLineId": "OMSA_JFK",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor John F. Kennedy",
+     "walkingMinutes": 3,
+     "notesEs": "Conexión con Corredor Kennedy hacia El Tamarindo y el Distrito Nacional.",
+     "notesEn": "Connection with Kennedy Corridor toward El Tamarindo and Distrito Nacional."
+    }
+   ],
    "accessibility": {
     "hasElevator": true,
     "hasRamp": true,
@@ -1132,12 +1434,22 @@
    "sector": "Santo Domingo Este",
    "connections": [
     {
-     "targetLineId": "CORREDOR_CHARLES_DE_GAULLE",
+     "targetStationId": "SIT_CG_CARRETERA_MELLA",
+     "targetLineId": "SIT_CG",
      "transferType": "CORREDOR_OMSA_SIT",
-     "corridorName": "Corredor Charles de Gaulle / Carretera Mella",
-     "walkingMinutes": 2,
-     "notesEs": "Transbordo con Corredor Charles de Gaulle (Tarifa Integrada RD$35 / 90 min).",
-     "notesEn": "Transfer to Charles de Gaulle Bus Corridor (RD$35 Integrated Fare / 90 min)."
+     "corridorName": "Corredor Charles de Gaulle (SIT)",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo con Corredor Charles de Gaulle hacia Sabana Perdida y Villa Mella (RD$35 / 90 min).",
+     "notesEn": "Transfer to Charles de Gaulle Bus Corridor toward Sabana Perdida & Villa Mella (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "OMSA_CJB_CONCEPCION",
+     "targetLineId": "OMSA_CJB",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor Ciudad Juan Bosch",
+     "walkingMinutes": 3,
+     "notesEs": "Enlace directo OMSA hacia Ciudad Juan Bosch y Av. Ecológica (RD$35 / 90 min).",
+     "notesEn": "Direct OMSA link toward Ciudad Juan Bosch and Av. Ecológica (RD$35 / 90 min)."
     }
    ],
    "accessibility": {
@@ -1315,6 +1627,15 @@
      "walkingMinutes": 3,
      "notesEs": "Transbordo interno gratuito con Metro Línea 2 (Eduardo Brito).",
      "notesEn": "Free internal transfer with Metro Line 2 (Eduardo Brito)."
+    },
+    {
+     "targetStationId": "OMSA_DS_GUALEY",
+     "targetLineId": "OMSA_DS",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor Domingo Savio",
+     "walkingMinutes": 3,
+     "notesEs": "Conexión integrada con Corredor Domingo Savio en superficie.",
+     "notesEn": "Integrated surface connection with Domingo Savio Corridor."
     }
    ],
    "accessibility": {
@@ -1366,7 +1687,17 @@
    "distanceToTrackMeters": 3.9,
    "coordinateSource": "OpenStreetMap Node Verification (Av. Los Restauradores, Sabana Perdida)",
    "sector": "Sabana Perdida, Santo Domingo Norte",
-   "connections": [],
+   "connections": [
+    {
+     "targetStationId": "OMSA_NB_SABANA_PERDIDA",
+     "targetLineId": "OMSA_NB",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor La Nueva Barquita",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con OMSA hacia La Nueva Barquita y Mamá Tingó (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA toward La Nueva Barquita and Mamá Tingó (RD$35 / 90 min)."
+    }
+   ],
    "accessibility": {
     "hasElevator": true,
     "hasRamp": true,
@@ -1393,10 +1724,11 @@
    "sector": "Sabana Perdida, Santo Domingo Norte",
    "connections": [
     {
-     "targetLineId": "CORREDOR_CHARLES_DE_GAULLE",
+     "targetStationId": "SIT_CG_SABANA_PERDIDA",
+     "targetLineId": "SIT_CG",
      "transferType": "CORREDOR_OMSA_SIT",
      "corridorName": "Corredor Charles de Gaulle (SIT)",
-     "walkingMinutes": 2,
+     "walkingMinutes": 3,
      "notesEs": "Transbordo integrado con el Corredor Charles de Gaulle (RD$35 / 90 min).",
      "notesEn": "Integrated transfer with Charles de Gaulle Corridor (RD$35 / 90 min)."
     }
@@ -1531,6 +1863,2279 @@
    },
    "operationalStatus": "OPERATIONAL",
    "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_NC_LOS_RIOS",
+   "officialName": "Los Ríos · INTEC",
+   "lineId": "SIT_NC",
+   "order": 1,
+   "coordinates": {
+    "lat": 18.49222,
+    "lng": -69.95556
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Acceso INTEC y Av. de los Próceres",
+   "sector": "Los Ríos, Distrito Nacional",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_NC_KENNEDY",
+   "officialName": "Núñez esq. Kennedy",
+   "lineId": "SIT_NC",
+   "order": 2,
+   "coordinates": {
+    "lat": 18.4823,
+    "lng": -69.9513
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Núñez de Cáceres esq. Av. John F. Kennedy",
+   "sector": "Los Prados, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "L2_PEDRO_FRANCISCO_BONO",
+     "targetLineId": "L2",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 2 · Pedro Francisco Bonó",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 2 · Pedro Francisco Bonó (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 2 · Pedro Francisco Bonó (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "OMSA_JFK_NUNEZ",
+     "targetLineId": "OMSA_JFK",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor John F. Kennedy",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor John F. Kennedy (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor John F. Kennedy (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_NC_PARQUE",
+   "officialName": "Parque Núñez de Cáceres",
+   "lineId": "SIT_NC",
+   "order": 3,
+   "coordinates": {
+    "lat": 18.47056,
+    "lng": -69.95278
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Parque Ambiental Núñez de Cáceres esq. Gustavo Mejía Ricart",
+   "sector": "El Millón / San Gerónimo, Distrito Nacional",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_NC_27_FEBRERO",
+   "officialName": "Núñez esq. 27 de Febrero",
+   "lineId": "SIT_NC",
+   "order": 4,
+   "coordinates": {
+    "lat": 18.4612,
+    "lng": -69.9532
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Núñez de Cáceres esq. Av. 27 de Febrero",
+   "sector": "Mirador Norte, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "OMSA_27_NUNEZ",
+     "targetLineId": "OMSA_27",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor 27 de Febrero",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor 27 de Febrero (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor 27 de Febrero (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_NC_DOWNTOWN",
+   "officialName": "Downtown Center · Bella Vista",
+   "lineId": "SIT_NC",
+   "order": 5,
+   "coordinates": {
+    "lat": 18.45222,
+    "lng": -69.95472
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada frente a Downtown Center · Av. Rómulo Betancourt",
+   "sector": "Bella Vista, Distrito Nacional",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_NC_MIRADOR_SUR",
+   "officialName": "Mirador Sur · 30 de Mayo",
+   "lineId": "SIT_NC",
+   "order": 6,
+   "coordinates": {
+    "lat": 18.4425,
+    "lng": -69.95611
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Sur Corredor Núñez de Cáceres · Av. Independencia",
+   "sector": "Mirador Sur, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "SIT_IN_MIRADOR_SUR",
+     "targetLineId": "SIT_IN",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Corredor Independencia (SIT)",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con Corredor Independencia (SIT) (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Corredor Independencia (SIT) (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_WC_ARROYO_HONDO",
+   "officialName": "Estadio Quisqueya · Arroyo Hondo",
+   "lineId": "SIT_WC",
+   "order": 1,
+   "coordinates": {
+    "lat": 18.49,
+    "lng": -69.93694
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Norte Corredor Winston Churchill",
+   "sector": "Ensanche La Fe / Arroyo Hondo, Distrito Nacional",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_WC_KENNEDY",
+   "officialName": "Churchill esq. Kennedy",
+   "lineId": "SIT_WC",
+   "order": 2,
+   "coordinates": {
+    "lat": 18.4818,
+    "lng": -69.9383
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Winston Churchill esq. Av. John F. Kennedy",
+   "sector": "Piantini, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "L2_ULISES_FRANCISCO_ESPAILLAT",
+     "targetLineId": "L2",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 2 · Ulises F. Espaillat",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 2 · Ulises F. Espaillat (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 2 · Ulises F. Espaillat (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_WC_BLUEMALL",
+   "officialName": "BlueMall · Piantini",
+   "lineId": "SIT_WC",
+   "order": 3,
+   "coordinates": {
+    "lat": 18.4725,
+    "lng": -69.94083
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Winston Churchill esq. Gustavo Mejía Ricart",
+   "sector": "Piantini, Distrito Nacional",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_WC_PLAZA_CENTRAL",
+   "officialName": "Plaza Central · 27 de Febrero",
+   "lineId": "SIT_WC",
+   "order": 4,
+   "coordinates": {
+    "lat": 18.46583,
+    "lng": -69.93944
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Plaza Central · Av. 27 de Febrero",
+   "sector": "Evaristo Morales / Piantini, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "OMSA_27_CHURCHILL",
+     "targetLineId": "OMSA_27",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor 27 de Febrero",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor 27 de Febrero (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor 27 de Febrero (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_WC_SARASOTA",
+   "officialName": "Bella Vista · Av. Sarasota",
+   "lineId": "SIT_WC",
+   "order": 5,
+   "coordinates": {
+    "lat": 18.45722,
+    "lng": -69.93694
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Winston Churchill esq. Av. Sarasota",
+   "sector": "Bella Vista, Distrito Nacional",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_WC_FERIA",
+   "officialName": "Centro de los Héroes · Churchill",
+   "lineId": "SIT_WC",
+   "order": 6,
+   "coordinates": {
+    "lat": 18.4489,
+    "lng": -69.9278
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Sur Corredor Winston Churchill · La Feria",
+   "sector": "Centro de los Héroes, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "L1_CENTRO_DE_LOS_HEROES",
+     "targetLineId": "L1",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 1 · Centro de los Héroes",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 1 · Centro de los Héroes (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 1 · Centro de los Héroes (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "SIT_IN_FERIA",
+     "targetLineId": "SIT_IN",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Corredor Independencia (SIT)",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con Corredor Independencia (SIT) (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Corredor Independencia (SIT) (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "OMSA_LIN_FERIA",
+     "targetLineId": "OMSA_LIN",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor Abraham Lincoln",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor Abraham Lincoln (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor Abraham Lincoln (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_CG_VILLA_MELLA",
+   "officialName": "Villa Mella · Charles de Gaulle",
+   "lineId": "SIT_CG",
+   "order": 1,
+   "coordinates": {
+    "lat": 18.5548,
+    "lng": -69.9036
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Norte Corredor Charles de Gaulle · junto a Mamá Tingó",
+   "sector": "Villa Mella, Santo Domingo Norte",
+   "connections": [
+    {
+     "targetStationId": "L1_MAMA_TINGO",
+     "targetLineId": "L1",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 1 · Mamá Tingó",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 1 · Mamá Tingó (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 1 · Mamá Tingó (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "OMSA_NB_VILLA_MELLA",
+     "targetLineId": "OMSA_NB",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor La Nueva Barquita",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor La Nueva Barquita (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor La Nueva Barquita (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_CG_NEY_ARIAS",
+   "officialName": "Hospital Ney Arias Lora",
+   "lineId": "SIT_CG",
+   "order": 2,
+   "coordinates": {
+    "lat": 18.55083,
+    "lng": -69.88556
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Ciudad de la Salud · Av. Charles de Gaulle",
+   "sector": "Villa Mella, Santo Domingo Norte",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_CG_SABANA_PERDIDA",
+   "officialName": "Sabana Perdida · Charles de Gaulle",
+   "lineId": "SIT_CG",
+   "order": 3,
+   "coordinates": {
+    "lat": 18.5456,
+    "lng": -69.8654
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada bajo estación Teleférico T1 Charles de Gaulle",
+   "sector": "Sabana Perdida, Santo Domingo Norte",
+   "connections": [
+    {
+     "targetStationId": "T1_CHARLES_DE_GAULLE",
+     "targetLineId": "T1",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Teleférico Línea 1 · Charles de Gaulle",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Teleférico Línea 1 · Charles de Gaulle (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Teleférico Línea 1 · Charles de Gaulle (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_CG_CARRETERA_MELLA",
+   "officialName": "Carretera Mella · Concepción Bona",
+   "lineId": "SIT_CG",
+   "order": 4,
+   "coordinates": {
+    "lat": 18.5146,
+    "lng": -69.8418
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Charles de Gaulle esq. Carretera Mella · Metro L2",
+   "sector": "Santo Domingo Este",
+   "connections": [
+    {
+     "targetStationId": "L2_CONCEPCION_BONA",
+     "targetLineId": "L2",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 2 · Concepción Bona",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 2 · Concepción Bona (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 2 · Concepción Bona (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "OMSA_CJB_CONCEPCION",
+     "targetLineId": "OMSA_CJB",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor Ciudad Juan Bosch",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor Ciudad Juan Bosch (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor Ciudad Juan Bosch (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_CG_SAN_ISIDRO",
+   "officialName": "San Isidro · Zona Franca",
+   "lineId": "SIT_CG",
+   "order": 5,
+   "coordinates": {
+    "lat": 18.50056,
+    "lng": -69.8225
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Charles de Gaulle esq. Autopista San Isidro",
+   "sector": "San Isidro, Santo Domingo Este",
+   "connections": [
+    {
+     "targetStationId": "OMSA_CJB_SAN_ISIDRO",
+     "targetLineId": "OMSA_CJB",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor Ciudad Juan Bosch",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor Ciudad Juan Bosch (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor Ciudad Juan Bosch (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_CG_LAS_AMERICAS",
+   "officialName": "Autopista Las Américas · Charles",
+   "lineId": "SIT_CG",
+   "order": 6,
+   "coordinates": {
+    "lat": 18.47778,
+    "lng": -69.82667
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Sur Corredor Charles de Gaulle · Marginal Las Américas",
+   "sector": "Santo Domingo Este",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_IN_PARQUE",
+   "officialName": "Parque Independencia",
+   "lineId": "SIT_IN",
+   "order": 1,
+   "coordinates": {
+    "lat": 18.47194,
+    "lng": -69.8925
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Este Corredor Independencia · Puerta del Conde",
+   "sector": "Ciudad Colonial, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "OMSA_EBUS_INDEPENDENCIA",
+     "targetLineId": "OMSA_EBUS",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA EBus Cultural Eléctrico",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA EBus Cultural Eléctrico (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA EBus Cultural Eléctrico (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_IN_GAZCUE",
+   "officialName": "Gazcue · Av. Independencia",
+   "lineId": "SIT_IN",
+   "order": 2,
+   "coordinates": {
+    "lat": 18.46111,
+    "lng": -69.90833
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Independencia próximo a Máximo Gómez",
+   "sector": "Gazcue, Distrito Nacional",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_IN_FERIA",
+   "officialName": "La Feria · Independencia",
+   "lineId": "SIT_IN",
+   "order": 3,
+   "coordinates": {
+    "lat": 18.4478,
+    "lng": -69.9276
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Independencia esq. Jiménez Moya · Metro L1",
+   "sector": "La Feria, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "L1_CENTRO_DE_LOS_HEROES",
+     "targetLineId": "L1",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 1 · Centro de los Héroes",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 1 · Centro de los Héroes (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 1 · Centro de los Héroes (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "SIT_WC_FERIA",
+     "targetLineId": "SIT_WC",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Corredor Winston Churchill (SIT)",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con Corredor Winston Churchill (SIT) (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Corredor Winston Churchill (SIT) (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "OMSA_LIN_FERIA",
+     "targetLineId": "OMSA_LIN",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor Abraham Lincoln",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor Abraham Lincoln (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor Abraham Lincoln (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_IN_FERIA_GANADERA",
+   "officialName": "Feria Ganadera · Km 9",
+   "lineId": "SIT_IN",
+   "order": 4,
+   "coordinates": {
+    "lat": 18.44,
+    "lng": -69.94222
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Independencia · Feria Ganadera",
+   "sector": "Feria Ganadera, Distrito Nacional",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_IN_MIRADOR_SUR",
+   "officialName": "Independencia · Núñez de Cáceres",
+   "lineId": "SIT_IN",
+   "order": 5,
+   "coordinates": {
+    "lat": 18.4419,
+    "lng": -69.9565
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada distribuidor Av. Independencia esq. Núñez de Cáceres",
+   "sector": "Mirador Sur, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "SIT_NC_MIRADOR_SUR",
+     "targetLineId": "SIT_NC",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Corredor Núñez de Cáceres (SIT)",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con Corredor Núñez de Cáceres (SIT) (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Corredor Núñez de Cáceres (SIT) (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "SIT_IN_KM12",
+   "officialName": "Km 12 Carretera Sánchez · Haina",
+   "lineId": "SIT_IN",
+   "order": 6,
+   "coordinates": {
+    "lat": 18.43194,
+    "lng": -69.98528
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Oeste Corredor Independencia",
+   "sector": "Km 12, Santo Domingo Oeste",
+   "connections": [
+    {
+     "targetStationId": "OMSA_LUP_KM12",
+     "targetLineId": "OMSA_LUP",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor Gregorio Luperón",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor Gregorio Luperón (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor Gregorio Luperón (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_27_LAS_CAOBAS",
+   "officialName": "Las Caobas · Prolongación 27 de Febrero",
+   "lineId": "OMSA_27",
+   "order": 1,
+   "coordinates": {
+    "lat": 18.46333,
+    "lng": -69.99389
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Oeste OMSA Corredor 27 de Febrero",
+   "sector": "Las Caobas, Santo Domingo Oeste",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_27_PLAZA_BANDERA",
+   "officialName": "Plaza de la Bandera",
+   "lineId": "OMSA_27",
+   "order": 2,
+   "coordinates": {
+    "lat": 18.4525,
+    "lng": -69.97444
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Plaza de la Bandera · Av. 27 de Febrero esq. Luperón",
+   "sector": "Plaza de la Bandera, Santo Domingo Oeste",
+   "connections": [
+    {
+     "targetStationId": "OMSA_LUP_PLAZA_BANDERA",
+     "targetLineId": "OMSA_LUP",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor Gregorio Luperón",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor Gregorio Luperón (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor Gregorio Luperón (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_27_NUNEZ",
+   "officialName": "27 de Febrero · Núñez de Cáceres",
+   "lineId": "OMSA_27",
+   "order": 3,
+   "coordinates": {
+    "lat": 18.46083,
+    "lng": -69.95361
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Expreso 27 de Febrero esq. Núñez de Cáceres",
+   "sector": "Mirador Norte, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "SIT_NC_27_FEBRERO",
+     "targetLineId": "SIT_NC",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Corredor Núñez de Cáceres (SIT)",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con Corredor Núñez de Cáceres (SIT) (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Corredor Núñez de Cáceres (SIT) (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_27_CHURCHILL",
+   "officialName": "27 de Febrero · Winston Churchill",
+   "lineId": "OMSA_27",
+   "order": 4,
+   "coordinates": {
+    "lat": 18.4663,
+    "lng": -69.9389
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. 27 de Febrero esq. Winston Churchill",
+   "sector": "Piantini, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "SIT_WC_PLAZA_CENTRAL",
+     "targetLineId": "SIT_WC",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Corredor Winston Churchill (SIT)",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con Corredor Winston Churchill (SIT) (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Corredor Winston Churchill (SIT) (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_27_LINCOLN",
+   "officialName": "27 de Febrero · Abraham Lincoln",
+   "lineId": "OMSA_27",
+   "order": 5,
+   "coordinates": {
+    "lat": 18.46806,
+    "lng": -69.9325
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. 27 de Febrero esq. Abraham Lincoln",
+   "sector": "Piantini / Naco, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "OMSA_LIN_27_FEBRERO",
+     "targetLineId": "OMSA_LIN",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor Abraham Lincoln",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor Abraham Lincoln (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor Abraham Lincoln (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_27_MAXIMO_GOMEZ",
+   "officialName": "27 de Febrero · Máximo Gómez",
+   "lineId": "OMSA_27",
+   "order": 6,
+   "coordinates": {
+    "lat": 18.4733,
+    "lng": -69.9143
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. 27 de Febrero esq. Máximo Gómez · Metro Juan Bosch",
+   "sector": "Centro Olímpico, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "L1_JUAN_BOSCH",
+     "targetLineId": "L1",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 1 · Profesor Juan Bosch",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 1 · Profesor Juan Bosch (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 1 · Profesor Juan Bosch (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_27_TRES_OJOS",
+   "officialName": "Parque del Este · Los Tres Ojos",
+   "lineId": "OMSA_27",
+   "order": 7,
+   "coordinates": {
+    "lat": 18.47833,
+    "lng": -69.84417
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Las Américas · Parque del Este",
+   "sector": "Los Tres Ojos, Santo Domingo Este",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_27_HIPODROMO",
+   "officialName": "Hipódromo Quinto Centenario",
+   "lineId": "OMSA_27",
+   "order": 8,
+   "coordinates": {
+    "lat": 18.48194,
+    "lng": -69.7975
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Este OMSA · transbordo hacia Ciudad Juan Bosch",
+   "sector": "Av. Hípica, Santo Domingo Este",
+   "connections": [
+    {
+     "targetStationId": "OMSA_CJB_HIPODROMO",
+     "targetLineId": "OMSA_CJB",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor Ciudad Juan Bosch",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor Ciudad Juan Bosch (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor Ciudad Juan Bosch (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_JFK_KM9",
+   "officialName": "Km 9 Autopista Duarte · Kennedy",
+   "lineId": "OMSA_JFK",
+   "order": 1,
+   "coordinates": {
+    "lat": 18.4822,
+    "lng": -69.9606
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Oeste Corredor Kennedy · junto a María Montez",
+   "sector": "Km 9 Autopista Duarte, Santo Domingo Oeste",
+   "connections": [
+    {
+     "targetStationId": "L2_MARIA_MONTEZ",
+     "targetLineId": "L2",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 2 · María Montez",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 2 · María Montez (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 2 · María Montez (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "OMSA_LUP_KM9",
+     "targetLineId": "OMSA_LUP",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor Gregorio Luperón",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor Gregorio Luperón (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor Gregorio Luperón (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_JFK_NUNEZ",
+   "officialName": "Kennedy · Núñez de Cáceres",
+   "lineId": "OMSA_JFK",
+   "order": 2,
+   "coordinates": {
+    "lat": 18.4824,
+    "lng": -69.9526
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. John F. Kennedy esq. Núñez de Cáceres",
+   "sector": "Los Prados, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "L2_PEDRO_FRANCISCO_BONO",
+     "targetLineId": "L2",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 2 · Pedro Francisco Bonó",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 2 · Pedro Francisco Bonó (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 2 · Pedro Francisco Bonó (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "SIT_NC_KENNEDY",
+     "targetLineId": "SIT_NC",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Corredor Núñez de Cáceres (SIT)",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con Corredor Núñez de Cáceres (SIT) (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Corredor Núñez de Cáceres (SIT) (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_JFK_AGORA",
+   "officialName": "Ágora Mall · Kennedy",
+   "lineId": "OMSA_JFK",
+   "order": 3,
+   "coordinates": {
+    "lat": 18.4816,
+    "lng": -69.9315
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. John F. Kennedy frente a Ágora Mall",
+   "sector": "Piantini, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "L2_PEDRO_MIR",
+     "targetLineId": "L2",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 2 · Pedro Mir",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 2 · Pedro Mir (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 2 · Pedro Mir (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "OMSA_LIN_AGORA",
+     "targetLineId": "OMSA_LIN",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor Abraham Lincoln",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor Abraham Lincoln (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor Abraham Lincoln (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_JFK_DUARTE",
+   "officialName": "Centro Olímpico · Sambil",
+   "lineId": "OMSA_JFK",
+   "order": 4,
+   "coordinates": {
+    "lat": 18.4811,
+    "lng": -69.9108
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. John F. Kennedy esq. Máximo Gómez",
+   "sector": "Centro Olímpico, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "L1_JUAN_PABLO_DUARTE",
+     "targetLineId": "L1",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 1 · Juan Pablo Duarte",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 1 · Juan Pablo Duarte (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 1 · Juan Pablo Duarte (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_JFK_VILLA_JUANA",
+   "officialName": "Expreso Quinto Centenario · Villa Juana",
+   "lineId": "OMSA_JFK",
+   "order": 5,
+   "coordinates": {
+    "lat": 18.4864,
+    "lng": -69.8982
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Expreso Quinto Centenario",
+   "sector": "Villa Juana, Distrito Nacional",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_JFK_LOS_MINA",
+   "officialName": "Los Mina · San Vicente de Paúl",
+   "lineId": "OMSA_JFK",
+   "order": 6,
+   "coordinates": {
+    "lat": 18.5051,
+    "lng": -69.8662
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. San Vicente de Paúl esq. Venezuela",
+   "sector": "Los Mina, Santo Domingo Este",
+   "connections": [
+    {
+     "targetStationId": "L2_ERCILIA_PEPIN",
+     "targetLineId": "L2",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 2 · Ercilia Pepín",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 2 · Ercilia Pepín (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 2 · Ercilia Pepín (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_JFK_TAMARINDO",
+   "officialName": "El Tamarindo · Carretera Mella",
+   "lineId": "OMSA_JFK",
+   "order": 7,
+   "coordinates": {
+    "lat": 18.52361,
+    "lng": -69.82611
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Este Corredor Kennedy · Carretera Mella",
+   "sector": "El Tamarindo, Santo Domingo Este",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_LUP_KM9",
+   "officialName": "Km 9 Duarte · Av. Luperón",
+   "lineId": "OMSA_LUP",
+   "order": 1,
+   "coordinates": {
+    "lat": 18.4806,
+    "lng": -69.9622
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Norte Corredor Gregorio Luperón · junto a María Montez",
+   "sector": "Km 9 Autopista Duarte, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "L2_MARIA_MONTEZ",
+     "targetLineId": "L2",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 2 · María Montez",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 2 · María Montez (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 2 · María Montez (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "OMSA_JFK_KM9",
+     "targetLineId": "OMSA_JFK",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor John F. Kennedy",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor John F. Kennedy (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor John F. Kennedy (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_LUP_HERRERA",
+   "officialName": "Zona Industrial de Herrera",
+   "lineId": "OMSA_LUP",
+   "order": 2,
+   "coordinates": {
+    "lat": 18.4675,
+    "lng": -69.96861
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Gregorio Luperón · Herrera",
+   "sector": "Herrera, Santo Domingo Oeste",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_LUP_PLAZA_BANDERA",
+   "officialName": "Plaza de la Bandera · Luperón",
+   "lineId": "OMSA_LUP",
+   "order": 3,
+   "coordinates": {
+    "lat": 18.4521,
+    "lng": -69.9752
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Gregorio Luperón · Plaza de la Bandera",
+   "sector": "Plaza de la Bandera, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "OMSA_27_PLAZA_BANDERA",
+     "targetLineId": "OMSA_27",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor 27 de Febrero",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor 27 de Febrero (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor 27 de Febrero (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_LUP_BETANCOURT",
+   "officialName": "Luperón · Rómulo Betancourt",
+   "lineId": "OMSA_LUP",
+   "order": 4,
+   "coordinates": {
+    "lat": 18.44556,
+    "lng": -69.97694
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Gregorio Luperón esq. Rómulo Betancourt",
+   "sector": "Mirador Oeste, Distrito Nacional",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_LUP_KM12",
+   "officialName": "30 de Mayo · Km 12 Luperón",
+   "lineId": "OMSA_LUP",
+   "order": 5,
+   "coordinates": {
+    "lat": 18.4325,
+    "lng": -69.9845
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Sur Corredor Luperón · Autopista 30 de Mayo",
+   "sector": "Km 12, Santo Domingo Oeste",
+   "connections": [
+    {
+     "targetStationId": "SIT_IN_KM12",
+     "targetLineId": "SIT_IN",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Corredor Independencia (SIT)",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con Corredor Independencia (SIT) (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Corredor Independencia (SIT) (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_LIN_BOTANICO",
+   "officialName": "Jardín Botánico · Arroyo Hondo",
+   "lineId": "OMSA_LIN",
+   "order": 1,
+   "coordinates": {
+    "lat": 18.49389,
+    "lng": -69.93111
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Norte Corredor Lincoln · Parque Botánico Nacional",
+   "sector": "Los Jardines / Arroyo Hondo, Distrito Nacional",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_LIN_AGORA",
+   "officialName": "Ágora Mall · Abraham Lincoln",
+   "lineId": "OMSA_LIN",
+   "order": 2,
+   "coordinates": {
+    "lat": 18.4801,
+    "lng": -69.9301
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Abraham Lincoln esq. Kennedy · Ágora Mall",
+   "sector": "Piantini, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "L2_PEDRO_MIR",
+     "targetLineId": "L2",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 2 · Pedro Mir",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 2 · Pedro Mir (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 2 · Pedro Mir (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "OMSA_JFK_AGORA",
+     "targetLineId": "OMSA_JFK",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor John F. Kennedy",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor John F. Kennedy (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor John F. Kennedy (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_LIN_PIANTINI",
+   "officialName": "Piantini · Roberto Pastoriza",
+   "lineId": "OMSA_LIN",
+   "order": 3,
+   "coordinates": {
+    "lat": 18.47417,
+    "lng": -69.93167
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Abraham Lincoln esq. Roberto Pastoriza",
+   "sector": "Piantini, Distrito Nacional",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_LIN_27_FEBRERO",
+   "officialName": "Lincoln · 27 de Febrero",
+   "lineId": "OMSA_LIN",
+   "order": 4,
+   "coordinates": {
+    "lat": 18.4676,
+    "lng": -69.9319
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Abraham Lincoln esq. 27 de Febrero",
+   "sector": "Naco / La Julia, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "OMSA_27_LINCOLN",
+     "targetLineId": "OMSA_27",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor 27 de Febrero",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor 27 de Febrero (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor 27 de Febrero (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_LIN_UASD",
+   "officialName": "Lincoln · UASD Correa y Cidrón",
+   "lineId": "OMSA_LIN",
+   "order": 5,
+   "coordinates": {
+    "lat": 18.454,
+    "lng": -69.9241
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Correa y Cidrón esq. Abraham Lincoln",
+   "sector": "Zona Universitaria, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "L1_FRANCISCO_ALBERTO_CAAMANO",
+     "targetLineId": "L1",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 1 · Francisco A. Caamaño",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 1 · Francisco A. Caamaño (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 1 · Francisco A. Caamaño (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_LIN_FERIA",
+   "officialName": "Malecón · La Feria Lincoln",
+   "lineId": "OMSA_LIN",
+   "order": 6,
+   "coordinates": {
+    "lat": 18.4481,
+    "lng": -69.9261
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Sur Corredor Lincoln · Malecón",
+   "sector": "La Feria, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "L1_CENTRO_DE_LOS_HEROES",
+     "targetLineId": "L1",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 1 · Centro de los Héroes",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 1 · Centro de los Héroes (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 1 · Centro de los Héroes (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "SIT_WC_FERIA",
+     "targetLineId": "SIT_WC",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Corredor Winston Churchill (SIT)",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con Corredor Winston Churchill (SIT) (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Corredor Winston Churchill (SIT) (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "SIT_IN_FERIA",
+     "targetLineId": "SIT_IN",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Corredor Independencia (SIT)",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con Corredor Independencia (SIT) (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Corredor Independencia (SIT) (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_CJB_PARQUE",
+   "officialName": "Ciudad Juan Bosch · Parque Central",
+   "lineId": "OMSA_CJB",
+   "order": 1,
+   "coordinates": {
+    "lat": 18.50167,
+    "lng": -69.75444
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Ciudad Juan Bosch · rutas integradas",
+   "sector": "Ciudad Juan Bosch, Santo Domingo Este",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_CJB_ECOLOGICA",
+   "officialName": "Av. Ecológica · Ciudad Juan Bosch",
+   "lineId": "OMSA_CJB",
+   "order": 2,
+   "coordinates": {
+    "lat": 18.49722,
+    "lng": -69.78667
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Ecológica · salida Ciudad Juan Bosch",
+   "sector": "Santo Domingo Este",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_CJB_HIPODROMO",
+   "officialName": "Hipódromo · Terminal OMSA",
+   "lineId": "OMSA_CJB",
+   "order": 3,
+   "coordinates": {
+    "lat": 18.4825,
+    "lng": -69.7982
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Módulo de transbordo OMSA Hipódromo Quinto Centenario",
+   "sector": "Av. Hípica, Santo Domingo Este",
+   "connections": [
+    {
+     "targetStationId": "OMSA_27_HIPODROMO",
+     "targetLineId": "OMSA_27",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "OMSA Corredor 27 de Febrero",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con OMSA Corredor 27 de Febrero (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with OMSA Corredor 27 de Febrero (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_CJB_SAN_ISIDRO",
+   "officialName": "Autopista San Isidro · Ecológica",
+   "lineId": "OMSA_CJB",
+   "order": 4,
+   "coordinates": {
+    "lat": 18.5012,
+    "lng": -69.8232
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Autopista de San Isidro esq. Charles de Gaulle",
+   "sector": "San Isidro, Santo Domingo Este",
+   "connections": [
+    {
+     "targetStationId": "SIT_CG_SAN_ISIDRO",
+     "targetLineId": "SIT_CG",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Corredor Charles de Gaulle (SIT)",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con Corredor Charles de Gaulle (SIT) (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Corredor Charles de Gaulle (SIT) (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_CJB_CONCEPCION",
+   "officialName": "Megacentro · Concepción Bona OMSA",
+   "lineId": "OMSA_CJB",
+   "order": 5,
+   "coordinates": {
+    "lat": 18.5133,
+    "lng": -69.8435
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Oeste OMSA Ciudad Juan Bosch · Metro Concepción Bona",
+   "sector": "Santo Domingo Este",
+   "connections": [
+    {
+     "targetStationId": "L2_CONCEPCION_BONA",
+     "targetLineId": "L2",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 2 · Concepción Bona",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 2 · Concepción Bona (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 2 · Concepción Bona (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "SIT_CG_CARRETERA_MELLA",
+     "targetLineId": "SIT_CG",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Corredor Charles de Gaulle (SIT)",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con Corredor Charles de Gaulle (SIT) (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Corredor Charles de Gaulle (SIT) (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_NB_BARQUITA",
+   "officialName": "La Nueva Barquita",
+   "lineId": "OMSA_NB",
+   "order": 1,
+   "coordinates": {
+    "lat": 18.53722,
+    "lng": -69.8875
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Corredor La Nueva Barquita",
+   "sector": "La Nueva Barquita, Santo Domingo Norte",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_NB_SABANA_PERDIDA",
+   "officialName": "Sabana Perdida · Los Restauradores",
+   "lineId": "OMSA_NB",
+   "order": 2,
+   "coordinates": {
+    "lat": 18.5334,
+    "lng": -69.8766
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Los Restauradores junto a Teleférico Sabana Perdida",
+   "sector": "Sabana Perdida, Santo Domingo Norte",
+   "connections": [
+    {
+     "targetStationId": "T1_SABANA_PERDIDA",
+     "targetLineId": "T1",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Teleférico Línea 1 · Sabana Perdida",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Teleférico Línea 1 · Sabana Perdida (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Teleférico Línea 1 · Sabana Perdida (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_NB_VILLA_MELLA",
+   "officialName": "Villa Mella · Hermanas Mirabal",
+   "lineId": "OMSA_NB",
+   "order": 3,
+   "coordinates": {
+    "lat": 18.5535,
+    "lng": -69.9052
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Hermanas Mirabal · Metro Mamá Tingó",
+   "sector": "Villa Mella, Santo Domingo Norte",
+   "connections": [
+    {
+     "targetStationId": "L1_MAMA_TINGO",
+     "targetLineId": "L1",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 1 · Mamá Tingó",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 1 · Mamá Tingó (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 1 · Mamá Tingó (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "SIT_CG_VILLA_MELLA",
+     "targetLineId": "SIT_CG",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Corredor Charles de Gaulle (SIT)",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con Corredor Charles de Gaulle (SIT) (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Corredor Charles de Gaulle (SIT) (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_NB_MIRADOR_NORTE",
+   "officialName": "Parque Mirador Norte · OMSA",
+   "lineId": "OMSA_NB",
+   "order": 4,
+   "coordinates": {
+    "lat": 18.5199,
+    "lng": -69.9085
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Hermanas Mirabal · Metro Hermanas Mirabal",
+   "sector": "Santo Domingo Norte",
+   "connections": [
+    {
+     "targetStationId": "L1_HERMANAS_MIRABAL",
+     "targetLineId": "L1",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 1 · Hermanas Mirabal",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 1 · Hermanas Mirabal (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 1 · Hermanas Mirabal (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": false,
+    "hasTactilePaving": false,
+    "stepFreeVerified": false,
+    "statusNoteEs": "Parada urbana OMSA; disponibilidad de rampa o plataforma según unidad asignada.",
+    "statusNoteEn": "Urban OMSA stop; low-floor ramp availability depends on assigned vehicle.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_DS_PASEO_RIO",
+   "officialName": "Nuevo Domingo Savio · Paseo del Río",
+   "lineId": "OMSA_DS",
+   "order": 1,
+   "coordinates": {
+    "lat": 18.49444,
+    "lng": -69.88028
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Nuevo Domingo Savio · Av. Paseo del Río",
+   "sector": "Domingo Savio, Distrito Nacional",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_DS_GUANDULES",
+   "officialName": "Los Guandules · Domingo Savio",
+   "lineId": "OMSA_DS",
+   "order": 2,
+   "coordinates": {
+    "lat": 18.49861,
+    "lng": -69.87889
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada sector Los Guandules · Paseo del Río",
+   "sector": "Los Guandules, Distrito Nacional",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_DS_GUALEY",
+   "officialName": "Gualey · Eduardo Brito OMSA",
+   "lineId": "OMSA_DS",
+   "order": 3,
+   "coordinates": {
+    "lat": 18.5011,
+    "lng": -69.8816
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Puente de la 17 · Metro Eduardo Brito y Teleférico Gualey",
+   "sector": "Gualey, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "L2_EDUARDO_BRITO",
+     "targetLineId": "L2",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 2 · Eduardo Brito",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 2 · Eduardo Brito (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 2 · Eduardo Brito (RD$35 / 90 min)."
+    },
+    {
+     "targetStationId": "T1_GUALEY",
+     "targetLineId": "T1",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Teleférico Línea 1 · Gualey",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Teleférico Línea 1 · Gualey (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Teleférico Línea 1 · Gualey (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_DS_DUARTE",
+   "officialName": "Av. Padre Castellanos · Duarte",
+   "lineId": "OMSA_DS",
+   "order": 4,
+   "coordinates": {
+    "lat": 18.4909,
+    "lng": -69.8937
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. Padre Castellanos esq. Duarte · Metro Ramón Cáceres",
+   "sector": "Mejoramiento Social, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "L2_RAMON_CACERES",
+     "targetLineId": "L2",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 2 · Ramón Cáceres",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 2 · Ramón Cáceres (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 2 · Ramón Cáceres (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Parada señalizada en corredor reformado con acceso a nivel o rampa peatonal.",
+    "statusNoteEn": "Signposted stop on reformed corridor with street-level boarding or pedestrian ramp.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_EBUS_CULTURA",
+   "officialName": "Plaza de la Cultura · Centro Médico UCE",
+   "lineId": "OMSA_EBUS",
+   "order": 1,
+   "coordinates": {
+    "lat": 18.46806,
+    "lng": -69.90944
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada inicial EBus Cultural frente al Teatro Nacional y Metro Casandra Damirón",
+   "sector": "Gazcue, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "L1_CASANDRA_DAMIRON",
+     "targetLineId": "L1",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Metro Línea 1 · Casandra Damirón",
+     "walkingMinutes": 3,
+     "notesEs": "Transbordo integrado con Metro Línea 1 · Casandra Damirón (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Metro Línea 1 · Casandra Damirón (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Unidad eléctrica accesible con rampa para silla de ruedas y piso bajo.",
+    "statusNoteEn": "Accessible electric bus with wheelchair ramp and low floor.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_EBUS_PALACIO",
+   "officialName": "Palacio Nacional · Gazcue",
+   "lineId": "OMSA_EBUS",
+   "order": 2,
+   "coordinates": {
+    "lat": 18.47417,
+    "lng": -69.89806
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Av. México · Palacio Nacional (100 % eléctrico accesible)",
+   "sector": "Gazcue, Distrito Nacional",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Unidad eléctrica accesible con rampa para silla de ruedas y piso bajo.",
+    "statusNoteEn": "Accessible electric bus with wheelchair ramp and low floor.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_EBUS_INDEPENDENCIA",
+   "officialName": "Parque Independencia · Puerta del Conde",
+   "lineId": "OMSA_EBUS",
+   "order": 3,
+   "coordinates": {
+    "lat": 18.4724,
+    "lng": -69.8919
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Calle El Conde · Puerta del Conde",
+   "sector": "Ciudad Colonial, Distrito Nacional",
+   "connections": [
+    {
+     "targetStationId": "SIT_IN_PARQUE",
+     "targetLineId": "SIT_IN",
+     "transferType": "CORREDOR_OMSA_SIT",
+     "corridorName": "Corredor Independencia (SIT)",
+     "walkingMinutes": 2,
+     "notesEs": "Transbordo integrado con Corredor Independencia (SIT) (RD$35 / 90 min).",
+     "notesEn": "Integrated transfer with Corredor Independencia (SIT) (RD$35 / 90 min)."
+    }
+   ],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Unidad eléctrica accesible con rampa para silla de ruedas y piso bajo.",
+    "statusNoteEn": "Accessible electric bus with wheelchair ramp and low floor.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_EBUS_COLON",
+   "officialName": "Parque Colón · Calle El Conde",
+   "lineId": "OMSA_EBUS",
+   "order": 4,
+   "coordinates": {
+    "lat": 18.47306,
+    "lng": -69.88417
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Parada Catedral Primada / Parque Colón",
+   "sector": "Ciudad Colonial, Distrito Nacional",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Unidad eléctrica accesible con rampa para silla de ruedas y piso bajo.",
+    "statusNoteEn": "Accessible electric bus with wheelchair ramp and low floor.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
+  },
+  {
+   "id": "OMSA_EBUS_ALCAZAR",
+   "officialName": "Alcázar de Colón · Plaza España",
+   "lineId": "OMSA_EBUS",
+   "order": 5,
+   "coordinates": {
+    "lat": 18.47694,
+    "lng": -69.88278
+   },
+   "distanceToTrackMeters": 8,
+   "coordinateSource": "Terminal Ciudad Colonial · Plaza España / Alcázar de Colón",
+   "sector": "Ciudad Colonial, Distrito Nacional",
+   "connections": [],
+   "accessibility": {
+    "hasElevator": false,
+    "hasRamp": true,
+    "hasTactilePaving": false,
+    "stepFreeVerified": true,
+    "statusNoteEs": "Unidad eléctrica accesible con rampa para silla de ruedas y piso bajo.",
+    "statusNoteEn": "Accessible electric bus with wheelchair ramp and low floor.",
+    "verificationStatus": "VERIFIED"
+   },
+   "operationalStatus": "OPERATIONAL",
+   "verificationStatus": "VERIFIED"
   }
  ],
  "officialNotices": [
@@ -1580,6 +4185,18 @@
    "sourceUrl": "https://www.opret.gob.do",
    "publishedDate": "2026-11-18",
    "category": "ACCESIBILIDAD",
+   "isLiveTelemetry": false
+  },
+  {
+   "id": "NOTICE_OMSA_CORREDORES_2026",
+   "titleEs": "Red ampliada: Corredores SIT, OMSA y EBus Cultural Ciudad Colonial",
+   "titleEn": "Expanded Network: SIT Corridors, OMSA & EBus Cultural Colonial Zone",
+   "bodyEs": "Movilízate RD incluye los corredores reformados SIT (Núñez de Cáceres, Winston Churchill, Charles de Gaulle e Independencia) y rutas principales de OMSA (27 de Febrero, Kennedy, Luperón, Lincoln, Ciudad Juan Bosch, La Nueva Barquita, Domingo Savio y el EBus Cultural eléctrico hacia la Ciudad Colonial), integrados con tope de RD$35 en 90 minutos.",
+   "bodyEn": "Movilízate RD now includes reformed SIT corridors (Núñez de Cáceres, Winston Churchill, Charles de Gaulle, and Independencia) and major OMSA corridors (27 de Febrero, Kennedy, Luperón, Lincoln, Ciudad Juan Bosch, La Nueva Barquita, Domingo Savio, and electric EBus Cultural to the Colonial Zone), integrated at the RD$35 90-minute fare cap.",
+   "sourceEntity": "OMSA",
+   "sourceUrl": "https://omsa.gob.do/corredores/",
+   "publishedDate": "2026-12-15",
+   "category": "EXTENSION_RED",
    "isLiveTelemetry": false
   }
  ]

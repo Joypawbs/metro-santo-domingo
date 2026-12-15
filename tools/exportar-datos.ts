@@ -29,19 +29,47 @@ mkdirSync(pruebas, { recursive: true });
 
 writeFileSync(`${recursos}/red.json`, JSON.stringify(red, null, 1) + '\n');
 
-// --- Rutas: todos los pares con cada combinación de opciones ---
+// --- Rutas: exhaustivo rail/teleférico + cobertura completa de corredores SIT y OMSA ---
 const opciones = [
   { requireStepFree: false, includeBusCorridor: false },
   { requireStepFree: false, includeBusCorridor: true },
   { requireStepFree: true, includeBusCorridor: false },
 ];
+const isBus = (lineId: string) => lineId.startsWith('SIT_') || lineId.startsWith('OMSA_');
+const hubIds = new Set([
+  'L1_MAMA_TINGO', 'L1_JUAN_PABLO_DUARTE', 'L1_CASANDRA_DAMIRON', 'L1_AMIN_ABEL', 'L1_CENTRO_DE_LOS_HEROES',
+  'L2_MARIA_MONTEZ', 'L2_ULISES_FRANCISCO_ESPAILLAT', 'L2_PEDRO_MIR', 'L2_FRANCISCO_ALBERTO_CAAMANO',
+  'L2_EDUARDO_BRITO', 'L2_TRINA_DE_MOYA', 'L2_CONCEPCION_BONA',
+  'T1_GUALEY', 'T1_SABANA_PERDIDA', 'T1_CHARLES_DE_GAULLE', 'T2_LOS_ALCARRIZOS',
+  'SIT_NC_LOS_RIOS', 'SIT_NC_27_FEBRERO', 'SIT_NC_DOWNTOWN', 'SIT_NC_MIRADOR_SUR',
+  'SIT_WC_KENNEDY', 'SIT_WC_BLUEMALL', 'SIT_WC_FERIA',
+  'SIT_CG_VILLA_MELLA', 'SIT_CG_CARRETERA_MELLA', 'SIT_CG_LAS_AMERICAS',
+  'SIT_IN_PARQUE', 'SIT_IN_FERIA', 'SIT_IN_KM12',
+  'OMSA_27_LAS_CAOBAS', 'OMSA_27_PLAZA_BANDERA', 'OMSA_27_MAXIMO_GOMEZ', 'OMSA_27_TRES_OJOS',
+  'OMSA_JFK_KM9', 'OMSA_JFK_DUARTE', 'OMSA_JFK_LOS_MINA',
+  'OMSA_LUP_KM9', 'OMSA_LUP_PLAZA_BANDERA', 'OMSA_LUP_KM12',
+  'OMSA_LIN_BOTANICO', 'OMSA_LIN_AGORA', 'OMSA_LIN_FERIA',
+  'OMSA_CJB_PARQUE', 'OMSA_CJB_CONCEPCION',
+  'OMSA_NB_BARQUITA', 'OMSA_NB_VILLA_MELLA',
+  'OMSA_DS_PASEO_RIO', 'OMSA_DS_GUALEY',
+  'OMSA_EBUS_CULTURA', 'OMSA_EBUS_COLON', 'OMSA_EBUS_ALCAZAR',
+]);
 const idx = new Map(red.stations.map((s, i) => [s.id, i]));
 const rutas: unknown[] = [];
 for (const o of red.stations) {
   for (const d of red.stations) {
+    const oBus = isBus(o.lineId);
+    const dBus = isBus(d.lineId);
+    if (oBus || dBus) {
+      const sameBusLine = o.lineId === d.lineId;
+      const bothHubs = hubIds.has(o.id) && hubIds.has(d.id);
+      const sampled = ((idx.get(o.id)! * 11 + idx.get(d.id)!) % 23 === 0);
+      if (!sameBusLine && !bothHubs && !sampled) continue;
+    }
     for (const [i, op] of opciones.entries()) {
       // Con step-free basta una muestra (las estaciones sin acceso a nivel son pocas)
       if (i === 2 && (o.order + d.order) % 3 !== 0) continue;
+      if ((oBus || dBus) && i === 1 && !bothHubsOrSample(o.id, d.id, idx)) continue;
       const r = computeOptimalRoute(o.id, d.id, op);
       rutas.push({
         o: idx.get(o.id), d: idx.get(d.id), op: i,
@@ -65,10 +93,14 @@ for (const o of red.stations) {
   }
 }
 
+function bothHubsOrSample(oId: string, dId: string, map: Map<string, number>): boolean {
+  return ((map.get(oId)! + map.get(dId)!) % 5) === 0;
+}
+
 // --- Estación más cercana ---
 const puntos = [
   [18.4861, -69.9312], [18.5541, -69.9044], [18.5125, -70.0258], [18.47, -69.88],
-  [18.6, -69.95], [18.45, -70.1], [18.5, -69.85],
+  [18.6, -69.95], [18.45, -70.1], [18.5, -69.85], [18.4730, -69.8840], [18.4945, -69.7540],
 ];
 const cercanas = puntos.flatMap(([lat, lng]) =>
   [false, true].map((soloANivel) => {
@@ -94,6 +126,8 @@ const consultas = [
   '¿Cuál es el horario del metro?',
   'hola',
   'Juan Pablo Duarte a Concepción Bona',
+  '¿Cómo voy de BlueMall a la Zona Colonial?',
+  '¿Cómo llego de Parque Independencia a Ciudad Juan Bosch en OMSA?',
 ];
 const asistente = consultas.map((q) => {
   const r = resolveOfflineAssistantQuery(q);

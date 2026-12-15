@@ -22,7 +22,12 @@ final class ServiceDataTests: XCTestCase {
 
     func testBundledIsUsableWithNetwork() {
         XCTAssertTrue(data.isUsable(with: red))
-        for id in ["L1", "L2", "L2C", "T1", "T2"] { XCTAssertNotNil(data.line(id), id) }
+        let required = [
+            "L1", "L2", "L2C", "T1", "T2",
+            "SIT_NC", "SIT_WC", "SIT_CG", "SIT_IN",
+            "OMSA_27", "OMSA_JFK", "OMSA_LUP", "OMSA_LIN", "OMSA_CJB", "OMSA_NB", "OMSA_DS", "OMSA_EBUS",
+        ]
+        for id in required { XCTAssertNotNil(data.line(id), id) }
     }
 
     func testContactlessPilotStationsExist() {
@@ -222,7 +227,7 @@ final class ServiceDataTests: XCTestCase {
     }
 
     func testSyncAcceptsOnlyNewerUsableData() {
-        let newer = variant { $0["version"] = "2026.12.14-2" }
+        let newer = variant { $0["version"] = "2026.12.15-2" }
         XCTAssertTrue(ServiceSync.accepts(service: newer, over: data, red: red))
         XCTAssertFalse(ServiceSync.accepts(service: data, over: newer, red: red))
         XCTAssertFalse(ServiceSync.accepts(service: data, over: data, red: red))

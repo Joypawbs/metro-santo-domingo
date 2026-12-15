@@ -66,4 +66,24 @@ test('Nearest station lookup and offline Dominican Spanish assistant query resol
   assert.ok(response.replyText.includes('RD$35.00'));
   assert.ok(response.replyText.includes('90 minutos'));
   assert.ok(response.matchedRoute);
+  assert.equal(response.matchedRoute.destination.id, 'OMSA_LUP_PLAZA_BANDERA');
 });
+
+test('OMSA and SIT corridors integrate with Metro and Teleferico on RD$35 fare', () => {
+  const ebus = computeOptimalRoute('SIT_WC_BLUEMALL', 'OMSA_EBUS_COLON');
+  assert.ok(ebus, 'Route from BlueMall SIT to Zona Colonial EBus should be found');
+  assert.equal(ebus.fareDOP, 35);
+  assert.equal(ebus.requires90MinTimer, true);
+  assert.equal(ebus.externalBusCorridorUsed, true);
+
+  const cjb = computeOptimalRoute('L1_CENTRO_DE_LOS_HEROES', 'OMSA_CJB_PARQUE');
+  assert.ok(cjb, 'Route to Ciudad Juan Bosch OMSA should be found');
+  assert.ok(cjb.linesUsed.includes('OMSA_CJB'));
+  assert.equal(cjb.fareDOP, 35);
+  assert.equal(cjb.requires90MinTimer, true);
+
+  const offlineCjb = resolveOfflineAssistantQuery('De Villa Mella a Ciudad Juan Bosch');
+  assert.ok(offlineCjb.matchedRoute);
+  assert.ok(offlineCjb.replyText.includes('1. **'));
+});
+

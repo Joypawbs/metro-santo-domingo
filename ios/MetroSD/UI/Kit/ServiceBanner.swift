@@ -11,13 +11,14 @@ struct ServiceAlert: Equatable {
 
     /// Minutos antes del cierre en que se avisa
     static let warnMinutes = 60
+    private static let coreLines: Set<String> = ["L1", "L2", "L2C", "T1", "T2"]
 
-    /// - lines: líneas del viaje (Ruta). Vacío = toda la red (Mapa).
+    /// - lines: líneas del viaje (Ruta). Vacío = red troncal rail/cable (Mapa).
     /// - stationId: estación concreta si aplica (StationSheet).
     /// - includeWeather: el aviso de clima solo tiene sentido si el viaje usa el Teleférico.
     static func make(now: Date, lang: Lang, lines: [String] = [], stationId: String? = nil,
                      includeWeather: Bool = false, service: ServiceData = .bundled) -> ServiceAlert? {
-        let relevant = service.lines.filter { lines.isEmpty || lines.contains($0.lineId) }
+        let relevant = service.lines.filter { lines.isEmpty ? Self.coreLines.contains($0.lineId) : lines.contains($0.lineId) }
         let holidays = service.holidays ?? []
         let states = relevant.map { LiveService.status(of: $0, at: now, holidays: holidays) }
         let closed = states.filter { !$0.isOpen }
