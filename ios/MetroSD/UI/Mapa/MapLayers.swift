@@ -25,7 +25,7 @@ struct ModernMapLayer: View {
                     let width: CGFloat = switch line.mode {
                     case .metro: 5.5
                     case .teleferico: 4.0
-                    case .corridorSit: filteredMode ? 5.0 : 3.5
+                    case .corredorSit: filteredMode ? 5.0 : 3.5
                     case .omsa: filteredMode ? 5.0 : 3.0
                     }
                     let dash: [CGFloat] = line.operationalStatus != .operational
@@ -152,7 +152,7 @@ struct LegacyMapLayer: UIViewRepresentable {
             p.width = switch line.mode {
             case .metro: 5.5
             case .teleferico: 4.0
-            case .corridorSit: filteredMode ? 5.0 : 3.5
+            case .corredorSit: filteredMode ? 5.0 : 3.5
             case .omsa: filteredMode ? 5.0 : 3.0
             }
             p.dashed = line.operationalStatus != .operational || (line.mode == .omsa && !filteredMode)

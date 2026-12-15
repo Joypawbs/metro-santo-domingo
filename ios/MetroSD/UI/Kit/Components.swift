@@ -289,7 +289,7 @@ private struct SearchableStationPickerSheet: View {
         switch mode {
         case .metro: Brand.metro
         case .teleferico: Brand.telefericoBlue
-        case .corridorSit: Brand.sit
+        case .corredorSit: Brand.sit
         case .omsa: Brand.omsa
         }
     }

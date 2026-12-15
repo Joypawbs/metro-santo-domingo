@@ -31,7 +31,7 @@ enum SiriAnswers {
     static func spokenLine(_ lineId: String, in red: TransitNetwork, lang: Lang) -> String {
         if let line = red.line(lineId) {
             switch line.mode {
-            case .corridorSit:
+            case .corredorSit:
                 let clean = speakable(lang.pick(line.nameEs, line.nameEn))
                 return lang.pick("el \(clean)", "the \(clean)")
             case .omsa:

@@ -21,7 +21,7 @@ struct LiveServicePanel: View {
             switch self {
             case .all: true
             case .rail: mode == .metro || mode == .teleferico
-            case .sit: mode == .corridorSit
+            case .sit: mode == .corredorSit
             case .omsa: mode == .omsa
             }
         }
