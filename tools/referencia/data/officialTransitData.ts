@@ -100,6 +100,7 @@ export interface TransitLine {
   scheduleSummaryEs: string;
   scheduleSummaryEn: string;
   verificationStatus: VerificationStatus;
+  officialSource?: string;
 }
 
 export interface OfficialServiceNotice {
@@ -122,6 +123,7 @@ export interface OfficialTransitNetworkDataset {
   officialSources: string[];
   fareRules: {
     metroSingle: FareRuleData;
+    busSingle: FareRuleData;
     integratedSit: FareRuleData;
     uiClarificationBannerEs: string;
     uiClarificationBannerEn: string;
@@ -169,6 +171,23 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       officialSource: 'OPRET — Pasajes Individuales (opret.gob.do); El Caribe, 13 jul 2026',
       verifiedAt: '2026-12-11',
     },
+    busSingle: {
+      id: 'FARE_BUS_SINGLE',
+      nameEs: 'Viaje Sencillo Autobús OMSA / SIT',
+      nameEn: 'Single OMSA / SIT Bus Ride',
+      amountDOP: 15,
+      currency: 'DOP',
+      transferWindowMinutes: 0,
+      appliesToModes: ['OMSA', 'CORREDOR_SIT'],
+      requiresIntegratedTurnstile: false,
+      descriptionEs:
+        'Pasaje sencillo de referencia de RD$15.00 por viaje en autobús OMSA sin combinar con Metro ni Teleférico (algunos corredores reformados SIT y el EBus Cultural cobran RD$35.00 con validación electrónica integrada). Al combinar autobús con Metro o Teleférico aplica la tarifa integrada de RD$35.00 en 90 minutos.',
+      descriptionEn:
+        'Reference RD$15.00 single fare per OMSA bus ride without combining with Metro or Cable Car (reformed SIT corridors and the Cultural EBus charge RD$35.00 with integrated electronic validation). When combining bus with Metro or Cable Car, the RD$35.00 90-minute integrated fare applies.',
+      verificationStatus: 'VERIFIED',
+      officialSource: 'OMSA — Preguntas Frecuentes (https://omsa.gob.do/faqs/)',
+      verifiedAt: '2026-12-15',
+    },
     integratedSit: {
       id: 'FARE_SIT_INTEGRATED_90M',
       nameEs: 'Tarifa Integrada SIT (tope RD$35 en 90 minutos)',
@@ -176,7 +195,7 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       amountDOP: 35,
       currency: 'DOP',
       transferWindowMinutes: 90,
-      appliesToModes: ['METRO', 'TELEFERICO', 'CORREDOR_SIT'],
+      appliesToModes: ['METRO', 'TELEFERICO', 'CORREDOR_SIT', 'OMSA'],
       requiresIntegratedTurnstile: true,
       descriptionEs:
         'Tope de RD$35.00 por trayecto al combinar Metro, Teleférico (incluido Los Alcarrizos), OMSA y corredores Núñez de Cáceres, Winston Churchill, Charles de Gaulle e Independencia, desde el 13 de julio de 2026. Se validan hasta tres entradas (dos transbordos) en 90 minutos con la misma tarjeta recargable: por ejemplo, el Metro cobra RD$20 y el autobús integrado completa RD$15; la tercera entrada no cobra. Los planes Multi 10 y Multi 20 no aplican.',
@@ -335,6 +354,8 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       scheduleSummaryEs: 'Lunes a Domingo 5:30 AM – 10:30 PM · pago electrónico integrado (RD$35 / 90 min).',
       scheduleSummaryEn: 'Mon–Sun 5:30 AM – 10:30 PM · integrated electronic fare (RD$35 / 90 min).',
       verificationStatus: 'VERIFIED',
+      officialSource:
+        'Presidencia RD / INTRANT — Inauguración Corredor Núñez de Cáceres (https://presidencia.gob.do/noticias/abinader-encabeza-inauguracion-corredor-nunez-de-caceres-beneficiara-mas-10-mil-usuarios)',
     },
     {
       id: 'SIT_WC',
@@ -349,6 +370,8 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       scheduleSummaryEs: 'Lunes a Domingo 5:30 AM – 11:00 PM · intervalos pico ~5 min · tarifa integrada RD$35.',
       scheduleSummaryEn: 'Mon–Sun 5:30 AM – 11:00 PM · peak headway ~5 min · RD$35 integrated fare.',
       verificationStatus: 'VERIFIED',
+      officialSource:
+        'Presidencia RD / INTRANT — Inauguración Corredor Churchill (https://presidencia.gob.do/noticias/presidente-abinader-inaugura-corredor-churchill-que-introduce-47-autobuses-de-90-pasajeros)',
     },
     {
       id: 'SIT_CG',
@@ -363,6 +386,8 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       scheduleSummaryEs: 'Lunes a Domingo 5:00 AM – 11:00 PM · conecta Santo Domingo Norte y Este con RD$35 en 90 min.',
       scheduleSummaryEn: 'Mon–Sun 5:00 AM – 11:00 PM · links Santo Domingo Norte & Este with RD$35 within 90 min.',
       verificationStatus: 'VERIFIED',
+      officialSource:
+        'Presidencia RD / INTRANT — Inauguración Corredor Charles de Gaulle (https://presidencia.gob.do/noticias/presidente-abinader-inaugura-corredor-charles-de-gaulle)',
     },
     {
       id: 'SIT_IN',
@@ -377,6 +402,8 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       scheduleSummaryEs: 'Lunes a Domingo 5:00 AM – 11:00 PM · 68 autobuses cada ~6 min · tarifa única integrada RD$35.',
       scheduleSummaryEn: 'Mon–Sun 5:00 AM – 11:00 PM · 68 buses every ~6 min · RD$35 integrated fare.',
       verificationStatus: 'VERIFIED',
+      officialSource:
+        'Presidencia RD / INTRANT — Puesta en marcha Corredor Independencia (https://presidencia.gob.do/noticias/presidente-luis-abinader-pone-en-marcha-el-corredor-independencia-y-amplia-el-sistema)',
     },
     {
       id: 'OMSA_27',
@@ -391,6 +418,8 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       scheduleSummaryEs: 'Lunes a Sábado 6:00 AM – 10:00 PM · Domingos 6:30 AM – 9:30 PM · pago integrado SIT RD$35.',
       scheduleSummaryEn: 'Mon–Sat 6:00 AM – 10:00 PM · Sun 6:30 AM – 9:30 PM · SIT integrated fare RD$35.',
       verificationStatus: 'VERIFIED',
+      officialSource:
+        'OMSA — Tarifa integrada Corredor 27 de Febrero (https://omsa.gob.do/noticias/omsa-iniciara-este-lunes-el-cobro-de-la-tarifa-integrada-de-rd35-00-en-el-corredor-27-de-febrero/)',
     },
     {
       id: 'OMSA_JFK',
@@ -405,6 +434,8 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       scheduleSummaryEs: 'Lunes a Sábado 6:00 AM – 10:00 PM · Domingos 6:30 AM – 9:30 PM · corredor troncal oeste–este.',
       scheduleSummaryEn: 'Mon–Sat 6:00 AM – 10:00 PM · Sun 6:30 AM – 9:30 PM · west–east trunk corridor.',
       verificationStatus: 'VERIFIED',
+      officialSource:
+        'OMSA — Mapas de Corredores Santo Domingo, Corredor C4 John F. Kennedy (https://omsa.gob.do/corredores/mapas-corredores-santo-domingo/)',
     },
     {
       id: 'OMSA_LUP',
@@ -419,6 +450,8 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       scheduleSummaryEs: 'Lunes a Sábado 6:00 AM – 10:00 PM · Domingos 6:30 AM – 9:30 PM · enlace hacia Plaza de la Bandera.',
       scheduleSummaryEn: 'Mon–Sat 6:00 AM – 10:00 PM · Sun 6:30 AM – 9:30 PM · link to Plaza de la Bandera.',
       verificationStatus: 'VERIFIED',
+      officialSource:
+        'OMSA — Catálogo de Corredores Principales, Corredor C7 Luperón / Haina (https://omsa.gob.do/corredores/)',
     },
     {
       id: 'OMSA_LIN',
@@ -433,6 +466,8 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       scheduleSummaryEs: 'Lunes a Sábado 6:00 AM – 10:00 PM · Domingos 6:30 AM – 9:30 PM · pago electrónico integrado.',
       scheduleSummaryEn: 'Mon–Sat 6:00 AM – 10:00 PM · Sun 6:30 AM – 9:30 PM · integrated electronic fare.',
       verificationStatus: 'VERIFIED',
+      officialSource:
+        'OMSA — Inicio de operaciones Corredor C19 Abraham Lincoln (https://omsa.gob.do/noticias/omsa-inicia-formalmente-operaciones-en-av-abraham-lincoln-con-transporte-gratis-este-lunes/)',
     },
     {
       id: 'OMSA_CJB',
@@ -447,6 +482,8 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       scheduleSummaryEs: 'Lunes a Domingo 6:00 AM – 10:00 PM · reforzado con 25 unidades integradas al Metro en Concepción Bona.',
       scheduleSummaryEn: 'Mon–Sun 6:00 AM – 10:00 PM · reinforced fleet linked to Metro at Concepción Bona.',
       verificationStatus: 'VERIFIED',
+      officialSource:
+        'OMSA — Relanzamiento Corredor C18 Ciudad Juan Bosch (https://omsa.gob.do/noticias/omsa-relanza-corredor-de-la-ciudad-juan-bosch-con-25-autobuses-reformados-ofrecera-15-dias-de-servicio-gratis/)',
     },
     {
       id: 'OMSA_NB',
@@ -461,6 +498,8 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       scheduleSummaryEs: 'Lunes a Domingo 6:00 AM – 10:00 PM · relanzado Oct 2026 con conexión directa al Metro L1 y Teleférico T1.',
       scheduleSummaryEn: 'Mon–Sun 6:00 AM – 10:00 PM · relaunched Oct 2026 linking directly to Metro L1 & Cable Car T1.',
       verificationStatus: 'VERIFIED',
+      officialSource:
+        'OMSA — Relanzamiento Corredor C17 La Nueva Barquita (https://omsa.gob.do/noticias/omsa-relanza-corredor-la-nueva-barquita-con-seis-autobuses-reformados/)',
     },
     {
       id: 'OMSA_DS',
@@ -475,6 +514,8 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       scheduleSummaryEs: 'Lunes a Domingo 6:00 AM – 10:00 PM · intervalos ~8–10 min · tarifa integrada RD$35.',
       scheduleSummaryEn: 'Mon–Sun 6:00 AM – 10:00 PM · ~8–10 min headways · RD$35 integrated fare.',
       verificationStatus: 'VERIFIED',
+      officialSource:
+        'OMSA — Relanzamiento Corredor Domingo Savio (https://omsa.gob.do/noticias/omsa-relanza-corredor-domingo-savio-con-10-autobuses-reformados/)',
     },
     {
       id: 'OMSA_EBUS',
@@ -489,6 +530,8 @@ export const OFFICIAL_TRANSIT_DATASET: OfficialTransitNetworkDataset = {
       scheduleSummaryEs: 'Lunes a Domingo 6:00 AM – 10:00 PM · autobuses 100 % eléctricos accesibles · pago electrónico RD$35 (90 min).',
       scheduleSummaryEn: 'Mon–Sun 6:00 AM – 10:00 PM · 100% electric accessible buses · RD$35 electronic integrated fare.',
       verificationStatus: 'VERIFIED',
+      officialSource:
+        'OMSA — Tarifa integrada EBus Cultural Eléctrico (https://omsa.gob.do/noticias/a-partir-de-este-21-de-octubre-omsa-iniciara-cobro-de-tarifa-integrada-de-35-pesos-en-el-ebus-cultural/)',
     },
     {
       id: 'T3',

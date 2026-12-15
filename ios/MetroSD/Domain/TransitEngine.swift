@@ -118,15 +118,27 @@ enum TransitEngine {
     static func evaluateFare(linesUsed: [String], integratedTurnstileTransfers: Int, busCorridorUsed: Bool,
                              in red: TransitNetwork) -> FareEvaluation {
         let single = red.fareRules.metroSingle
+        let bus = red.fareRules.busSingle
         let integrated = red.fareRules.integratedSit
-        // La tarifa integrada aplica con transbordo por torniquete SIT, corredor SIT/OMSA o T2 combinado
+        // La tarifa integrada aplica solo al combinar modos (bus + Metro/Teleférico, o T2 con otra línea)
+        let usesBus = linesUsed.contains(where: isBusLine)
+        let usesRailOrCable = linesUsed.contains { !isBusLine($0) }
         let usesT2Multimodal = linesUsed.contains("T2") && linesUsed.count > 1
-        let usesBusLine = linesUsed.contains(where: isBusLine)
-        if integratedTurnstileTransfers > 0 || busCorridorUsed || usesT2Multimodal || usesBusLine {
+        let triggersIntegrated =
+            (usesBus && usesRailOrCable)
+            || usesT2Multimodal
+            || (usesRailOrCable && (busCorridorUsed || integratedTurnstileTransfers > 0))
+        if triggersIntegrated {
             return FareEvaluation(
                 fareDOP: integrated.amountDOP, fareRuleAppliedId: integrated.id, requires90MinTimer: true,
                 fareExplanationEs: "Aplica \(integrated.nameEs) (RD$\(integrated.amountDOP).00) válida por \(integrated.transferWindowMinutes) minutos al combinar Metro, Teleférico, OMSA o Corredores SIT con tu tarjeta recargable.",
                 fareExplanationEn: "Applies \(integrated.nameEn) (RD$\(integrated.amountDOP).00) valid for \(integrated.transferWindowMinutes) minutes when combining Metro, Cable Car, OMSA, or SIT Corridors with your reloadable card.")
+        }
+        if usesBus {
+            return FareEvaluation(
+                fareDOP: bus.amountDOP, fareRuleAppliedId: bus.id, requires90MinTimer: false,
+                fareExplanationEs: "Aplica \(bus.nameEs) (RD$\(bus.amountDOP).00). La tarifa integrada de RD$\(integrated.amountDOP).00 aplica únicamente al combinar autobús con Metro o Teleférico.",
+                fareExplanationEn: "Applies \(bus.nameEn) (RD$\(bus.amountDOP).00). The RD$\(integrated.amountDOP).00 integrated fare only applies when combining bus with Metro or Cable Car.")
         }
         return FareEvaluation(
             fareDOP: single.amountDOP, fareRuleAppliedId: single.id, requires90MinTimer: false,
@@ -470,8 +482,9 @@ enum TransitEngine {
             return OfflineAnswer(replyText:
                 "Con gusto te detallo las tarifas vigentes del sistema integrado de transporte (datos verificados al \(red.lastVerifiedDate)):\n\n" +
                 "1. **Viaje sencillo en Metro y Teleférico (RD$\(f.metroSingle.amountDOP).00)**: válido por trayecto, con transbordos internos gratuitos sin salir de torniquetes (L1↔L2 en Juan Pablo Duarte y L2↔T1 en Eduardo Brito/Gualey).\n" +
-                "2. **Tarifa Integrada SIT (tope de RD$\(f.integratedSit.amountDOP).00 en \(f.integratedSit.transferWindowMinutes) minutos)**: cubre hasta tres validaciones consecutivas con la misma tarjeta recargable al combinar Metro, Teleférico L2 (Los Alcarrizos), Corredores SIT y OMSA.\n" +
-                "3. **Tarjeta bancaria sin contacto**: puedes pagar directamente en torniquetes habilitados del Metro con tarjeta Visa o Mastercard contactless (RD$\(f.metroSingle.amountDOP).00 en trayectos ferroviarios).\n\n" +
+                "2. **Viaje sencillo en autobús OMSA / SIT (RD$\(f.busSingle.amountDOP).00)**: aplica cuando tu recorrido usa únicamente corredores de autobuses sin combinar con Metro ni Teleférico.\n" +
+                "3. **Tarifa Integrada SIT (tope de RD$\(f.integratedSit.amountDOP).00 en \(f.integratedSit.transferWindowMinutes) minutos)**: cubre hasta tres validaciones consecutivas con la misma tarjeta recargable al combinar autobús SIT/OMSA con Metro o Teleférico (o Teleférico L2 con el Metro).\n" +
+                "4. **Tarjeta bancaria sin contacto**: puedes pagar directamente en torniquetes habilitados del Metro con tarjeta Visa o Mastercard contactless (RD$\(f.metroSingle.amountDOP).00 en trayectos ferroviarios).\n\n" +
                 "*Recordatorio*: \(f.uiClarificationBannerEs)",
                 matchedRoute: nil)
         }

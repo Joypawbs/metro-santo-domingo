@@ -152,7 +152,7 @@ struct FareBreakdownLine: View {
     var body: some View {
         let f = app.service.fares
         HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-            Image(systemName: breakdown.integrated ? "arrow.triangle.merge" : "tram.fill")
+            Image(systemName: breakdown.integrated ? "arrow.triangle.merge" : (breakdown.multi10PerTripDOP == nil ? "bus.fill" : "tram.fill"))
                 .foregroundStyle(.tint)
             if breakdown.integrated {
                 let parts = breakdown.items.map { Money.rd($0.amountDOP) }.joined(separator: " + ")
@@ -161,6 +161,9 @@ struct FareBreakdownLine: View {
             } else if let m10 = breakdown.multi10PerTripDOP {
                 Text(app.t("\(Money.rd(breakdown.totalDOP)) por viaje · transbordos internos gratis · con Multi 10: \(Money.rd(m10))",
                            "\(Money.rd(breakdown.totalDOP)) per ride · free internal transfers · with Multi 10: \(Money.rd(m10))"))
+            } else {
+                let label = breakdown.items.first?.label(app.lang) ?? app.t("Viaje sencillo en autobús", "Single bus ride")
+                Text("\(Money.rd(breakdown.totalDOP)) · \(label)")
             }
         }
         .font(.caption)

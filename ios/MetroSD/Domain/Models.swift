@@ -37,6 +37,7 @@ struct FareRule: Codable, Hashable, Sendable {
 
 struct FareRules: Codable, Hashable, Sendable {
     let metroSingle: FareRule
+    let busSingle: FareRule
     let integratedSit: FareRule
     let uiClarificationBannerEs: String
     let uiClarificationBannerEn: String
@@ -157,6 +158,7 @@ struct Line: Codable, Hashable, Identifiable, Sendable {
     let scheduleSummaryEs: String
     let scheduleSummaryEn: String
     let verificationStatus: VerificationStatus
+    let officialSource: String?
 }
 
 struct ServiceNotice: Codable, Hashable, Identifiable, Sendable {

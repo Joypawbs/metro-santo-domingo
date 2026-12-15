@@ -320,6 +320,9 @@ enum SiriAnswers {
             let w = red.fareRules.integratedSit.transferWindowMinutes
             text += lang.pick(" Es la tarifa integrada del SIT, válida por \(w) minutos para transbordar.",
                               " That's the SIT integrated fare, valid for \(w) minutes of transfers.")
+        } else if !r.linesUsed.isEmpty && r.linesUsed.allSatisfy(TransitEngine.isBusLine) {
+            text += lang.pick(" Es la tarifa sencilla del autobús.",
+                              " That's the single bus fare.")
         } else {
             text += lang.pick(" Es el pasaje del Metro y el Teleférico; los cambios de línea por dentro de las estaciones son gratis.",
                               " That's the Metro and Cable Car fare; line changes inside stations are free.")

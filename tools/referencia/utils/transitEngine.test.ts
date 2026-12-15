@@ -4,6 +4,7 @@ import {
   calculateHaversineMeters,
   calculateTransferWindowStatus,
   computeOptimalRoute,
+  evaluateRouteFare,
   findNearestStation,
   resolveOfflineAssistantQuery,
 } from './transitEngine';
@@ -69,21 +70,64 @@ test('Nearest station lookup and offline Dominican Spanish assistant query resol
   assert.equal(response.matchedRoute.destination.id, 'OMSA_LUP_PLAZA_BANDERA');
 });
 
-test('OMSA and SIT corridors integrate with Metro and Teleferico on RD$35 fare', () => {
-  const ebus = computeOptimalRoute('SIT_WC_BLUEMALL', 'OMSA_EBUS_COLON');
-  assert.ok(ebus, 'Route from BlueMall SIT to Zona Colonial EBus should be found');
-  assert.equal(ebus.fareDOP, 35);
-  assert.equal(ebus.requires90MinTimer, true);
-  assert.equal(ebus.externalBusCorridorUsed, true);
+test('Bus-only OMSA/SIT trip uses dataset busSingle rule while OMSA + Metro applies RD$35 integrated fare', () => {
+  const busRule = OFFICIAL_TRANSIT_DATASET.fareRules.busSingle;
+  const sitRule = OFFICIAL_TRANSIT_DATASET.fareRules.integratedSit;
+
+  const omsaOnly = computeOptimalRoute('OMSA_27_LAS_CAOBAS', 'OMSA_27_MAXIMO_GOMEZ');
+  assert.ok(omsaOnly, 'OMSA-only route should be found');
+  assert.deepEqual(omsaOnly.linesUsed, ['OMSA_27']);
+  assert.equal(omsaOnly.fareDOP, busRule.amountDOP);
+  assert.equal(omsaOnly.fareRuleAppliedId, busRule.id);
+  assert.equal(omsaOnly.requires90MinTimer, false);
+
+  const busCorridorsOnly = computeOptimalRoute('SIT_WC_BLUEMALL', 'OMSA_EBUS_COLON');
+  assert.ok(busCorridorsOnly, 'Bus-only route from BlueMall SIT to Zona Colonial EBus should be found');
+  assert.equal(busCorridorsOnly.fareDOP, busRule.amountDOP);
+  assert.equal(busCorridorsOnly.fareRuleAppliedId, busRule.id);
+  assert.equal(busCorridorsOnly.requires90MinTimer, false);
+  assert.equal(busCorridorsOnly.externalBusCorridorUsed, true);
+
+  const omsaPlusMetro = computeOptimalRoute('OMSA_27_PLAZA_BANDERA', 'L1_AMIN_ABEL');
+  assert.ok(omsaPlusMetro, 'OMSA + Metro multimodal route should be found');
+  assert.ok(omsaPlusMetro.linesUsed.includes('OMSA_27'));
+  assert.ok(omsaPlusMetro.linesUsed.includes('L1'));
+  assert.equal(omsaPlusMetro.fareDOP, 35);
+  assert.equal(omsaPlusMetro.fareDOP, sitRule.amountDOP);
+  assert.equal(omsaPlusMetro.fareRuleAppliedId, sitRule.id);
+  assert.equal(omsaPlusMetro.requires90MinTimer, true);
 
   const cjb = computeOptimalRoute('L1_CENTRO_DE_LOS_HEROES', 'OMSA_CJB_PARQUE');
   assert.ok(cjb, 'Route to Ciudad Juan Bosch OMSA should be found');
   assert.ok(cjb.linesUsed.includes('OMSA_CJB'));
   assert.equal(cjb.fareDOP, 35);
+  assert.equal(cjb.fareRuleAppliedId, sitRule.id);
   assert.equal(cjb.requires90MinTimer, true);
+
+  // Direct evaluateRouteFare checks against dataset rules
+  assert.equal(evaluateRouteFare(['OMSA_27'], 0, true).fareRuleAppliedId, busRule.id);
+  assert.equal(evaluateRouteFare(['OMSA_27', 'L1'], 1, true).fareRuleAppliedId, sitRule.id);
+  assert.equal(evaluateRouteFare(['T2', 'L1'], 1, false).fareRuleAppliedId, sitRule.id);
 
   const offlineCjb = resolveOfflineAssistantQuery('De Villa Mella a Ciudad Juan Bosch');
   assert.ok(offlineCjb.matchedRoute);
   assert.ok(offlineCjb.replyText.includes('1. **'));
+});
+
+test('All 12 SIT and OMSA corridors either have an officialSource when VERIFIED or are marked TODO_VERIFICAR', () => {
+  const busLines = OFFICIAL_TRANSIT_DATASET.lines.filter(
+    (l) => l.mode === 'CORREDOR_SIT' || l.mode === 'OMSA'
+  );
+  assert.equal(busLines.length, 12);
+  for (const line of busLines) {
+    if (line.verificationStatus === 'VERIFIED') {
+      assert.ok(
+        line.officialSource && line.officialSource.trim().length > 0,
+        `${line.id} is VERIFIED and must define officialSource`
+      );
+    } else {
+      assert.equal(line.verificationStatus, 'TODO_VERIFICAR', `${line.id} must have source or be TODO_VERIFICAR`);
+    }
+  }
 });
 

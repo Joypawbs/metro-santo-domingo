@@ -167,9 +167,10 @@ const textos = [
 ];
 const markdown = textos.map((t) => ({ t, p: parseChatMarkdown(t) }));
 
-// --- Las dos explicaciones de tarifa (ES y EN) ---
+// --- Las tres explicaciones de tarifa (Metro sencillo, Autobús sencillo e Integrada, ES y EN) ---
 const explicaciones = [
   computeOptimalRoute("L1_MAMA_TINGO", "L1_CENTRO_DE_LOS_HEROES"),
+  computeOptimalRoute("OMSA_27_LAS_CAOBAS", "OMSA_27_MAXIMO_GOMEZ"),
   computeOptimalRoute("L1_MAMA_TINGO", "L1_CENTRO_DE_LOS_HEROES", { includeBusCorridor: true }),
 ].map((r) => ({ regla: r!.fareRuleAppliedId, es: r!.fareExplanationEs, en: r!.fareExplanationEn }));
 

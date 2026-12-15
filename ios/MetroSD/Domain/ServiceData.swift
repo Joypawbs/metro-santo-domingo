@@ -390,6 +390,13 @@ enum FareCalculator {
     static func breakdown(for route: TransitRoute, fares: FareTable) -> FareBreakdown {
         let integrated = route.requires90MinTimer
         guard integrated else {
+            let isBusOnly = !route.linesUsed.isEmpty && route.linesUsed.allSatisfy(TransitEngine.isBusLine)
+            if isBusOnly {
+                return FareBreakdown(
+                    items: [FareItem(labelEs: "Viaje sencillo en autobús (OMSA / SIT)", labelEn: "Single bus ride (OMSA / SIT)", amountDOP: route.fareDOP)],
+                    totalDOP: route.fareDOP, integrated: false,
+                    multi10PerTripDOP: nil, multi20PerTripDOP: nil)
+            }
             return FareBreakdown(
                 items: [FareItem(labelEs: "Viaje en Metro / Teleférico", labelEn: "Metro / Cable Car ride", amountDOP: route.fareDOP)],
                 totalDOP: route.fareDOP, integrated: false,

@@ -149,21 +149,58 @@ final class AppFixesTests: XCTestCase {
         XCTAssertTrue(summary.hasPrefix("Resumen claro: "))
     }
 
-    func testOmsaAndSitMultimodalRouting() {
-        let ebus = TransitEngine.route(from: "SIT_WC_BLUEMALL", to: "OMSA_EBUS_COLON", in: red)
-        XCTAssertNotNil(ebus)
-        XCTAssertEqual(ebus?.fareDOP, 35)
-        XCTAssertEqual(ebus?.requires90MinTimer, true)
-        XCTAssertEqual(ebus?.externalBusCorridorUsed, true)
+    func testOmsaAndSitMultimodalRouting() throws {
+        let busRule = red.fareRules.busSingle
+        let sitRule = red.fareRules.integratedSit
 
-        let cjb = TransitEngine.route(from: "L1_CENTRO_DE_LOS_HEROES", to: "OMSA_CJB_PARQUE", in: red)
-        XCTAssertNotNil(cjb)
-        XCTAssertTrue(cjb?.linesUsed.contains("OMSA_CJB") ?? false)
-        XCTAssertEqual(cjb?.fareDOP, 35)
+        let omsaOnly = try XCTUnwrap(TransitEngine.route(from: "OMSA_27_LAS_CAOBAS", to: "OMSA_27_MAXIMO_GOMEZ", in: red))
+        XCTAssertEqual(omsaOnly.linesUsed, ["OMSA_27"])
+        XCTAssertEqual(omsaOnly.fareDOP, busRule.amountDOP)
+        XCTAssertEqual(omsaOnly.fareRuleAppliedId, busRule.id)
+        XCTAssertFalse(omsaOnly.requires90MinTimer)
+        let omsaBreakdown = FareCalculator.breakdown(for: omsaOnly, fares: ServiceData.bundled.fares)
+        XCTAssertFalse(omsaBreakdown.integrated)
+        XCTAssertEqual(omsaBreakdown.totalDOP, busRule.amountDOP)
+        XCTAssertNil(omsaBreakdown.multi10PerTripDOP)
+        XCTAssertTrue(SiriAnswers.fare(omsaOnly, in: red, lang: .es).contains("tarifa sencilla del autobús"))
 
-        let railOnly = TransitEngine.route(from: "L1_MAMA_TINGO", to: "L2_CONCEPCION_BONA", in: red)
-        XCTAssertEqual(railOnly?.fareDOP, 20)
-        XCTAssertEqual(railOnly?.requires90MinTimer, false)
+        let ebus = try XCTUnwrap(TransitEngine.route(from: "SIT_WC_BLUEMALL", to: "OMSA_EBUS_COLON", in: red))
+        XCTAssertEqual(ebus.fareDOP, busRule.amountDOP)
+        XCTAssertEqual(ebus.fareRuleAppliedId, busRule.id)
+        XCTAssertFalse(ebus.requires90MinTimer)
+        XCTAssertTrue(ebus.externalBusCorridorUsed)
+
+        let omsaPlusMetro = try XCTUnwrap(TransitEngine.route(from: "OMSA_27_PLAZA_BANDERA", to: "L1_AMIN_ABEL", in: red))
+        XCTAssertTrue(omsaPlusMetro.linesUsed.contains("OMSA_27"))
+        XCTAssertTrue(omsaPlusMetro.linesUsed.contains("L1"))
+        XCTAssertEqual(omsaPlusMetro.fareDOP, 35)
+        XCTAssertEqual(omsaPlusMetro.fareDOP, sitRule.amountDOP)
+        XCTAssertEqual(omsaPlusMetro.fareRuleAppliedId, sitRule.id)
+        XCTAssertTrue(omsaPlusMetro.requires90MinTimer)
+
+        let cjb = try XCTUnwrap(TransitEngine.route(from: "L1_CENTRO_DE_LOS_HEROES", to: "OMSA_CJB_PARQUE", in: red))
+        XCTAssertTrue(cjb.linesUsed.contains("OMSA_CJB"))
+        XCTAssertEqual(cjb.fareDOP, 35)
+        XCTAssertEqual(cjb.fareRuleAppliedId, sitRule.id)
+        XCTAssertTrue(cjb.requires90MinTimer)
+
+        let railOnly = try XCTUnwrap(TransitEngine.route(from: "L1_MAMA_TINGO", to: "L2_CONCEPCION_BONA", in: red))
+        XCTAssertEqual(railOnly.fareDOP, red.fareRules.metroSingle.amountDOP)
+        XCTAssertFalse(railOnly.requires90MinTimer)
+
+        XCTAssertEqual(TransitEngine.evaluateFare(linesUsed: ["OMSA_27"], integratedTurnstileTransfers: 0, busCorridorUsed: true, in: red).fareRuleAppliedId, busRule.id)
+        XCTAssertEqual(TransitEngine.evaluateFare(linesUsed: ["OMSA_27", "L1"], integratedTurnstileTransfers: 1, busCorridorUsed: true, in: red).fareRuleAppliedId, sitRule.id)
+        XCTAssertEqual(TransitEngine.evaluateFare(linesUsed: ["T2", "L1"], integratedTurnstileTransfers: 1, busCorridorUsed: false, in: red).fareRuleAppliedId, sitRule.id)
+    }
+
+    func testAllSitAndOmsaLinesHaveOfficialSourceOrToVerify() {
+        let busLines = red.lines.filter(\.mode.isBus)
+        XCTAssertEqual(busLines.count, 12)
+        for line in busLines {
+            if line.verificationStatus == .toVerify { continue }
+            let source = line.officialSource?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            XCTAssertFalse(source.isEmpty, "\(line.id) debe tener officialSource o ser TODO_VERIFICAR")
+        }
     }
 
     func testChatStepParserExtractsNumberedStepsAndBullets() {

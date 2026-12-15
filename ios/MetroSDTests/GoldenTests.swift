@@ -59,9 +59,17 @@ final class GoldenTests: XCTestCase {
 
     func testExplicacionesDeTarifa() {
         for g in list("explicaciones") {
-            let bus = g["regla"] as! String != red.fareRules.metroSingle.id
-            let r = TransitEngine.route(from: "L1_MAMA_TINGO", to: "L1_CENTRO_DE_LOS_HEROES",
-                                        options: RouteOptions(includeBusCorridor: bus), in: red)!
+            let regla = g["regla"] as! String
+            let r: TransitRoute
+            if regla == red.fareRules.busSingle.id {
+                r = TransitEngine.route(from: "OMSA_27_LAS_CAOBAS", to: "OMSA_27_MAXIMO_GOMEZ", in: red)!
+            } else if regla == red.fareRules.metroSingle.id {
+                r = TransitEngine.route(from: "L1_MAMA_TINGO", to: "L1_CENTRO_DE_LOS_HEROES",
+                                        options: RouteOptions(includeBusCorridor: false), in: red)!
+            } else {
+                r = TransitEngine.route(from: "L1_MAMA_TINGO", to: "L1_CENTRO_DE_LOS_HEROES",
+                                        options: RouteOptions(includeBusCorridor: true), in: red)!
+            }
             XCTAssertEqual(r.fareExplanationEs, g["es"] as? String)
             XCTAssertEqual(r.fareExplanationEn, g["en"] as? String)
         }
