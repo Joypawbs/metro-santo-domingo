@@ -1,7 +1,7 @@
 name: Verificación temporal del mapa (capturas en el log)
 
 # Temporal: saca capturas del mapa y las imprime en base64 en el log para revisarlas sin bajar
-# artefactos. Se borra antes de terminar el PR.
+# artefactos. Se borra antes de terminar el PR. (2)
 
 on:
   push:
@@ -54,10 +54,13 @@ jobs:
                    xcrun simctl io "$UDID" screenshot "c/$1.png"; }
           xcrun simctl ui "$UDID" appearance light
           shot mapa -tab mapa
-          shot estacion -tab mapa -estacion L1_JUAN_PABLO_DUARTE
+          shot medio -tab mapa -zona 18.475,-69.925,0.06
+          shot cerca -tab mapa -zona 18.4735,-69.9116,0.022
+          shot cerca_metro -tab mapa -zona 18.487,-69.912,0.02
           shot transparencia -tab mapa -abrir transparencia
           xcrun simctl ui "$UDID" appearance dark
           shot mapa_oscuro -tab mapa
+          shot cerca_oscuro -tab mapa -zona 18.4735,-69.9116,0.022
           for f in c/*.png; do
             sips -Z 640 -s format jpeg -s formatOptions 45 "$f" --out "${f%.png}.jpg" >/dev/null
             echo "==CAPTURA $(basename "$f" .png)=="; base64 -i "${f%.png}.jpg" | tr -d '\n'; echo; echo "==FIN=="

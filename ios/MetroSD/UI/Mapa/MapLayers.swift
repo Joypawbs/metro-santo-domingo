@@ -26,9 +26,11 @@ struct ModernMapLayer: View {
                 let coords = MapGeometry.lineCoordinates(line.id, in: app.red)
                 if coords.count > 1 {
                     let style = MapGeometry.lineStyle(line, app: app, zoom: zoom)
-                    MapPolyline(coordinates: coords)
-                        .stroke(MapGeometry.casingColor(colorScheme).opacity(style.casingOpacity),
-                                style: StrokeStyle(lineWidth: style.width + 3, lineCap: .round, lineJoin: .round))
+                    if style.casingOpacity > 0 {
+                        MapPolyline(coordinates: coords)
+                            .stroke(MapGeometry.casingColor(colorScheme).opacity(style.casingOpacity),
+                                    style: StrokeStyle(lineWidth: style.width + 3, lineCap: .round, lineJoin: .round))
+                    }
                     MapPolyline(coordinates: coords)
                         .stroke(Color(hex: line.colorHex).opacity(style.opacity),
                                 style: StrokeStyle(lineWidth: style.width, lineCap: .round, lineJoin: .round, dash: style.dash))
@@ -156,10 +158,13 @@ struct LegacyMapLayer: UIViewRepresentable {
             guard coords.count > 1 else { continue }
             let style = MapGeometry.lineStyle(line, app: app, zoom: c.zoom)
             // Borde claro (u oscuro en modo oscuro) debajo de cada línea para que se lea sobre el mapa
-            let casing = StyledPolyline(coordinates: coords, count: coords.count)
-            casing.color = UIColor(MapGeometry.casingColor(colorScheme)).withAlphaComponent(style.casingOpacity)
-            casing.width = style.width + 3
-            map.addOverlay(casing)
+            if style.casingOpacity > 0 {
+                let casing = StyledPolyline(coordinates: coords, count: coords.count)
+                let base = UIColor(MapGeometry.casingColor(colorScheme))
+                casing.color = base.withAlphaComponent(base.cgColor.alpha * style.casingOpacity)
+                casing.width = style.width + 3
+                map.addOverlay(casing)
+            }
             let p = StyledPolyline(coordinates: coords, count: coords.count)
             p.color = UIColor(Color(hex: line.colorHex)).withAlphaComponent(style.opacity)
             p.width = style.width
@@ -437,12 +442,14 @@ enum MapGeometry {
         }
         if dimmed { opacity = 0.3 }
         return LineStyle(width: width, opacity: opacity,
-                         casingOpacity: dimmed ? 0.4 : (line.mode.isBus && !filtered ? 0.6 : 0.95),
+                         // De lejos, los corredores sin borde: con él la maraña del centro se ve como una mancha
+                         casingOpacity: dimmed ? 0.4 : (line.mode.isBus && !filtered ? zoom.pick(0, 0.35, 0.6) : 0.95),
                          dash: line.operationalStatus != .operational ? [8, 6] : [])
     }
 
     static func casingColor(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color.black.opacity(0.7) : Color.white
+        // En oscuro, un halo claro y tenue: el azul de la L1 sobre el mapa oscuro casi no se veía
+        scheme == .dark ? Color.white.opacity(0.3) : Color.white
     }
 
     /// Estación con trasbordo a otra línea de Metro o Teleférico

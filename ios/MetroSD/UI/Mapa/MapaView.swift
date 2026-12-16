@@ -52,6 +52,17 @@ struct MapaView: View {
             .padding(.bottom, Space.s + BottomBars.floatingSIT(active: app.timerStartedAt != nil))
         }
         .task {
+            #if DEBUG
+            // Capturas del CI: acercar el mapa a una zona (-zona 18.4735,-69.9116,0.02) para ver calles y paradas
+            let args = ProcessInfo.processInfo.arguments
+            if let i = args.firstIndex(of: "-zona"), i + 1 < args.count {
+                let v = args[i + 1].split(separator: ",").compactMap { Double($0) }
+                if v.count == 3 {
+                    move(to: MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: v[0], longitude: v[1]),
+                                                span: MKCoordinateSpan(latitudeDelta: v[2], longitudeDelta: v[2])))
+                }
+            }
+            #endif
             if let r = app.mapRoute { focus(on: r.orderedStations) }
             if let req = app.walkingRequest { await traceWalking(to: req) }
         }
