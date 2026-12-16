@@ -57,17 +57,25 @@ def main() -> int:
               f"line={t.get('line', '')} ref={t.get('ref', '')} railway={t.get('railway', '')}")
 
     def a_via(lat, lng):
-        c = rieles.cercanos((lat, lng), 3000, 1)
-        return round(c[0][0]) if c else None
+        """Metros hasta el tramo de vía más cercano (no solo hasta el nodo más cercano)."""
+        cerca = rieles.cercanos((lat, lng), 3000, 40)
+        if not cerca:
+            return None
+        mejor = cerca[0][0]
+        for _, n in cerca:
+            for m, _ in rieles.ady.get(n, []):
+                mejor = min(mejor, g.distancia_a_segmento((lat, lng), rieles.pos[n], rieles.pos[m]))
+        return round(mejor, 1)
 
     resultado = []
     print("\nEstación de la app → mejor coincidencia en OSM:")
     for st in sorted((s for s in red["stations"] if s["lineId"].startswith("L")),
                      key=lambda s: (s["lineId"], s["order"])):
         p0 = (st["coordinates"]["lat"], st["coordinates"]["lng"])
+        # Con el mismo nombre, el nodo de la estación antes que el contorno de un andén
         cands = sorted(((parecido(st["officialName"], e["tags"].get("name", "")),
-                         -g.metros(p0, (e["lat"], e["lng"])), e) for e in osm), key=lambda x: (x[0], x[1]),
-                       reverse=True)
+                         -g.metros(p0, (e["lat"], e["lng"])), e) for e in osm),
+                       key=lambda x: (x[0], x[2]["tipo"] == "node", x[1]), reverse=True)
         fila = {"id": st["id"], "nombre": st["officialName"], "app": {"lat": p0[0], "lng": p0[1]},
                 "app_a_via_m": a_via(*p0)}
         if cands and cands[0][0] >= 0.5:
