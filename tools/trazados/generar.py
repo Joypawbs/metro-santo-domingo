@@ -291,6 +291,13 @@ def tramo_en_grafo(g: Grafo, a, b, enganche: float):
     return c if c and len(c) > 1 else None
 
 
+def normalizar(texto: str) -> str:
+    import unicodedata
+    t = unicodedata.normalize("NFD", texto.lower())
+    t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    return " ".join(t.replace("estacion", "").split())
+
+
 def diagnosticar(g: Grafo, a, b, enganche: float) -> None:
     """Por qué un tramo de Metro no salió por la vía: estación lejos de la vía o vía partida."""
     comp = g.componentes()
@@ -410,6 +417,20 @@ def main() -> int:
         print(f"  {len(lejos)} estaciones de Metro sin vía a menos de {ENGANCHE['METRO']:.0f} m. Vías de OSM junto a ellas:")
         for k, v in sorted(conteo.items(), key=lambda x: -x[1]):
             print(f"    {v:3d} × {k}")
+        # Y dónde pone OSM esas mismas estaciones, para ver si la vía falta o la estación está corrida
+        nodos_est = [el for el in overpass('(node["railway"="station"]["station"~"subway|light_rail"];'
+                                           'node["public_transport"="station"]["subway"="yes"];);out tags center;')
+                     if "lat" in el]
+        print(f"  {len(nodos_est)} estaciones de Metro en OSM. Distancia a la de red.json (por nombre):")
+        for st in lejos:
+            nom = normalizar(st["officialName"])
+            cand = [el for el in nodos_est if nom and nom in normalizar(el.get("tags", {}).get("name", ""))]
+            p0 = (st["coordinates"]["lat"], st["coordinates"]["lng"])
+            if cand:
+                el = min(cand, key=lambda e: metros(p0, (e["lat"], e["lon"])))
+                print(f"    {st['id']:34s} {metros(p0, (el['lat'], el['lon'])):6.0f} m  «{el['tags'].get('name', '')}»")
+            else:
+                print(f"    {st['id']:34s}  sin estación con ese nombre en OSM")
     print("Cables del Teleférico en OSM…")
     cables = grafo_de_vias(overpass('way["aerialway"~"^(cable_car|gondola|mixed_lift)$"];out body geom;'))
     print(f"  {len(cables.pos)} nodos")
