@@ -1,0 +1,16 @@
+name: Estaciones del Metro frente a OSM (temporal)
+
+# Temporal: imprime en el log la ubicación de OSM de cada estación del Metro para revisar a mano
+# officialTransitData.ts. Se borra antes de pedir revisión.
+on:
+  push:
+    branches: [fix/estaciones-metro-osm]
+    paths: ["tools/trazados/estaciones_osm.py", ".github/workflows/estaciones-osm-temp.yml"]
+
+jobs:
+  comparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/trazados/estaciones_osm.py
