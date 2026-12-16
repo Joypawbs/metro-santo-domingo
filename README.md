@@ -65,6 +65,8 @@ El mapa no une las estaciones con rectas: dibuja cada línea por las vías del M
 
 Para regenerarlo, lanza el flujo **Trazados de las líneas (OpenStreetMap)** en GitHub Actions (también corre solo al cambiar `tools/trazados/` en una rama); hace commit del archivo nuevo en la rama. Las estaciones siguen saliendo de `red.json`: si una se mueve más de 60 m respecto al trazado, la app vuelve a dibujar esa línea con rectas hasta que se regenere.
 
+Las coordenadas de las estaciones del Metro salen del nodo de cada estación en OpenStreetMap. Para compararlas de nuevo, `python3 tools/trazados/estaciones_osm.py` imprime, para cada estación, la posición en OSM, la distancia a la de los datos y la distancia a la vía; no cambia ningún archivo.
+
 ## Origen
 
 Creada en [Google AI Studio](https://ai.studio/apps/ab946084-b56c-4087-910b-9b926287050a) como app web, migrada a este repositorio y portada a Swift nativo.
