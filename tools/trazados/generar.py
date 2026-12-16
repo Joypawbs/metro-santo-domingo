@@ -37,7 +37,9 @@ RAIZ = Path(__file__).resolve().parents[2]
 RED = RAIZ / "ios/MetroSD/Resources/red.json"
 SALIDA = RAIZ / "ios/MetroSD/Resources/trazados.json"
 
-OVERPASS = "https://overpass-api.de/api/interpreter"
+# Instancias públicas de Overpass con los mismos datos de OSM: si la principal da 502, la siguiente
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter"]
 # Rutas por calles sobre datos de OSM: el servidor de demostración de OSRM (en carro) y el de
 # FOSSGIS (a pie, sin sentidos únicos). Se queda con el recorrido más corto de los que hay.
 OSRM_CARRO = "https://router.project-osrm.org/route/v1/driving/"
@@ -231,7 +233,14 @@ def overpass(consulta: str) -> list[dict]:
     s, w, n, e = BBOX
     q = f"[out:json][timeout:170][bbox:{s},{w},{n},{e}];{consulta}"
     datos = urllib.parse.urlencode({"data": q}).encode()
-    return pedir(OVERPASS, datos)["elements"]
+    for i, url in enumerate(OVERPASS):
+        try:
+            return pedir(url, datos)["elements"]
+        except Exception as e:  # noqa: BLE001
+            if i == len(OVERPASS) - 1:
+                raise
+            print(f"  {url} no responde ({e}); pruebo otra instancia", file=sys.stderr)
+    raise RuntimeError("inalcanzable")
 
 
 def grafo_de_vias(elementos: list[dict], puente: float = 0.0) -> Grafo:
