@@ -65,6 +65,7 @@ struct WindowAccessory: View {
             case .warning15: Brand.warn
             case .normal: Brand.ok
             }
+            HStack(spacing: Space.xs) {
             Button { app.tab = .billetera } label: {
                 HStack(spacing: Space.s) {
                     Image(systemName: s.isActive ? "timer" : "timer.circle")
@@ -86,12 +87,28 @@ struct WindowAccessory: View {
                             .frame(width: 56)
                     }
                 }
-                .padding(.horizontal, Space.m)
+                .padding(.leading, Space.m)
+                .padding(.trailing, s.isActive ? Space.m : 0)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(s.isActive
                                 ? app.t("Ventana SIT: quedan \(s.remainingFormatted)", "SIT window: \(s.remainingFormatted) left")
                                 : app.t("Ventana SIT vencida", "SIT window expired"))
+                // Vencida ya no sirve de nada: se puede quitar sin ir a la billetera
+                if !s.isActive {
+                    Button { Motion.run { app.resetWindow() } } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.body)
+                            .symbolRenderingMode(.hierarchical)
+                            .foregroundStyle(Brand.subtle)
+                            .frame(minWidth: 32, minHeight: 32)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.trailing, Space.xs)
+                    .accessibilityLabel(app.t("Quitar ventana vencida", "Dismiss expired window"))
+                }
+            }
         }
     }
 }

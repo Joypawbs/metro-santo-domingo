@@ -157,6 +157,27 @@ struct TransparenciaView: View {
                 LabeledContent(app.t("Entidades", "Agencies"), value: app.red.managingEntities.joined(separator: ", "))
                 LabeledContent(app.t("Esquema", "Schema"), value: app.red.schemaVersion)
             }
+            // El recorrido de las líneas en el mapa sale de OpenStreetMap (licencia ODbL, pide atribución)
+            Section {
+                Link(destination: URL(string: "https://www.openstreetmap.org/copyright")!) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(app.t("Trazado de las líneas: © colaboradores de OpenStreetMap",
+                                       "Line paths: © OpenStreetMap contributors")).font(.footnote)
+                            Text(app.t("Vías, cables y calles de OSM (ODbL)\(Trazados.bundled.map { " · \($0.generado)" } ?? "")",
+                                       "Tracks, cables and streets from OSM (ODbL)\(Trazados.bundled.map { " · \($0.generado)" } ?? "")"))
+                                .font(.caption2).foregroundStyle(Brand.subtle)
+                        }
+                        Spacer()
+                        Image(systemName: "arrow.up.right.square").font(.caption).foregroundStyle(Brand.subtle)
+                    }
+                }
+            } header: {
+                Text(app.t("Mapa", "Map"))
+            } footer: {
+                Text(app.t("Las estaciones salen de los datos oficiales; el recorrido entre ellas es aproximado.",
+                           "Stations come from official data; the path between them is approximate."))
+            }
             Section(app.t("Fuentes de servicio (\(app.service.sources.count))", "Service sources (\(app.service.sources.count))")) {
                 ForEach(app.service.sources) { src in
                     if let url = URL(string: src.url) {

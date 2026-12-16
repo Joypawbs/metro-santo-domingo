@@ -12,35 +12,33 @@ struct ModernMapLayer: View {
     let walking: MKRoute?
     let onSelect: (String) -> Void
     @EnvironmentObject private var app: AppState
+    @Environment(\.colorScheme) private var colorScheme
     @State private var position: MapCameraPosition = .region(MapaView.santoDomingo)
     @State private var selection: String?
+    /// Cuánto se acerca el mapa: decide qué estaciones se ven y cómo
+    @State private var zoom = MapZoom(latitudeDelta: MapaView.santoDomingo.span.latitudeDelta)
 
     var body: some View {
         Map(position: $position, selection: $selection) {
             UserAnnotation()
-            ForEach(app.red.lines) { line in
+            // Primero los corredores de autobús y encima Metro y Teleférico, cada uno con su borde
+            ForEach(MapGeometry.linesInDrawOrder(app)) { line in
                 let coords = MapGeometry.lineCoordinates(line.id, in: app.red)
-                let filteredMode = app.modeFilter != nil || app.lineFilter != nil
-                if coords.count > 1, MapGeometry.isLineVisible(line, app: app) {
-                    let width: CGFloat = switch line.mode {
-                    case .metro: 5.5
-                    case .teleferico: 4.0
-                    case .corredorSit: filteredMode ? 5.0 : 3.5
-                    case .omsa: filteredMode ? 5.0 : 3.0
-                    }
-                    let dash: [CGFloat] = line.operationalStatus != .operational
-                        ? [8, 6]
-                        : (line.mode == .omsa && !filteredMode ? [6, 4] : [])
-                    let alpha: Double = app.mapRoute != nil
-                        ? 0.32
-                        : (line.mode.isBus && !filteredMode ? 0.72 : 0.92)
+                if coords.count > 1 {
+                    let style = MapGeometry.lineStyle(line, app: app, zoom: zoom)
                     MapPolyline(coordinates: coords)
-                        .stroke(Color(hex: line.colorHex).opacity(alpha),
-                                style: StrokeStyle(lineWidth: width, lineCap: .round, dash: dash))
+                        .stroke(MapGeometry.casingColor(colorScheme).opacity(style.casingOpacity),
+                                style: StrokeStyle(lineWidth: style.width + 3, lineCap: .round, lineJoin: .round))
+                    MapPolyline(coordinates: coords)
+                        .stroke(Color(hex: line.colorHex).opacity(style.opacity),
+                                style: StrokeStyle(lineWidth: style.width, lineCap: .round, lineJoin: .round, dash: style.dash))
                 }
             }
             if let r = app.mapRoute {
                 ForEach(Array(MapGeometry.routePolylines(for: r, in: app.red).enumerated()), id: \.offset) { _, leg in
+                    MapPolyline(coordinates: leg.coordinates)
+                        .stroke(MapGeometry.casingColor(colorScheme),
+                                style: StrokeStyle(lineWidth: (leg.kind.isTransfer ? 6 : 8) + 4, lineCap: .round, lineJoin: .round))
                     MapPolyline(coordinates: leg.coordinates)
                         .stroke(legColor(leg.kind),
                                 style: StrokeStyle(lineWidth: leg.kind.isTransfer ? 6 : 8,
@@ -55,24 +53,30 @@ struct ModernMapLayer: View {
                 let isRouteStop = app.mapRoute?.orderedStations.contains(st) ?? false
                 let isCurrentTripStop = app.activeTrip?.currentStation.id == st.id
                 let highlighted = isRouteStop || isCurrentTripStop
-                let compactDot = st.isBus && !highlighted && app.modeFilter == nil && app.lineFilter == nil
-                Annotation(st.officialName,
-                           coordinate: MapGeometry.displayCoordinate(for: st, in: app.red, filter: app.lineFilter),
-                           anchor: .center) {
-                    StationPin(station: st, highlighted: highlighted, isCurrentTripStop: isCurrentTripStop, compactDot: compactDot)
-                        // Origen, destino y trasbordos con nombre propio sobre la ruta
-                        .overlay(alignment: .bottom) {
-                            if let role = app.mapRoute?.role(of: st) { PinRoleTag(role: role).fixedSize().offset(y: 20) }
-                        }
+                if let pin = MapGeometry.pinStyle(for: st, app: app, zoom: zoom, highlighted: highlighted) {
+                    Annotation(st.officialName,
+                               coordinate: MapGeometry.displayCoordinate(for: st, in: app.red, filter: app.lineFilter),
+                               anchor: .center) {
+                        StationPin(station: st, highlighted: highlighted, isCurrentTripStop: isCurrentTripStop, style: pin)
+                            // Origen, destino y trasbordos con nombre propio sobre la ruta
+                            .overlay(alignment: .bottom) {
+                                if let role = app.mapRoute?.role(of: st) { PinRoleTag(role: role).fixedSize().offset(y: 20) }
+                            }
+                    }
+                    .tag(st.id)
+                    // De cerca, el nombre de cada estación de Metro y Teleférico (MapKit oculta los que chocan)
+                    .annotationTitles(MapGeometry.showsTitle(st, zoom: zoom, highlighted: highlighted) ? .automatic : .hidden)
                 }
-                .tag(st.id)
-                .annotationTitles(.hidden)
             }
         }
         .mapStyle(.standard(pointsOfInterest: .excludingAll))
         .mapControls {
             MapCompass()
             MapScaleView()
+        }
+        .onMapCameraChange(frequency: .onEnd) { ctx in
+            let z = MapZoom(latitudeDelta: ctx.region.span.latitudeDelta)
+            if z != zoom { Motion.run(Motion.fade) { zoom = z } }
         }
         .onChange(of: selection) { _, id in
             guard let id else { return }
@@ -123,7 +127,13 @@ struct LegacyMapLayer: UIViewRepresentable {
         let contactlessSig = app.service.contactless.stationIds.sorted().joined(separator: ",")
         let schemeSig = colorScheme == .dark ? "dark" : "light"
         let currentTripSig = app.activeTrip?.currentStation.id ?? "-"
-        let signature = [app.modeFilter?.rawValue ?? "*", app.lineFilter ?? "*", app.contactlessOnly ? "tarjeta" : "-",
+        // Al cambiar de nivel de acercamiento se vuelven a poner las estaciones y el grosor de las líneas
+        c.requestRedraw = { [weak map] in
+            guard let map else { return }
+            c.signature = ""
+            self.updateUIView(map, context: context)
+        }
+        let signature = ["\(c.zoom)", app.modeFilter?.rawValue ?? "*", app.lineFilter ?? "*", app.contactlessOnly ? "tarjeta" : "-",
                          app.mapRoute.map { $0.orderedStations.map(\.id).joined(separator: ",") } ?? "-",
                          walking.map { "\($0.distance)" } ?? "-",
                          app.lang.rawValue, schemeSig, contactlessSig, currentTripSig].joined(separator: "|")
@@ -141,21 +151,19 @@ struct LegacyMapLayer: UIViewRepresentable {
         map.removeOverlays(map.overlays)
         map.removeAnnotations(map.annotations.filter { !($0 is MKUserLocation) })
 
-        let dimmed = app.mapRoute != nil
-        let filteredMode = app.modeFilter != nil || app.lineFilter != nil
-        for line in app.red.lines where MapGeometry.isLineVisible(line, app: app) {
+        for line in MapGeometry.linesInDrawOrder(app) {
             let coords = MapGeometry.lineCoordinates(line.id, in: app.red)
             guard coords.count > 1 else { continue }
+            let style = MapGeometry.lineStyle(line, app: app, zoom: c.zoom)
+            // Borde claro (u oscuro en modo oscuro) debajo de cada línea para que se lea sobre el mapa
+            let casing = StyledPolyline(coordinates: coords, count: coords.count)
+            casing.color = UIColor(MapGeometry.casingColor(colorScheme)).withAlphaComponent(style.casingOpacity)
+            casing.width = style.width + 3
+            map.addOverlay(casing)
             let p = StyledPolyline(coordinates: coords, count: coords.count)
-            let alpha: CGFloat = dimmed ? 0.32 : (line.mode.isBus && !filteredMode ? 0.72 : 0.92)
-            p.color = UIColor(Color(hex: line.colorHex)).withAlphaComponent(alpha)
-            p.width = switch line.mode {
-            case .metro: 5.5
-            case .teleferico: 4.0
-            case .corredorSit: filteredMode ? 5.0 : 3.5
-            case .omsa: filteredMode ? 5.0 : 3.0
-            }
-            p.dashed = line.operationalStatus != .operational || (line.mode == .omsa && !filteredMode)
+            p.color = UIColor(Color(hex: line.colorHex)).withAlphaComponent(style.opacity)
+            p.width = style.width
+            p.dashed = !style.dash.isEmpty
             map.addOverlay(p)
         }
         if let r = app.mapRoute {
@@ -191,15 +199,15 @@ struct LegacyMapLayer: UIViewRepresentable {
         for st in MapGeometry.visibleStations(app) {
             let isCurrent = currentTripId == st.id
             let highlighted = routeIds.contains(st.id) || isCurrent
-            let compactDot = st.isBus && !highlighted && app.modeFilter == nil && app.lineFilter == nil
+            guard let pin = MapGeometry.pinStyle(for: st, app: app, zoom: c.zoom, highlighted: highlighted) else { continue }
             // Origen, destino y cambio con su etiqueta, igual que en iOS 17+
             let role = app.mapRoute?.role(of: st)
             let roleKey = role.map { "\($0)" } ?? "-"
             let badge = app.contactlessOnly && app.acceptsContactless(st.id)
-            let key = "\(st.lineId)-\(highlighted)-\(isCurrent)-\(compactDot)-\(st.operationalStatus.rawValue)-\(roleKey)-\(app.lang.rawValue)-\(badge)-\(schemeSig)"
+            let key = "\(st.lineId)-\(highlighted)-\(isCurrent)-\(pin)-\(MapGeometry.isInterchange(st))-\(st.operationalStatus.rawValue)-\(roleKey)-\(app.lang.rawValue)-\(badge)-\(schemeSig)"
             if c.pinImages[key] == nil {
                 let renderer = ImageRenderer(content: VStack(spacing: 2) {
-                    StationPin(station: st, highlighted: highlighted, isCurrentTripStop: isCurrent, compactDot: compactDot)
+                    StationPin(station: st, highlighted: highlighted, isCurrentTripStop: isCurrent, style: pin)
                     if let role { PinRoleTag(role: role).fixedSize() }
                 }
                 .environment(\.colorScheme, colorScheme)
@@ -218,8 +226,17 @@ struct LegacyMapLayer: UIViewRepresentable {
         var lastTick = 0
         var pinImages: [String: UIImage] = [:]
         var onSelect: (String) -> Void = { _ in }
+        var zoom = MapZoom(latitudeDelta: MapaView.santoDomingo.span.latitudeDelta)
+        var requestRedraw: () -> Void = {}
         /// Alto del pin resaltado (30) más el margen de 4 por lado
         static let pinImageHeight: CGFloat = 38
+
+        func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+            let z = MapZoom(latitudeDelta: mapView.region.span.latitudeDelta)
+            guard z != zoom else { return }
+            zoom = z
+            requestRedraw()
+        }
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
             guard let p = overlay as? StyledPolyline else { return MKOverlayRenderer(overlay: overlay) }
@@ -242,6 +259,7 @@ struct LegacyMapLayer: UIViewRepresentable {
             // Con etiqueta la imagen crece hacia abajo: se baja el centro para que el pin siga sobre la estación
             if a.hasTag, let img = v.image {
                 v.centerOffset = CGPoint(x: 0, y: (img.size.height - Self.pinImageHeight) / 2)
+
             } else {
                 v.centerOffset = .zero
             }
@@ -307,13 +325,40 @@ enum MapGeometry {
         let coordinates: [CLLocationCoordinate2D]
     }
 
-    /// Estaciones de una línea en orden de recorrido (conecta L2C con María Montez L2 para evitar hueco)
-    static func lineCoordinates(_ lineId: String, in red: TransitNetwork) -> [CLLocationCoordinate2D] {
-        var coords = red.stations.filter { $0.lineId == lineId }.sorted { $0.order < $1.order }.map(\.clCoordinate)
+    /// Estaciones de una línea en orden de recorrido. La 2C empieza en María Montez (L2) para que no
+    /// quede un hueco entre las dos.
+    static func lineStations(_ lineId: String, in red: TransitNetwork) -> [Station] {
+        var stations = red.stations.filter { $0.lineId == lineId }.sorted { $0.order < $1.order }
         if lineId == "L2C", let mariaMontez = red.station("L2_MARIA_MONTEZ") {
-            coords.insert(mariaMontez.clCoordinate, at: 0)
+            stations.insert(mariaMontez, at: 0)
         }
+        return stations
+    }
+
+    /// Trazado de la línea por sus vías, cables o calles reales (trazados.json). Si no hay trazado
+    /// válido para la red de ahora, rectas entre estaciones como respaldo.
+    static func lineCoordinates(_ lineId: String, in red: TransitNetwork) -> [CLLocationCoordinate2D] {
+        let key = "\(red.lastVerifiedDate)|\(red.stations.count)|\(lineId)"
+        if let hit = TraceCache.shared.lines[key] { return hit }
+        let stations = lineStations(lineId, in: red)
+        let coords: [CLLocationCoordinate2D]
+        if let trace = Trazados.bundled?.linea(lineId, estaciones: stations) {
+            coords = trace.puntos.compactMap { $0.count == 2 ? CLLocationCoordinate2D(latitude: $0[0], longitude: $0[1]) : nil }
+        } else {
+            coords = stations.map(\.clCoordinate)
+        }
+        TraceCache.shared.lines[key] = coords
         return coords
+    }
+
+    /// Puntos del trazado entre dos estaciones seguidas de una línea, en el sentido del viaje
+    static func segmentCoordinates(lineId: String, from: Station, to: Station, in red: TransitNetwork) -> [CLLocationCoordinate2D] {
+        let stations = lineStations(lineId, in: red)
+        if let trace = Trazados.bundled?.linea(lineId, estaciones: stations),
+           let pts = Trazados.tramo(trace, desde: from.id, hasta: to.id), pts.count > 1 {
+            return pts.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lng) }
+        }
+        return [from.clCoordinate, to.clCoordinate]
     }
 
     /// Separa ligeramente los pines de L1 y L2 en Juan Pablo Duarte cuando se ven todas las líneas
@@ -339,15 +384,93 @@ enum MapGeometry {
             } else {
                 kind = .ride(seg.lineId)
             }
+            // Los tramos en tren, cable o bus siguen el trazado real de su línea; los trasbordos van rectos
+            let piece: [CLLocationCoordinate2D] = seg.isTransfer
+                ? [seg.from.clCoordinate, seg.to.clCoordinate]
+                : segmentCoordinates(lineId: seg.lineId, from: seg.from, to: seg.to, in: red)
             if let last = result.last, last.kind == kind {
                 var coords = last.coordinates
-                coords.append(seg.to.clCoordinate)
+                coords.append(contentsOf: piece.dropFirst())
                 result[result.count - 1] = RoutePolyline(kind: kind, coordinates: coords)
             } else {
-                result.append(RoutePolyline(kind: kind, coordinates: [seg.from.clCoordinate, seg.to.clCoordinate]))
+                result.append(RoutePolyline(kind: kind, coordinates: piece))
             }
         }
         return result
+    }
+
+    // MARK: Estilo según el acercamiento
+
+    /// Lejos se ve la red entera: solo líneas y puntos pequeños de Metro y Teleférico. Al acercarse
+    /// aparecen las paradas de autobús, y de cerca los pines con ícono y el nombre de cada estación.
+    @MainActor
+    static func linesInDrawOrder(_ app: AppState) -> [Line] {
+        let visible = app.red.lines.filter { isLineVisible($0, app: app) }
+        return visible.filter { $0.mode.isBus } + visible.filter { !$0.mode.isBus }
+    }
+
+    struct LineStyle {
+        let width: CGFloat
+        let opacity: Double
+        let casingOpacity: Double
+        let dash: [CGFloat]
+    }
+
+    @MainActor
+    static func lineStyle(_ line: Line, app: AppState, zoom: MapZoom) -> LineStyle {
+        let filtered = app.modeFilter != nil || app.lineFilter != nil
+        let dimmed = app.mapRoute != nil
+        var width: CGFloat
+        var opacity: Double
+        switch line.mode {
+        case .metro:
+            width = zoom.pick(4.5, 6, 7.5)
+            opacity = 1
+        case .teleferico:
+            width = zoom.pick(3.5, 4.5, 5.5)
+            opacity = 1
+        case .corredorSit, .omsa:
+            width = zoom.pick(2.5, 3.5, 4.5)
+            // Sin filtro, los corredores quedan detrás del Metro y el Teleférico
+            opacity = filtered ? 0.95 : zoom.pick(0.55, 0.75, 0.85)
+            if filtered { width += 1 }
+        }
+        if dimmed { opacity = 0.3 }
+        return LineStyle(width: width, opacity: opacity,
+                         casingOpacity: dimmed ? 0.4 : (line.mode.isBus && !filtered ? 0.6 : 0.95),
+                         dash: line.operationalStatus != .operational ? [8, 6] : [])
+    }
+
+    static func casingColor(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color.black.opacity(0.7) : Color.white
+    }
+
+    /// Estación con trasbordo a otra línea de Metro o Teleférico
+    static func isInterchange(_ station: Station) -> Bool {
+        !station.isBus && station.connections.contains { !$0.targetLineId.hasPrefix("SIT_") && !$0.targetLineId.hasPrefix("OMSA_") }
+    }
+
+    /// Cómo se dibuja cada estación, o nil si a ese acercamiento no se muestra
+    @MainActor
+    static func pinStyle(for station: Station, app: AppState, zoom: MapZoom, highlighted: Bool) -> StationPinStyle? {
+        if highlighted { return .pin }
+        let filtered = app.modeFilter != nil || app.lineFilter != nil || app.contactlessOnly
+        if filtered {
+            return zoom == .far ? .dot : .pin
+        }
+        if station.isBus {
+            switch zoom {
+            case .far: return nil
+            case .mid: return .tinyDot
+            case .near: return .dot
+            }
+        }
+        return zoom == .near ? .pin : .dot
+    }
+
+    @MainActor
+    static func showsTitle(_ station: Station, zoom: MapZoom, highlighted: Bool) -> Bool {
+        zoom == .near && (!station.isBus || highlighted)
     }
 
     @MainActor
@@ -368,4 +491,45 @@ enum MapGeometry {
             return (matchesMode && matchesLine && matchesCard) || routeIds.contains(st.id) || currentId == st.id
         }
     }
+}
+
+/// Nivel de acercamiento del mapa, por el alto de lo que se ve (grados de latitud)
+enum MapZoom: Hashable {
+    case far, mid, near
+
+    init(latitudeDelta: Double) {
+        if latitudeDelta > 0.085 { self = .far } else if latitudeDelta > 0.03 { self = .mid } else { self = .near }
+    }
+
+    func pick<T>(_ far: T, _ mid: T, _ near: T) -> T {
+        switch self {
+        case .far: far
+        case .mid: mid
+        case .near: near
+        }
+    }
+}
+
+/// Forma del pin de una estación
+enum StationPinStyle: Hashable, CustomStringConvertible {
+    /// Círculo con el ícono de la línea
+    case pin
+    /// Punto con borde, como en un plano de Metro
+    case dot
+    /// Punto pequeño (paradas de autobús a media distancia)
+    case tinyDot
+
+    var description: String {
+        switch self {
+        case .pin: "pin"
+        case .dot: "dot"
+        case .tinyDot: "tiny"
+        }
+    }
+}
+
+/// Trazados ya convertidos a coordenadas, para no rehacerlos en cada dibujo del mapa
+final class TraceCache: @unchecked Sendable {
+    static let shared = TraceCache()
+    var lines: [String: [CLLocationCoordinate2D]] = [:]
 }

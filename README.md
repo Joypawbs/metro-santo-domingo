@@ -59,6 +59,12 @@ npm run datos   # escribe ios/MetroSD/Resources/red.json y ios/MetroSDTests/gold
 
 `red.json` va en el repositorio; `golden.json` (5154 rutas y demás casos) no, porque el CI lo regenera antes de cada prueba y de cada release.
 
+### Recorrido de las líneas en el mapa
+
+El mapa no une las estaciones con rectas: dibuja cada línea por las vías del Metro, los cables del Teleférico y las calles de los corredores de autobús. Ese recorrido está en `ios/MetroSD/Resources/trazados.json`, generado con `tools/trazados/generar.py` a partir de [OpenStreetMap](https://www.openstreetmap.org/copyright) (© colaboradores de OpenStreetMap, licencia ODbL). Los tramos de autobús sin ruta en OSM se calculan por calles con OSRM, que también usa datos de OSM. La app lo atribuye en Ajustes › Transparencia.
+
+Para regenerarlo, lanza el flujo **Trazados de las líneas (OpenStreetMap)** en GitHub Actions (también corre solo al cambiar `tools/trazados/` en una rama); hace commit del archivo nuevo en la rama. Las estaciones siguen saliendo de `red.json`: si una se mueve más de 60 m respecto al trazado, la app vuelve a dibujar esa línea con rectas hasta que se regenere.
+
 ## Origen
 
 Creada en [Google AI Studio](https://ai.studio/apps/ab946084-b56c-4087-910b-9b926287050a) como app web, migrada a este repositorio y portada a Swift nativo.

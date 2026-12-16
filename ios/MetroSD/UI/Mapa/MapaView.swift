@@ -113,7 +113,7 @@ struct MapaView: View {
             ScrollView(.horizontal) {
                 GlassGroup(spacing: 8) {
                     HStack(spacing: 8) {
-                        GlassChip(title: app.t("Todas (\(app.red.stations.count))", "All (\(app.red.stations.count))"),
+                        GlassChip(title: app.t("Todas", "All"), systemImage: "square.stack.3d.up.fill",
                                   selected: app.modeFilter == nil && app.lineFilter == nil && !app.contactlessOnly) {
                             Motion.run { app.modeFilter = nil; app.lineFilter = nil; app.contactlessOnly = false }
                         }
@@ -347,46 +347,62 @@ struct StationPin: View {
     let station: Station
     let highlighted: Bool
     var isCurrentTripStop = false
-    var compactDot = false
+    var style: StationPinStyle = .pin
     @EnvironmentObject private var app: AppState
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let contactless = app.acceptsContactless(station.id)
         let hex = app.red.line(station.lineId)?.colorHex ?? "#64748B"
         let fg = Brand.badgeForeground(forHex: hex)
         Group {
-            if compactDot {
+            switch style {
+            case .dot where !station.isBus:
+                // Como en un plano de Metro: punto claro con borde del color de la línea; los trasbordos,
+                // más grandes y con borde oscuro
+                let interchange = MapGeometry.isInterchange(station)
                 Circle()
-                    .fill(Color(hex: hex).gradient)
-                    .frame(width: 14, height: 14)
-                    .overlay { Circle().strokeBorder(.white, lineWidth: 2) }
-                    .shadow(color: .black.opacity(0.22), radius: 2, y: 1)
-                    .overlay(alignment: .topTrailing) {
-                        if app.contactlessOnly && contactless {
-                            ContactlessBadge(compact: true).offset(x: 10, y: -8)
-                        }
+                    .fill(colorScheme == .dark ? Color(white: 0.12) : .white)
+                    .frame(width: interchange ? 13 : 10, height: interchange ? 13 : 10)
+                    .overlay {
+                        Circle().strokeBorder(interchange ? Color.primary : Color(hex: hex), lineWidth: interchange ? 3 : 2.5)
                     }
-            } else {
+                    .shadow(color: .black.opacity(0.18), radius: 1.5, y: 0.5)
+                    .overlay(alignment: .topTrailing) { badge(contactless) }
+            case .dot, .tinyDot:
+                let size: CGFloat = style == .tinyDot ? 8 : 12
+                Circle()
+                    .fill(Color(hex: hex))
+                    .frame(width: size, height: size)
+                    .overlay { Circle().strokeBorder(colorScheme == .dark ? Color(white: 0.12) : .white, lineWidth: style == .tinyDot ? 1.5 : 2) }
+                    .shadow(color: .black.opacity(0.18), radius: 1.5, y: 0.5)
+                    .overlay(alignment: .topTrailing) { badge(contactless) }
+            case .pin:
                 ZStack {
                     if isCurrentTripStop {
                         Circle().stroke(.tint, lineWidth: 3).frame(width: 38, height: 38)
                     }
                     Circle().fill(Color(hex: hex).gradient)
-                    LineGlyph(lineId: station.lineId, size: 13).foregroundStyle(fg)
+                    LineGlyph(lineId: station.lineId, size: highlighted ? 14 : 12).foregroundStyle(fg)
                 }
                 .frame(width: highlighted ? 30 : 24, height: highlighted ? 30 : 24)
                 .overlay { Circle().strokeBorder(.white, lineWidth: highlighted ? 3 : 2) }
                 // Con el filtro de tarjeta bancaria, el distintivo en cada estación del piloto
-                .overlay(alignment: .topTrailing) {
-                    if app.contactlessOnly && contactless { ContactlessBadge(compact: true).offset(x: 10, y: -8) }
-                }
+                .overlay(alignment: .topTrailing) { badge(contactless) }
                 .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
             }
         }
+        // Área de toque cómoda aunque el punto sea pequeño
+        .frame(minWidth: 28, minHeight: 28)
+        .contentShape(Circle())
         .opacity(station.operationalStatus == .operational ? 1 : 0.7)
         .accessibilityLabel(contactless ? app.t("\(station.officialName), \(station.lineId), acepta tarjeta bancaria",
                                                 "\(station.officialName), \(station.lineId), accepts bank cards")
                                         : "\(station.officialName), \(station.lineId)")
+    }
+
+    @ViewBuilder private func badge(_ contactless: Bool) -> some View {
+        if app.contactlessOnly && contactless { ContactlessBadge(compact: true).offset(x: 10, y: -8) }
     }
 }
 
