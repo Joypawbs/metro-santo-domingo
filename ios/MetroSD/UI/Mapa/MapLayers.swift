@@ -64,6 +64,9 @@ struct ModernMapLayer: View {
                             .overlay(alignment: .bottom) {
                                 if let role = app.mapRoute?.role(of: st) { PinRoleTag(role: role).fixedSize().offset(y: 20) }
                             }
+                            // Las anotaciones que MapKit crea al acercar el mapa no heredan el entorno:
+                            // sin esto, la app se cerraba al aparecer los pines de cerca
+                            .environmentObject(app)
                     }
                     .tag(st.id)
                     // De cerca, el nombre de cada estación de Metro y Teleférico (MapKit oculta los que chocan)

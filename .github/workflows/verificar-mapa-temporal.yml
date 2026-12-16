@@ -1,7 +1,7 @@
 name: Verificación temporal del mapa (capturas en el log)
 
 # Temporal: saca capturas del mapa y las imprime en base64 en el log para revisarlas sin bajar
-# artefactos. Se borra antes de terminar el PR. (3)
+# artefactos. Se borra antes de terminar el PR. (4)
 
 on:
   push:
