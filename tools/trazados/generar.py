@@ -367,12 +367,8 @@ def trazar_linea(linea: dict, estaciones: list[dict], grafo: Grafo | None, buses
             r = osrm(a, b)
             if r and largo(r[0]) <= recta * DESVIO_MAX["BUS"] + 400:
                 cuerpo, fuente = r[0], r[1]
-        if cuerpo is None and tipo == "METRO":
-            # Metro sin vía en OSM: solo se acepta la avenida por la que corre si es casi recta; si no,
-            # la recta se parece más a un túnel que una vuelta por calles
-            r = osrm(a, b)
-            if r and largo(r[0]) <= recta * 1.25 + 120:
-                cuerpo, fuente = r[0], r[1]
+        # Metro sin vía en OSM: recta entre estaciones. Por calles salía en escalera, y un túnel o un
+        # viaducto se parece más a una recta que a las vueltas de un carro
         tramo = unir_tramo(a, b, cuerpo) if cuerpo else [a, b]
         tramo = simplificar(tramo)
         puntos.extend(tramo[1:])
