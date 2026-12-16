@@ -1,0 +1,64 @@
+name: Verificación temporal del mapa (capturas en el log)
+
+# Temporal: saca capturas del mapa y las imprime en base64 en el log para revisarlas sin bajar
+# artefactos. Se borra antes de terminar el PR.
+
+on:
+  push:
+    branches: [feat/mapa-trazados-reales]
+    paths: [".github/workflows/verificar-mapa-temporal.yml"]
+
+jobs:
+  capturas:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      BUNDLE: com.joypawbs.metrosd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: |
+          npm ci
+          npx tsx tools/exportar-datos.ts
+      - working-directory: ios
+        run: |
+          brew install xcodegen >/dev/null
+          xcodegen generate
+          perl -0pi -e 's/(isa = PBXFileReference;)[^}]*?(path = AppIcon\.icon;)/$1 lastKnownFileType = folder.iconcomposer.icon; $2/g' MetroSD.xcodeproj/project.pbxproj
+      - run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          c=[x for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")]
+          c.sort(key=lambda x: ("Pro" in x["name"], x["name"]))
+          print(c[0]["udid"])')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+      - working-directory: ios
+        run: |
+          xcodebuild -project MetroSD.xcodeproj -scheme MetroSD -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { tail -40 build.log; exit 1; }
+          echo "APP=$PWD/$(find build/dd/Build/Products -name MetroSD.app -maxdepth 3 | head -1)" >> "$GITHUB_ENV"
+      - run: |
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl privacy "$UDID" grant location "$BUNDLE" || true
+          xcrun simctl location "$UDID" set 18.4735,-69.9116 || true
+          mkdir -p c
+          xcrun simctl launch "$UDID" "$BUNDLE" -reiniciar -tab mapa >/dev/null; sleep 12
+          shot() { xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+                   xcrun simctl launch "$UDID" "$BUNDLE" "${@:2}" >/dev/null; sleep 10
+                   xcrun simctl io "$UDID" screenshot "c/$1.png"; }
+          xcrun simctl ui "$UDID" appearance light
+          shot mapa -tab mapa
+          shot estacion -tab mapa -estacion L1_JUAN_PABLO_DUARTE
+          shot transparencia -tab mapa -abrir transparencia
+          xcrun simctl ui "$UDID" appearance dark
+          shot mapa_oscuro -tab mapa
+          for f in c/*.png; do
+            sips -Z 640 -s format jpeg -s formatOptions 45 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "==CAPTURA $(basename "$f" .png)=="; base64 -i "${f%.png}.jpg" | tr -d '\n'; echo; echo "==FIN=="
+          done
