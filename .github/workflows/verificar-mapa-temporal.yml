@@ -1,7 +1,7 @@
 name: Verificación temporal del mapa (capturas en el log)
 
 # Temporal: saca capturas del mapa y las imprime en base64 en el log para revisarlas sin bajar
-# artefactos. Se borra antes de terminar el PR. (2)
+# artefactos. Se borra antes de terminar el PR. (3)
 
 on:
   push:
@@ -54,6 +54,24 @@ jobs:
                    xcrun simctl io "$UDID" screenshot "c/$1.png"; }
           xcrun simctl ui "$UDID" appearance light
           shot mapa -tab mapa
+          xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+          xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -tab mapa -zona 18.4735,-69.9116,0.022 > consola.log 2>&1 &
+          sleep 15
+          echo "== Consola de la app con -zona =="; tail -c 4000 consola.log || true
+          echo "== Informes de cierre =="
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/MetroSD* 2>/dev/null | head -2); do
+            echo "-- $f"
+            python3 - "$f" <<'PY' || head -c 3000 "$f"
+          import json,sys
+          t=open(sys.argv[1]).read(); i=t.index("\n"); d=json.loads(t[i+1:])
+          print(json.dumps(d.get("exception")), json.dumps(d.get("termination"))[:600])
+          print("asi:", json.dumps(d.get("asi"))[:800])
+          th=[x for x in d["threads"] if x.get("triggered")][0]
+          imgs=d["usedImages"]
+          for fr in th["frames"][:40]:
+              print(imgs[fr["imageIndex"]].get("name","?"), fr.get("symbol","?"), fr.get("sourceFile",""), fr.get("sourceLine",""))
+          PY
+          done
           shot medio -tab mapa -zona 18.475,-69.925,0.06
           shot cerca -tab mapa -zona 18.4735,-69.9116,0.022
           shot cerca_metro -tab mapa -zona 18.487,-69.912,0.02
