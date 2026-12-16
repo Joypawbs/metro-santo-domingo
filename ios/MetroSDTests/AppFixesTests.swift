@@ -99,8 +99,9 @@ final class AppFixesTests: XCTestCase {
     func testMapGeometryConnectsL2CAndSeparatesDuartePins() throws {
         let l2c = MapGeometry.lineCoordinates("L2C", in: red)
         let mariaMontez = try XCTUnwrap(red.station("L2_MARIA_MONTEZ"))
-        XCTAssertEqual(l2c.first?.latitude, mariaMontez.coordinates.lat)
-        XCTAssertEqual(l2c.first?.longitude, mariaMontez.coordinates.lng)
+        // El trazado real empieza exactamente en la estación (comparación con margen por ser Double)
+        XCTAssertEqual(try XCTUnwrap(l2c.first?.latitude), mariaMontez.coordinates.lat, accuracy: 1e-6)
+        XCTAssertEqual(try XCTUnwrap(l2c.first?.longitude), mariaMontez.coordinates.lng, accuracy: 1e-6)
 
         let jpd1 = try XCTUnwrap(red.station("L1_JUAN_PABLO_DUARTE"))
         let jpd2 = try XCTUnwrap(red.station("L2_JUAN_PABLO_DUARTE"))

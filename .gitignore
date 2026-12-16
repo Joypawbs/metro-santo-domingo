@@ -10,3 +10,4 @@ ios/MetroSDTests/golden.json
 # Proyecto que genera XcodeGen
 ios/*.xcodeproj/
 ios/build/
+__pycache__/

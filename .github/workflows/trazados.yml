@@ -1,0 +1,39 @@
+name: Trazados de las líneas (OpenStreetMap)
+
+# Regenera ios/MetroSD/Resources/trazados.json: el recorrido real de cada línea (vías del Metro,
+# cables del Teleférico y calles de los corredores) desde OpenStreetMap. Corre a mano o cuando
+# cambia el generador o las estaciones, y sube el archivo a la misma rama si cambió.
+# La subida la hace GITHUB_TOKEN, que no vuelve a lanzar el CI de iOS: la próxima subida a la
+# rama (o "Run workflow" en iOS Swift) lo prueba.
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: ["tools/trazados/**", ".github/workflows/trazados.yml"]
+
+concurrency:
+  group: trazados-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  generar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generar desde OpenStreetMap
+        run: python3 tools/trazados/generar.py
+      - name: Subir si cambió
+        run: |
+          if git diff --quiet -- ios/MetroSD/Resources/trazados.json && git ls-files --error-unmatch ios/MetroSD/Resources/trazados.json >/dev/null 2>&1; then
+            echo "Sin cambios en trazados.json"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ios/MetroSD/Resources/trazados.json
+          git commit -m "datos: trazados de las líneas desde OpenStreetMap"
+          git push
