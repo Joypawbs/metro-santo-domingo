@@ -298,6 +298,35 @@ def normalizar(texto: str) -> str:
     return " ".join(t.replace("estacion", "").split())
 
 
+def diagnosticar_estaciones(lejos: list[dict], rieles: Grafo) -> None:
+    # Qué hay en OSM junto a las estaciones sin vía cerca, para saber qué etiqueta falta en la consulta
+    partes = "".join(f'way(around:250,{st["coordinates"]["lat"]},{st["coordinates"]["lng"]})["railway"];'
+                     for st in lejos[:30])
+    conteo: dict[str, int] = {}
+    for el in overpass(f"({partes});out tags;"):
+        t = el.get("tags", {})
+        clave = " ".join(f"{k}={t[k]}" for k in ("railway", "construction", "tunnel", "bridge", "service", "usage") if k in t)
+        clave += f" «{t.get('name', '')}»"
+        conteo[clave] = conteo.get(clave, 0) + 1
+    print(f"  {len(lejos)} estaciones de Metro sin vía a menos de {ENGANCHE['METRO']:.0f} m. Vías de OSM junto a ellas:")
+    for k, v in sorted(conteo.items(), key=lambda x: -x[1]):
+        print(f"    {v:3d} × {k}")
+    # Y dónde pone OSM esas mismas estaciones, para ver si la vía falta o la estación está corrida
+    nodos_est = [el for el in overpass('(node["railway"="station"]["station"~"subway|light_rail"];'
+                                       'node["public_transport"="station"]["subway"="yes"];);out tags center;')
+                 if "lat" in el]
+    print(f"  {len(nodos_est)} estaciones de Metro en OSM. Distancia a la de red.json (por nombre):")
+    for st in lejos:
+        nom = normalizar(st["officialName"])
+        cand = [el for el in nodos_est if nom and nom in normalizar(el.get("tags", {}).get("name", ""))]
+        p0 = (st["coordinates"]["lat"], st["coordinates"]["lng"])
+        if cand:
+            el = min(cand, key=lambda e: metros(p0, (e["lat"], e["lon"])))
+            print(f"    {st['id']:34s} {metros(p0, (el['lat'], el['lon'])):6.0f} m  «{el['tags'].get('name', '')}»")
+        else:
+            print(f"    {st['id']:34s}  sin estación con ese nombre en OSM")
+
+
 def diagnosticar(g: Grafo, a, b, enganche: float) -> None:
     """Por qué un tramo de Metro no salió por la vía: estación lejos de la vía o vía partida."""
     comp = g.componentes()
@@ -405,32 +434,10 @@ def main() -> int:
     lejos = [st for st in red["stations"] if st["lineId"].startswith("L")
              and not rieles.cercanos((st["coordinates"]["lat"], st["coordinates"]["lng"]), ENGANCHE["METRO"], 1)]
     if lejos:
-        # Qué hay en OSM junto a las estaciones sin vía cerca, para saber qué etiqueta falta en la consulta
-        partes = "".join(f'way(around:250,{st["coordinates"]["lat"]},{st["coordinates"]["lng"]})["railway"];'
-                         for st in lejos[:30])
-        conteo: dict[str, int] = {}
-        for el in overpass(f"({partes});out tags;"):
-            t = el.get("tags", {})
-            clave = " ".join(f"{k}={t[k]}" for k in ("railway", "construction", "tunnel", "bridge", "service", "usage") if k in t)
-            clave += f" «{t.get('name', '')}»"
-            conteo[clave] = conteo.get(clave, 0) + 1
-        print(f"  {len(lejos)} estaciones de Metro sin vía a menos de {ENGANCHE['METRO']:.0f} m. Vías de OSM junto a ellas:")
-        for k, v in sorted(conteo.items(), key=lambda x: -x[1]):
-            print(f"    {v:3d} × {k}")
-        # Y dónde pone OSM esas mismas estaciones, para ver si la vía falta o la estación está corrida
-        nodos_est = [el for el in overpass('(node["railway"="station"]["station"~"subway|light_rail"];'
-                                           'node["public_transport"="station"]["subway"="yes"];);out tags center;')
-                     if "lat" in el]
-        print(f"  {len(nodos_est)} estaciones de Metro en OSM. Distancia a la de red.json (por nombre):")
-        for st in lejos:
-            nom = normalizar(st["officialName"])
-            cand = [el for el in nodos_est if nom and nom in normalizar(el.get("tags", {}).get("name", ""))]
-            p0 = (st["coordinates"]["lat"], st["coordinates"]["lng"])
-            if cand:
-                el = min(cand, key=lambda e: metros(p0, (e["lat"], e["lon"])))
-                print(f"    {st['id']:34s} {metros(p0, (el['lat'], el['lon'])):6.0f} m  «{el['tags'].get('name', '')}»")
-            else:
-                print(f"    {st['id']:34s}  sin estación con ese nombre en OSM")
+        try:
+            diagnosticar_estaciones(lejos, rieles)
+        except Exception as e:  # noqa: BLE001 — el diagnóstico nunca debe frenar la generación
+            print(f"  (diagnóstico no disponible: {e})")
     print("Cables del Teleférico en OSM…")
     cables = grafo_de_vias(overpass('way["aerialway"~"^(cable_car|gondola|mixed_lift)$"];out body geom;'))
     print(f"  {len(cables.pos)} nodos")
