@@ -38,7 +38,10 @@ RED = RAIZ / "ios/MetroSD/Resources/red.json"
 SALIDA = RAIZ / "ios/MetroSD/Resources/trazados.json"
 
 OVERPASS = "https://overpass-api.de/api/interpreter"
-OSRM = "https://router.project-osrm.org/route/v1/driving/"
+# Rutas por calles sobre datos de OSM: el servidor de demostración de OSRM (en carro) y el de
+# FOSSGIS (a pie, sin sentidos únicos). Se queda con el recorrido más corto de los que hay.
+OSRM_CARRO = "https://router.project-osrm.org/route/v1/driving/"
+OSRM_PIE = "https://routing.openstreetmap.de/routed-foot/route/v1/driving/"
 AGENTE = "metro-santo-domingo-trazados/1.0 (+https://github.com/Joypawbs/metro-santo-domingo)"
 # Gran Santo Domingo (sur, oeste, norte, este)
 BBOX = (18.38, -70.10, 18.62, -69.70)
@@ -62,7 +65,7 @@ CLAVES_BUS = {
 # Distancia máxima de una estación a la vía o calle para engancharla (metros)
 ENGANCHE = {"METRO": 350.0, "TELEFERICO": 250.0, "BUS": 200.0}
 # Un tramo más largo que esto veces la recta se considera sospechoso
-DESVIO_MAX = {"METRO": 1.8, "TELEFERICO": 1.4, "BUS": 2.6}
+DESVIO_MAX = {"METRO": 1.8, "TELEFERICO": 1.4, "BUS": 3.0}
 # Tolerancia de simplificación (metros): menos puntos sin cambiar la forma a la vista
 TOLERANCIA = 3.0
 
@@ -205,14 +208,36 @@ def grafo_de_vias(elementos: list[dict]) -> Grafo:
     return g
 
 
-def osrm(a: tuple[float, float], b: tuple[float, float]) -> list[tuple[float, float]] | None:
+def osrm_una(base: str, a, b) -> list[tuple[float, float]] | None:
     coords = f"{a[1]:.6f},{a[0]:.6f};{b[1]:.6f},{b[0]:.6f}"
-    url = f"{OSRM}{coords}?overview=full&geometries=geojson&continue_straight=true"
-    time.sleep(1.1)  # política de uso del servidor de demostración: pocas consultas, sin ráfagas
-    r = pedir(url)
+    url = f"{base}{coords}?overview=full&geometries=geojson"
+    time.sleep(1.1)  # política de uso de los servidores públicos: pocas consultas, sin ráfagas
+    try:
+        r = pedir(url, intentos=3)
+    except Exception as e:  # noqa: BLE001
+        print(f"  {base.split('/')[2]} falló: {e}", file=sys.stderr)
+        return None
     if r.get("code") != "Ok" or not r.get("routes"):
         return None
     return [(c[1], c[0]) for c in r["routes"][0]["geometry"]["coordinates"]]
+
+
+def osrm(a, b) -> tuple[list[tuple[float, float]], str] | None:
+    """El recorrido por calles más corto entre a y b. En una avenida con isleta, la ruta en carro de
+    una parada a la otra puede dar la vuelta en U; por eso también se prueba al revés y a pie."""
+    candidatos = []
+    ida = osrm_una(OSRM_CARRO, a, b)
+    if ida:
+        candidatos.append((ida, "osrm-calles"))
+    vuelta = osrm_una(OSRM_CARRO, b, a)
+    if vuelta:
+        candidatos.append((list(reversed(vuelta)), "osrm-calles"))
+    mejor = min(candidatos, key=lambda c: largo(c[0]), default=None)
+    if mejor is None or largo(mejor[0]) > metros(a, b) * 1.35 + 150:
+        pie = osrm_una(OSRM_PIE, a, b)
+        if pie:
+            candidatos.append((pie, "osrm-calles-pie"))
+    return min(candidatos, key=lambda c: largo(c[0]), default=None)
 
 
 # ---------------------------------------------------------------- trazado por línea
@@ -252,13 +277,9 @@ def trazar_linea(linea: dict, estaciones: list[dict], grafo: Grafo | None, buses
                     break
         if cuerpo is None and tipo in ("BUS", "METRO"):
             # Metro sin vía en OSM (p. ej. una extensión nueva): calle por la que corre el viaducto
-            try:
-                c = osrm(a, b)
-            except Exception as e:  # noqa: BLE001
-                print(f"  OSRM falló en {linea['id']} {i}: {e}", file=sys.stderr)
-                c = None
-            if c and largo(c) <= recta * DESVIO_MAX["BUS"] + 400:
-                cuerpo, fuente = c, "osrm-calles"
+            r = osrm(a, b)
+            if r and largo(r[0]) <= recta * DESVIO_MAX["BUS"] + 400:
+                cuerpo, fuente = r[0], r[1]
         tramo = unir_tramo(a, b, cuerpo) if cuerpo else [a, b]
         tramo = simplificar(tramo)
         puntos.extend(tramo[1:])
@@ -308,10 +329,12 @@ def main() -> int:
     red = json.loads(RED.read_text(encoding="utf-8"))
 
     print("Vías de Metro en OSM…")
+    # Unión entre paréntesis: sin ella Overpass solo devuelve el resultado de la última sentencia
     rieles = grafo_de_vias(overpass(
-        'way["railway"~"^(subway|light_rail)$"];'
+        '(way["railway"~"^(subway|light_rail)$"];'
         'way["railway"="construction"]["construction"~"^(subway|light_rail)$"];'
-        "out body geom;"))
+        'relation["route"~"^(subway|light_rail)$"];way(r);'
+        ');out body geom;'))
     print(f"  {len(rieles.pos)} nodos")
     print("Cables del Teleférico en OSM…")
     cables = grafo_de_vias(overpass('way["aerialway"~"^(cable_car|gondola|mixed_lift)$"];out body geom;'))
