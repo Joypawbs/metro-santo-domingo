@@ -395,6 +395,21 @@ def main() -> int:
         ');out body geom;'), puente=40.0)
     grupos = len(set(rieles.componentes().values()))
     print(f"  {len(rieles.pos)} nodos en {grupos} grupos sin conexión entre sí")
+    lejos = [st for st in red["stations"] if st["lineId"].startswith("L")
+             and not rieles.cercanos((st["coordinates"]["lat"], st["coordinates"]["lng"]), ENGANCHE["METRO"], 1)]
+    if lejos:
+        # Qué hay en OSM junto a las estaciones sin vía cerca, para saber qué etiqueta falta en la consulta
+        partes = "".join(f'way(around:250,{st["coordinates"]["lat"]},{st["coordinates"]["lng"]})["railway"];'
+                         for st in lejos[:30])
+        conteo: dict[str, int] = {}
+        for el in overpass(f"({partes});out tags;"):
+            t = el.get("tags", {})
+            clave = " ".join(f"{k}={t[k]}" for k in ("railway", "construction", "tunnel", "bridge", "service", "usage") if k in t)
+            clave += f" «{t.get('name', '')}»"
+            conteo[clave] = conteo.get(clave, 0) + 1
+        print(f"  {len(lejos)} estaciones de Metro sin vía a menos de {ENGANCHE['METRO']:.0f} m. Vías de OSM junto a ellas:")
+        for k, v in sorted(conteo.items(), key=lambda x: -x[1]):
+            print(f"    {v:3d} × {k}")
     print("Cables del Teleférico en OSM…")
     cables = grafo_de_vias(overpass('way["aerialway"~"^(cable_car|gondola|mixed_lift)$"];out body geom;'))
     print(f"  {len(cables.pos)} nodos")
