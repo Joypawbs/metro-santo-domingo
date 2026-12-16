@@ -55,10 +55,11 @@ test('90-minute transfer window timer calculates remaining time and urgency leve
 });
 
 test('Nearest station lookup and offline Dominican Spanish assistant query resolution work deterministically', () => {
-  const nearCentroOlimpico = findNearestStation(18.4801, -69.9115);
+  // Junto a la estación Juan Pablo Duarte (nodo de OpenStreetMap 12643028291)
+  const nearCentroOlimpico = findNearestStation(18.4815, -69.9142);
   assert.ok(nearCentroOlimpico);
   assert.ok(nearCentroOlimpico.station.id.includes('JUAN_PABLO_DUARTE'));
-  assert.ok(calculateHaversineMeters(18.4801, -69.9115, 18.48028, -69.91167) < 50);
+  assert.ok(calculateHaversineMeters(18.4815, -69.9142, 18.481625, -69.914385) < 50);
 
   const response = resolveOfflineAssistantQuery(
     '¿Cómo llego de Los Alcarrizos a la Plaza de la Bandera?',

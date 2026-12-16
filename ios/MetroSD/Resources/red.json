@@ -406,11 +406,11 @@
    "lineId": "L1",
    "order": 1,
    "coordinates": {
-    "lat": 18.55417,
-    "lng": -69.90444
+    "lat": 18.546665,
+    "lng": -69.900964
    },
-   "distanceToTrackMeters": 4.2,
-   "coordinateSource": "OpenStreetMap / Google Places Verified (Av. Hermanas Mirabal esq. Charles de Gaulle)",
+   "distanceToTrackMeters": 1,
+   "coordinateSource": "OpenStreetMap, estación «Mamá Tingó» (node/2104800307), revisado dic 2026",
    "sector": "Villa Mella, Santo Domingo Norte",
    "connections": [
     {
@@ -451,11 +451,11 @@
    "lineId": "L1",
    "order": 2,
    "coordinates": {
-    "lat": 18.54583,
-    "lng": -69.90528
+    "lat": 18.53997,
+    "lng": -69.904477
    },
-   "distanceToTrackMeters": 5.1,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. Hermanas Mirabal, El Torito)",
+   "distanceToTrackMeters": 1.6,
+   "coordinateSource": "OpenStreetMap, estación «Gregorio Urbano Gilbert» (node/12643028290), revisado dic 2026",
    "sector": "Villa Mella, Santo Domingo Norte",
    "connections": [],
    "accessibility": {
@@ -476,11 +476,11 @@
    "lineId": "L1",
    "order": 3,
    "coordinates": {
-    "lat": 18.53806,
-    "lng": -69.90611
+    "lat": 18.529519,
+    "lng": -69.908453
    },
-   "distanceToTrackMeters": 4.8,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. Hermanas Mirabal, Buena Vista)",
+   "distanceToTrackMeters": 1.6,
+   "coordinateSource": "OpenStreetMap, estación «Gregorio Luperón» (node/12643028289), revisado dic 2026",
    "sector": "Villa Mella, Santo Domingo Norte",
    "connections": [],
    "accessibility": {
@@ -501,11 +501,11 @@
    "lineId": "L1",
    "order": 4,
    "coordinates": {
-    "lat": 18.53028,
-    "lng": -69.90694
+    "lat": 18.525351,
+    "lng": -69.916249
    },
-   "distanceToTrackMeters": 5.5,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. Hermanas Mirabal, Sabana Perdida)",
+   "distanceToTrackMeters": 2.1,
+   "coordinateSource": "OpenStreetMap, estación «José Francisco Peña Gómez» (node/12643028288), revisado dic 2026",
    "sector": "Santo Domingo Norte",
    "connections": [],
    "accessibility": {
@@ -526,11 +526,11 @@
    "lineId": "L1",
    "order": 5,
    "coordinates": {
-    "lat": 18.51944,
-    "lng": -69.90778
+    "lat": 18.517916,
+    "lng": -69.915025
    },
-   "distanceToTrackMeters": 6,
-   "coordinateSource": "OpenStreetMap Node Verification (Parque Mirador Norte)",
+   "distanceToTrackMeters": 2.1,
+   "coordinateSource": "OpenStreetMap, estación «Hermanas Mirabal» (node/12643051624), revisado dic 2026",
    "sector": "Santo Domingo Norte",
    "connections": [
     {
@@ -561,11 +561,11 @@
    "lineId": "L1",
    "order": 6,
    "coordinates": {
-    "lat": 18.50611,
-    "lng": -69.90361
+    "lat": 18.507573,
+    "lng": -69.915849
    },
-   "distanceToTrackMeters": 4.9,
-   "coordinateSource": "OpenStreetMap Node Verification (Puente Francisco J. Peynado / Isabela)",
+   "distanceToTrackMeters": 2.9,
+   "coordinateSource": "OpenStreetMap, estación «Máximo Gómez» (node/12643051623), revisado dic 2026",
    "sector": "La Zurza, Distrito Nacional",
    "connections": [],
    "accessibility": {
@@ -586,11 +586,11 @@
    "lineId": "L1",
    "order": 7,
    "coordinates": {
-    "lat": 18.49722,
-    "lng": -69.90444
+    "lat": 18.499984,
+    "lng": -69.91547
    },
    "distanceToTrackMeters": 3.8,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. Máximo Gómez esq. Nicolás de Ovando)",
+   "coordinateSource": "OpenStreetMap, estación «Los Taínos» (node/12643051622), revisado dic 2026",
    "sector": "Villas Agrícolas, Distrito Nacional",
    "connections": [],
    "accessibility": {
@@ -611,11 +611,11 @@
    "lineId": "L1",
    "order": 8,
    "coordinates": {
-    "lat": 18.49111,
-    "lng": -69.90694
+    "lat": 18.49386,
+    "lng": -69.915068
    },
-   "distanceToTrackMeters": 4.1,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. Máximo Gómez esq. Pedro Livio Cedeño)",
+   "distanceToTrackMeters": 3.9,
+   "coordinateSource": "OpenStreetMap, estación «Pedro Livio Cedeño» (node/12643051621), revisado dic 2026",
    "sector": "Villa Juana, Distrito Nacional",
    "connections": [],
    "accessibility": {
@@ -636,11 +636,11 @@
    "lineId": "L1",
    "order": 9,
    "coordinates": {
-    "lat": 18.48528,
-    "lng": -69.90917
+    "lat": 18.485794,
+    "lng": -69.914525
    },
-   "distanceToTrackMeters": 4.5,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. Máximo Gómez esq. Peña Batlle)",
+   "distanceToTrackMeters": 3.8,
+   "coordinateSource": "OpenStreetMap, estación «Manuel Arturo Peña Batlle» (node/12643051620), revisado dic 2026",
    "sector": "Villa Juana, Distrito Nacional",
    "connections": [],
    "accessibility": {
@@ -661,11 +661,11 @@
    "lineId": "L1",
    "order": 10,
    "coordinates": {
-    "lat": 18.48028,
-    "lng": -69.91167
+    "lat": 18.481625,
+    "lng": -69.914385
    },
-   "distanceToTrackMeters": 3.1,
-   "coordinateSource": "OpenStreetMap / Google Places Verified (Av. Máximo Gómez esq. John F. Kennedy)",
+   "distanceToTrackMeters": 4.3,
+   "coordinateSource": "OpenStreetMap, estación «Juan Pablo Duarte» (node/12643028291), revisado dic 2026",
    "sector": "Centro Olímpico, Distrito Nacional",
    "connections": [
     {
@@ -705,11 +705,11 @@
    "lineId": "L1",
    "order": 11,
    "coordinates": {
-    "lat": 18.47278,
-    "lng": -69.91361
+    "lat": 18.476682,
+    "lng": -69.913813
    },
-   "distanceToTrackMeters": 4,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. Máximo Gómez esq. 27 de Febrero)",
+   "distanceToTrackMeters": 5,
+   "coordinateSource": "OpenStreetMap, estación «Profesor Juan Bosch» (node/12643051619), revisado dic 2026",
    "sector": "Centro Olímpico, Distrito Nacional",
    "connections": [
     {
@@ -740,11 +740,11 @@
    "lineId": "L1",
    "order": 12,
    "coordinates": {
-    "lat": 18.4675,
-    "lng": -69.91083
+    "lat": 18.47122,
+    "lng": -69.912098
    },
-   "distanceToTrackMeters": 3.9,
-   "coordinateSource": "OpenStreetMap Node Verification (Plaza de la Cultura / Teatro Nacional)",
+   "distanceToTrackMeters": 6,
+   "coordinateSource": "OpenStreetMap, estación «Casandra Damirón» (node/12643051618), revisado dic 2026",
    "sector": "Gazcue, Distrito Nacional",
    "connections": [
     {
@@ -775,11 +775,11 @@
    "lineId": "L1",
    "order": 13,
    "coordinates": {
-    "lat": 18.46222,
-    "lng": -69.91444
+    "lat": 18.464576,
+    "lng": -69.909941
    },
-   "distanceToTrackMeters": 4.4,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. Máximo Gómez / Ministerio de Educación)",
+   "distanceToTrackMeters": 5.4,
+   "coordinateSource": "OpenStreetMap, estación «Joaquín Balaguer» (node/12643051617), revisado dic 2026",
    "sector": "Zona Universitaria, Distrito Nacional",
    "connections": [],
    "accessibility": {
@@ -800,11 +800,11 @@
    "lineId": "L1",
    "order": 14,
    "coordinates": {
-    "lat": 18.45944,
-    "lng": -69.92056
+    "lat": 18.459195,
+    "lng": -69.916332
    },
-   "distanceToTrackMeters": 3.6,
-   "coordinateSource": "OpenStreetMap Node Verification (UASD / Av. Correa y Cidrón)",
+   "distanceToTrackMeters": 4.4,
+   "coordinateSource": "OpenStreetMap, estación «Amín Abel Hasbún» (node/12643051616), revisado dic 2026",
    "sector": "Ciudad Universitaria (UASD), Distrito Nacional",
    "connections": [],
    "accessibility": {
@@ -825,11 +825,11 @@
    "lineId": "L1",
    "order": 15,
    "coordinates": {
-    "lat": 18.45333,
-    "lng": -69.92472
+    "lat": 18.455553,
+    "lng": -69.924041
    },
-   "distanceToTrackMeters": 4.3,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. Correa y Cidrón esq. Abraham Lincoln)",
+   "distanceToTrackMeters": 3.5,
+   "coordinateSource": "OpenStreetMap, estación «Francisco Alberto Caamaño Deñó» (node/12643051615), revisado dic 2026",
    "sector": "La Feria, Distrito Nacional",
    "connections": [
     {
@@ -860,11 +860,11 @@
    "lineId": "L1",
    "order": 16,
    "coordinates": {
-    "lat": 18.44833,
-    "lng": -69.92694
+    "lat": 18.450848,
+    "lng": -69.927471
    },
-   "distanceToTrackMeters": 3.7,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. Jiménez Moya esq. Independencia)",
+   "distanceToTrackMeters": 3.4,
+   "coordinateSource": "OpenStreetMap, estación «Centro de los Héroes» (node/12643051614), revisado dic 2026",
    "sector": "Centro de los Héroes (La Feria), Distrito Nacional",
    "connections": [
     {
@@ -913,11 +913,11 @@
    "lineId": "L2",
    "order": 1,
    "coordinates": {
-    "lat": 18.48139,
-    "lng": -69.96139
+    "lat": 18.478708,
+    "lng": -69.968189
    },
-   "distanceToTrackMeters": 4,
-   "coordinateSource": "OpenStreetMap / Google Places Verified (Km 9 Autopista Duarte esq. Luperón)",
+   "distanceToTrackMeters": 3.2,
+   "coordinateSource": "OpenStreetMap, estación «María Montez» (node/12645010000), revisado dic 2026",
    "sector": "Km 9 Autopista Duarte, Distrito Nacional / SDO",
    "connections": [
     {
@@ -966,11 +966,11 @@
    "lineId": "L2",
    "order": 2,
    "coordinates": {
-    "lat": 18.48167,
-    "lng": -69.95194
+    "lat": 18.479841,
+    "lng": -69.962012
    },
-   "distanceToTrackMeters": 4.6,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. John F. Kennedy esq. Núñez de Cáceres)",
+   "distanceToTrackMeters": 3.1,
+   "coordinateSource": "OpenStreetMap, estación «Pedro Francisco Bonó» (node/12649594600), revisado dic 2026",
    "sector": "Los Prados, Distrito Nacional",
    "connections": [
     {
@@ -1010,11 +1010,11 @@
    "lineId": "L2",
    "order": 3,
    "coordinates": {
-    "lat": 18.48139,
-    "lng": -69.94472
+    "lat": 18.481467,
+    "lng": -69.954479
    },
-   "distanceToTrackMeters": 4.2,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. John F. Kennedy esq. Dr. Defilló)",
+   "distanceToTrackMeters": 2.7,
+   "coordinateSource": "OpenStreetMap, estación «Francisco Gregorio Billini» (node/12645009999), revisado dic 2026",
    "sector": "Los Prados, Distrito Nacional",
    "connections": [],
    "accessibility": {
@@ -1035,11 +1035,11 @@
    "lineId": "L2",
    "order": 4,
    "coordinates": {
-    "lat": 18.48111,
-    "lng": -69.93778
+    "lat": 18.48202,
+    "lng": -69.946567
    },
-   "distanceToTrackMeters": 3.9,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. John F. Kennedy esq. Winston Churchill)",
+   "distanceToTrackMeters": 2.9,
+   "coordinateSource": "OpenStreetMap, estación «Ulises Francisco Espaillat» (node/12649658101), revisado dic 2026",
    "sector": "Piantini / Paraíso, Distrito Nacional",
    "connections": [
     {
@@ -1070,11 +1070,11 @@
    "lineId": "L2",
    "order": 5,
    "coordinates": {
-    "lat": 18.48083,
-    "lng": -69.93083
+    "lat": 18.483744,
+    "lng": -69.940776
    },
-   "distanceToTrackMeters": 4.1,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. John F. Kennedy esq. Abraham Lincoln)",
+   "distanceToTrackMeters": 2.9,
+   "coordinateSource": "OpenStreetMap, estación «Pedro Mir» (node/12649658102), revisado dic 2026",
    "sector": "Piantini / Arroyo Hondo, Distrito Nacional",
    "connections": [
     {
@@ -1114,11 +1114,11 @@
    "lineId": "L2",
    "order": 6,
    "coordinates": {
-    "lat": 18.48056,
-    "lng": -69.92389
+    "lat": 18.48257,
+    "lng": -69.930835
    },
-   "distanceToTrackMeters": 4,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. John F. Kennedy esq. Lope de Vega)",
+   "distanceToTrackMeters": 3.3,
+   "coordinateSource": "OpenStreetMap, estación «Freddy Beras-Goico» (node/12649658103), revisado dic 2026",
    "sector": "Naco, Distrito Nacional",
    "connections": [],
    "accessibility": {
@@ -1139,11 +1139,11 @@
    "lineId": "L2",
    "order": 7,
    "coordinates": {
-    "lat": 18.48028,
-    "lng": -69.9175
+    "lat": 18.481948,
+    "lng": -69.920471
    },
-   "distanceToTrackMeters": 3.8,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. John F. Kennedy esq. Ortega y Gasset)",
+   "distanceToTrackMeters": 3.1,
+   "coordinateSource": "OpenStreetMap, estación «Juan Ulises García Saleta» (node/12649658104), revisado dic 2026",
    "sector": "Centro Olímpico, Distrito Nacional",
    "connections": [],
    "accessibility": {
@@ -1164,11 +1164,11 @@
    "lineId": "L2",
    "order": 8,
    "coordinates": {
-    "lat": 18.48028,
-    "lng": -69.91167
+    "lat": 18.481625,
+    "lng": -69.914385
    },
-   "distanceToTrackMeters": 3.1,
-   "coordinateSource": "OpenStreetMap / Google Places Verified (Av. John F. Kennedy esq. Máximo Gómez)",
+   "distanceToTrackMeters": 4.3,
+   "coordinateSource": "OpenStreetMap, estación «Juan Pablo Duarte» (node/12643028291), revisado dic 2026",
    "sector": "Centro Olímpico, Distrito Nacional",
    "connections": [
     {
@@ -1198,11 +1198,11 @@
    "lineId": "L2",
    "order": 9,
    "coordinates": {
-    "lat": 18.48306,
-    "lng": -69.90361
+    "lat": 18.481817,
+    "lng": -69.906837
    },
-   "distanceToTrackMeters": 4.5,
-   "coordinateSource": "OpenStreetMap Node Verification (Expreso Quinto Centenario esq. San Martín)",
+   "distanceToTrackMeters": 4,
+   "coordinateSource": "OpenStreetMap, estación «Coronel Rafael Tomás Fernández Domínguez» (node/12649658105), revisado dic 2026",
    "sector": "Villa Juana, Distrito Nacional",
    "connections": [],
    "accessibility": {
@@ -1223,11 +1223,11 @@
    "lineId": "L2",
    "order": 10,
    "coordinates": {
-    "lat": 18.48583,
-    "lng": -69.8975
+    "lat": 18.487615,
+    "lng": -69.904606
    },
-   "distanceToTrackMeters": 4.7,
-   "coordinateSource": "OpenStreetMap Node Verification (Expreso Quinto Centenario, Villa Juana)",
+   "distanceToTrackMeters": 3.3,
+   "coordinateSource": "OpenStreetMap, estación «Mauricio Báez» (node/12649658106), revisado dic 2026",
    "sector": "Villa Juana, Distrito Nacional",
    "connections": [],
    "accessibility": {
@@ -1248,11 +1248,11 @@
    "lineId": "L2",
    "order": 11,
    "coordinates": {
-    "lat": 18.49028,
-    "lng": -69.89306
+    "lat": 18.492926,
+    "lng": -69.899235
    },
-   "distanceToTrackMeters": 4.3,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. Padre Castellanos esq. Duarte)",
+   "distanceToTrackMeters": 3.6,
+   "coordinateSource": "OpenStreetMap, estación «Ramón Cáceres» (node/12649658107), revisado dic 2026",
    "sector": "Mejoramiento Social, Distrito Nacional",
    "connections": [
     {
@@ -1283,11 +1283,11 @@
    "lineId": "L2",
    "order": 12,
    "coordinates": {
-    "lat": 18.49556,
-    "lng": -69.89028
+    "lat": 18.49574,
+    "lng": -69.896178
    },
-   "distanceToTrackMeters": 4.4,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. Padre Castellanos esq. Josefa Brea)",
+   "distanceToTrackMeters": 3.3,
+   "coordinateSource": "OpenStreetMap, estación «Horacio Vásquez» (node/12649658108), revisado dic 2026",
    "sector": "María Auxiliadora, Distrito Nacional",
    "connections": [],
    "accessibility": {
@@ -1308,11 +1308,11 @@
    "lineId": "L2",
    "order": 13,
    "coordinates": {
-    "lat": 18.49861,
-    "lng": -69.88583
+    "lat": 18.499767,
+    "lng": -69.889901
    },
-   "distanceToTrackMeters": 4.1,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. Padre Castellanos, Ensanche Espaillat)",
+   "distanceToTrackMeters": 2.9,
+   "coordinateSource": "OpenStreetMap, estación «Manuel de Jesús Galván» (node/12649594599), revisado dic 2026",
    "sector": "María Auxiliadora, Distrito Nacional",
    "connections": [],
    "accessibility": {
@@ -1333,11 +1333,11 @@
    "lineId": "L2",
    "order": 14,
    "coordinates": {
-    "lat": 18.50167,
-    "lng": -69.88083
+    "lat": 18.504377,
+    "lng": -69.883953
    },
-   "distanceToTrackMeters": 3.5,
-   "coordinateSource": "OpenStreetMap / Google Places Verified (Av. Padre Castellanos esq. Francisco del Rosario Sánchez)",
+   "distanceToTrackMeters": 3.3,
+   "coordinateSource": "OpenStreetMap, estación «Eduardo Brito» (node/12649658109), revisado dic 2026",
    "sector": "Gualey, Distrito Nacional",
    "connections": [
     {
@@ -1377,11 +1377,11 @@
    "lineId": "L2",
    "order": 15,
    "coordinates": {
-    "lat": 18.50444,
-    "lng": -69.86694
+    "lat": 18.509883,
+    "lng": -69.876072
    },
-   "distanceToTrackMeters": 4.2,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. San Vicente de Paúl esq. Venezuela)",
+   "distanceToTrackMeters": 2.8,
+   "coordinateSource": "OpenStreetMap, estación «Ercilia Pepín» (node/12645547643), revisado dic 2026",
    "sector": "Los Mina, Santo Domingo Este",
    "connections": [
     {
@@ -1412,11 +1412,11 @@
    "lineId": "L2",
    "order": 16,
    "coordinates": {
-    "lat": 18.50778,
-    "lng": -69.85889
+    "lat": 18.510132,
+    "lng": -69.869539
    },
-   "distanceToTrackMeters": 4.5,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. San Vicente de Paúl esq. Fernández de Navarrete)",
+   "distanceToTrackMeters": 1,
+   "coordinateSource": "OpenStreetMap, estación «Rosa Duarte» (node/6476494996), revisado dic 2026",
    "sector": "Los Mina, Santo Domingo Este",
    "connections": [],
    "accessibility": {
@@ -1437,11 +1437,11 @@
    "lineId": "L2",
    "order": 17,
    "coordinates": {
-    "lat": 18.51056,
-    "lng": -69.85111
+    "lat": 18.510076,
+    "lng": -69.862993
    },
-   "distanceToTrackMeters": 4.3,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. San Vicente de Paúl, Megacentro)",
+   "distanceToTrackMeters": 17.9,
+   "coordinateSource": "OpenStreetMap, estación «Trina de Moya de Vásquez» (node/8538602009), revisado dic 2026",
    "sector": "Santo Domingo Este",
    "connections": [],
    "accessibility": {
@@ -1462,11 +1462,11 @@
    "lineId": "L2",
    "order": 18,
    "coordinates": {
-    "lat": 18.51389,
-    "lng": -69.84278
+    "lat": 18.505186,
+    "lng": -69.857734
    },
-   "distanceToTrackMeters": 4.6,
-   "coordinateSource": "OpenStreetMap Node Verification (Av. San Vicente de Paúl esq. Carretera Mella)",
+   "distanceToTrackMeters": 6,
+   "coordinateSource": "OpenStreetMap, estación «Concepción Bona» (node/8538602008), revisado dic 2026",
    "sector": "Santo Domingo Este",
    "connections": [
     {
@@ -1506,11 +1506,11 @@
    "lineId": "L2C",
    "order": 1,
    "coordinates": {
-    "lat": 18.4875,
-    "lng": -69.97361
+    "lat": 18.48577,
+    "lng": -69.978165
    },
-   "distanceToTrackMeters": 6.2,
-   "coordinateSource": "OpenStreetMap / OPRET Alignment Audit (Autopista Duarte, Manoguayabo)",
+   "distanceToTrackMeters": 3.2,
+   "coordinateSource": "OpenStreetMap, estación «Pedro Martínez» (node/13608983337), revisado dic 2026",
    "sector": "Santo Domingo Oeste",
    "connections": [
     {
@@ -1540,11 +1540,11 @@
    "lineId": "L2C",
    "order": 2,
    "coordinates": {
-    "lat": 18.49417,
-    "lng": -69.98528
+    "lat": 18.496463,
+    "lng": -69.991062
    },
-   "distanceToTrackMeters": 6.8,
-   "coordinateSource": "OpenStreetMap / OPRET Alignment Audit (Autopista Duarte Km 10½)",
+   "distanceToTrackMeters": 2.2,
+   "coordinateSource": "OpenStreetMap, estación «Franklin Mieses Burgos» (node/13608983336), revisado dic 2026",
    "sector": "Santo Domingo Oeste",
    "connections": [],
    "accessibility": {
@@ -1565,11 +1565,11 @@
    "lineId": "L2C",
    "order": 3,
    "coordinates": {
-    "lat": 18.50111,
-    "lng": -69.9975
+    "lat": 18.502631,
+    "lng": -69.999388
    },
-   "distanceToTrackMeters": 6.4,
-   "coordinateSource": "OpenStreetMap / OPRET Alignment Audit (Autopista Duarte esq. Prolongación 27 de Febrero)",
+   "distanceToTrackMeters": 2.6,
+   "coordinateSource": "OpenStreetMap, estación «27 de Febrero» (node/13608983321), revisado dic 2026",
    "sector": "Santo Domingo Oeste",
    "connections": [],
    "accessibility": {
@@ -1590,11 +1590,11 @@
    "lineId": "L2C",
    "order": 4,
    "coordinates": {
-    "lat": 18.50833,
-    "lng": -70.00861
+    "lat": 18.51047,
+    "lng": -70.008255
    },
-   "distanceToTrackMeters": 6.5,
-   "coordinateSource": "OpenStreetMap / OPRET Alignment Audit (Autopista Duarte Km 13)",
+   "distanceToTrackMeters": 2.7,
+   "coordinateSource": "OpenStreetMap, estación «Freddy Gatón Arce» (node/13608983323), revisado dic 2026",
    "sector": "Santo Domingo Oeste",
    "connections": [],
    "accessibility": {
@@ -1615,11 +1615,11 @@
    "lineId": "L2C",
    "order": 5,
    "coordinates": {
-    "lat": 18.51556,
-    "lng": -70.01778
+    "lat": 18.519651,
+    "lng": -70.010379
    },
-   "distanceToTrackMeters": 5,
-   "coordinateSource": "OpenStreetMap / FITRAM Terminal Audit (Entrada Los Alcarrizos Km 14)",
+   "distanceToTrackMeters": 2.8,
+   "coordinateSource": "OpenStreetMap, estación «Pablo Adón Guzmán» (node/13608983322), revisado dic 2026",
    "sector": "Los Alcarrizos",
    "connections": [
     {
