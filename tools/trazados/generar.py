@@ -132,6 +132,43 @@ class Grafo:
             self.ady[a].append((b, d))
             self.ady[b].append((a, d))
 
+    def cerrar_huecos(self, extremos: list[int], maximo: float) -> int:
+        """Une el final de una vía con el nodo más cercano de otra si están a menos de `maximo` metros.
+        En OSM, un túnel y el viaducto que le sigue a veces no comparten nodo y el Metro queda partido."""
+        comp = self.componentes()
+        unidos = 0
+        for n in set(extremos):
+            if len(self.ady.get(n, [])) > 1:
+                continue  # no es un final suelto
+            mejor = None
+            for k, q in self.pos.items():
+                if comp[k] == comp[n]:
+                    continue
+                d = metros(self.pos[n], q)
+                if d <= maximo and (mejor is None or d < mejor[0]):
+                    mejor = (d, k)
+            if mejor:
+                d, k = mejor
+                self.ady[n].append((k, d))
+                self.ady[k].append((n, d))
+                unidos += 1
+        return unidos
+
+    def componentes(self) -> dict[int, int]:
+        comp: dict[int, int] = {}
+        for inicio in self.pos:
+            if inicio in comp:
+                continue
+            pila = [inicio]
+            comp[inicio] = inicio
+            while pila:
+                n = pila.pop()
+                for m, _ in self.ady.get(n, []):
+                    if m not in comp:
+                        comp[m] = inicio
+                        pila.append(m)
+        return comp
+
     def cercanos(self, p: tuple[float, float], maximo: float, n: int = 12) -> list[tuple[float, int]]:
         """Los n nodos más cercanos a p dentro de `maximo` metros, como (distancia, nodo)."""
         hallados = [(metros(p, q), k) for k, q in self.pos.items()]
@@ -197,14 +234,18 @@ def overpass(consulta: str) -> list[dict]:
     return pedir(OVERPASS, datos)["elements"]
 
 
-def grafo_de_vias(elementos: list[dict]) -> Grafo:
+def grafo_de_vias(elementos: list[dict], puente: float = 0.0) -> Grafo:
     g = Grafo()
+    extremos: list[int] = []
     for el in elementos:
         if el.get("type") != "way" or "geometry" not in el:
             continue
         geom = [(p["lat"], p["lon"]) for p in el["geometry"] if p]
         if len(geom) == len(el.get("nodes", [])) and len(geom) > 1:
             g.agregar_via(el["nodes"], geom)
+            extremos += [el["nodes"][0], el["nodes"][-1]]
+    if puente > 0:
+        g.cerrar_huecos(extremos, puente)
     return g
 
 
@@ -250,6 +291,15 @@ def tramo_en_grafo(g: Grafo, a, b, enganche: float):
     return c if c and len(c) > 1 else None
 
 
+def diagnosticar(g: Grafo, a, b, enganche: float) -> None:
+    """Por qué un tramo de Metro no salió por la vía: estación lejos de la vía o vía partida."""
+    comp = g.componentes()
+    oa, ob = g.cercanos(a, enganche * 3, 3), g.cercanos(b, enganche * 3, 3)
+    def desc(o):
+        return ", ".join(f"{d:.0f} m (grupo {comp[n] % 1000})" for d, n in o) or "ninguna vía cerca"
+    print(f"    · vía junto a la salida: {desc(oa)} | junto a la llegada: {desc(ob)}")
+
+
 def unir_tramo(a, b, cuerpo) -> list[tuple[float, float]]:
     """El tramo empieza y termina exactamente en las estaciones."""
     return [a, *cuerpo, b]
@@ -275,10 +325,17 @@ def trazar_linea(linea: dict, estaciones: list[dict], grafo: Grafo | None, buses
                 if c and largo(c) <= recta * DESVIO_MAX["BUS"] + 300:
                     cuerpo, fuente = c, "osm-ruta-bus"
                     break
-        if cuerpo is None and tipo in ("BUS", "METRO"):
-            # Metro sin vía en OSM (p. ej. una extensión nueva): calle por la que corre el viaducto
+        if cuerpo is None and grafo is not None and tipo == "METRO":
+            diagnosticar(grafo, a, b, ENGANCHE[tipo])
+        if cuerpo is None and tipo == "BUS":
             r = osrm(a, b)
             if r and largo(r[0]) <= recta * DESVIO_MAX["BUS"] + 400:
+                cuerpo, fuente = r[0], r[1]
+        if cuerpo is None and tipo == "METRO":
+            # Metro sin vía en OSM: solo se acepta la avenida por la que corre si es casi recta; si no,
+            # la recta se parece más a un túnel que una vuelta por calles
+            r = osrm(a, b)
+            if r and largo(r[0]) <= recta * 1.25 + 120:
                 cuerpo, fuente = r[0], r[1]
         tramo = unir_tramo(a, b, cuerpo) if cuerpo else [a, b]
         tramo = simplificar(tramo)
@@ -333,9 +390,11 @@ def main() -> int:
     rieles = grafo_de_vias(overpass(
         '(way["railway"~"^(subway|light_rail)$"];'
         'way["railway"="construction"]["construction"~"^(subway|light_rail)$"];'
+        'way["railway"="rail"]["name"~"Metro|L[ií]nea [12]",i];'
         'relation["route"~"^(subway|light_rail)$"];way(r);'
-        ');out body geom;'))
-    print(f"  {len(rieles.pos)} nodos")
+        ');out body geom;'), puente=40.0)
+    grupos = len(set(rieles.componentes().values()))
+    print(f"  {len(rieles.pos)} nodos en {grupos} grupos sin conexión entre sí")
     print("Cables del Teleférico en OSM…")
     cables = grafo_de_vias(overpass('way["aerialway"~"^(cable_car|gondola|mixed_lift)$"];out body geom;'))
     print(f"  {len(cables.pos)} nodos")
