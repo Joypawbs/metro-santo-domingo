@@ -38,7 +38,8 @@ RED = RAIZ / "ios/MetroSD/Resources/red.json"
 SALIDA = RAIZ / "ios/MetroSD/Resources/trazados.json"
 
 # Instancias públicas de Overpass con los mismos datos de OSM: si la principal da 502, la siguiente
-OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter"]
 # Rutas por calles sobre datos de OSM: el servidor de demostración de OSRM (en carro) y el de
 # FOSSGIS (a pie, sin sentidos únicos). Se queda con el recorrido más corto de los que hay.
 OSRM_CARRO = "https://router.project-osrm.org/route/v1/driving/"
