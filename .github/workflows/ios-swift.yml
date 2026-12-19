@@ -94,7 +94,12 @@ jobs:
           echo "== Errores =="; grep -E "error:" build.log | sed 's|.*/ios/||' | sort -u | head -120
           echo "== Avisos (código propio) =="; grep -E "warning:" build.log | sed 's|.*/ios/||' | sort -u | head -40
           echo "== Pruebas =="; grep -E "GOLDEN|Test Suite|Executed|failed \(|XCTAssert" build.log | head -60
-          [ $CODE -eq 0 ] || { tail -n 40 build.log; exit 1; }
+          grep -E 'GOLDEN (benchmark|rutas=)' build.log | while read -r line; do echo "::notice::$line"; done
+          if [ "$CODE" -ne 0 ]; then
+            grep -E 'error:|failed \(|XCTAssert' build.log | head -10 | while read -r line; do echo "::error::$line"; done
+            tail -n 40 build.log
+            exit 1
+          fi
           APP=$(find build/dd/Build/Products -name MetroSD.app -maxdepth 3 | head -1)
           echo "APP=$PWD/$APP" >> "$GITHUB_ENV"
           echo "Asistente: proxy en la app: $(/usr/libexec/PlistBuddy -c "Print :MetroProxyURL" "$APP/Info.plist" 2>/dev/null || echo ninguno)"

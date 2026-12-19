@@ -23,6 +23,11 @@ final class AuditTests: XCTestCase {
         let long = try XCTUnwrap(TransitEngine.route(from: "L1_MAMA_TINGO", to: "T2_LOS_ALCARRIZOS",
                                                      options: RouteOptions(includeBusCorridor: true), in: red))
         XCTAssertTrue(long.partialFare)
+        XCTAssertTrue(FareCalculator.breakdown(for: long, fares: fares).partial)
+        let express = try XCTUnwrap(red.station("T2_LOS_ALCARRIZOS")?.connections.first {
+            $0.targetStationId == "L2_MARIA_MONTEZ"
+        })
+        XCTAssertTrue(express.corridorName?.contains("→") == true)
         XCTAssertEqual(long.integratedTurnstileTransfersCount, 3)
         XCTAssertTrue(long.fareExplanationEs.contains("Confirma"))
     }

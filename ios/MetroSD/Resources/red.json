@@ -12,6 +12,8 @@
   "https://www.opret.gob.do",
   "https://fitram.gob.do",
   "https://omsa.gob.do",
+  "https://presidencia.gob.do/noticias/este-sabado-entra-en-operaciones-comerciales-el-teleferico-de-los-alcarrizos-con-la-tarifa",
+  "https://sitdominicana.com/inicia-la-tarifa-integrada-de-rd35-00-en-el-metro-teleferico-y-corredores-de-autobuses-del-sistema-integrado-de-transporte/",
   "https://www.intrant.gob.do",
   "https://optic.gob.do",
   "OpenStreetMap & Google Places Geodesic Audit Gran Santo Domingo"
@@ -1806,7 +1808,7 @@
      "targetStationId": "L2_MARIA_MONTEZ",
      "targetLineId": "L2",
      "transferType": "CORREDOR_OMSA_SIT",
-     "corridorName": "Expreso OMSA SIT Los Alcarrizos → Km 9 (María Montez)",
+     "corridorName": "Alimentador OMSA SIT Los Alcarrizos → Km 9 (María Montez)",
      "walkingMinutes": 12,
      "notesEs": "Enlace alimentador SIT incluido en la Tarifa Integrada de RD$35 (90 minutos).",
      "notesEn": "SIT feeder link included in the RD$35 Integrated Fare (90 minutes)."

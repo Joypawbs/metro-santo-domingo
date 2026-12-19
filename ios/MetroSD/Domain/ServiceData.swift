@@ -378,6 +378,7 @@ struct FareItem: Hashable, Sendable {
 
 struct FareBreakdown: Hashable, Sendable {
     let items: [FareItem]
+    var partial: Bool = false
     let totalDOP: Int
     let integrated: Bool
     /// Costo por viaje con los planes del Metro (no aplican si el viaje integra)
@@ -389,7 +390,7 @@ enum FareCalculator {
     /// El total siempre es el del motor (route.fareDOP); aquí solo se explica cómo se cobra
     static func breakdown(for route: TransitRoute, fares: FareTable, red: TransitNetwork = .bundled) -> FareBreakdown {
         if route.segments.isEmpty || route.partialFare || route.integratedTurnstileTransfersCount >= fares.integratedMaxEntries {
-            return FareBreakdown(items: [FareItem(labelEs: route.fareExplanationEs, labelEn: route.fareExplanationEn,
+            return FareBreakdown(partial: !route.segments.isEmpty, items: [FareItem(labelEs: route.fareExplanationEs, labelEn: route.fareExplanationEn,
                                                  amountDOP: route.fareDOP)],
                                  totalDOP: route.fareDOP, integrated: route.requires90MinTimer,
                                  multi10PerTripDOP: nil, multi20PerTripDOP: nil)

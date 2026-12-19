@@ -138,7 +138,7 @@ struct FavoriteRouteWidgetView: View {
     private func content(_ r: WidgetSnapshot.FavoriteRoute, t: (String, String) -> String) -> some View {
         let title = r.isSaved ? t("Ruta favorita", "Favorite route") : t("Tu ruta", "Your route")
         let fare = (r.partialFare == true ? "≥" : "") + "RD$\(r.fareDOP)"
-        let fareKind = r.integrated ? t("Tarifa integrada · 90 min", "Integrated fare · 90 min") : t("Tarifa Metro", "Metro fare")
+        let fareKind = r.partialFare == true ? t("Importe parcial", "Partial fare") : r.integrated ? t("Tarifa integrada · 90 min", "Integrated fare · 90 min") : t("Tarifa Metro", "Metro fare")
         switch family {
         case .accessoryInline:
             Label("\(fare) · \(r.label)", systemImage: "star.fill")

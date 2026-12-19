@@ -306,8 +306,8 @@ enum TransitEngine {
             integratedTurnstileTransfersCount: integratedTransfers, externalBusCorridorUsed: busUsed,
             corridorNames: corridors, totalMinutes: Int(dist[d].rounded(.up)),
             fareDOP: fare.fareDOP, fareRuleAppliedId: partial ? "SIT_PARTIAL" : fare.fareRuleAppliedId,
-            fareExplanationEs: partial ? "El viaje puede superar las tres entradas en 90 minutos. RD$35 cubre solo la primera ventana. Confirma el total al validar." : fare.fareExplanationEs,
-            fareExplanationEn: partial ? "This trip may exceed three entries in 90 minutes. RD$35 covers only the first window. Confirm the total when validating." : fare.fareExplanationEn,
+            fareExplanationEs: partial ? "El viaje puede superar las tres entradas en 90 minutos. \(fare.fareDOP) pesos cubren solo la primera ventana. Confirma el total al validar." : fare.fareExplanationEs,
+            fareExplanationEn: partial ? "This trip may exceed three entries in 90 minutes. \(fare.fareDOP) pesos cover only the first window. Confirm the total when validating." : fare.fareExplanationEn,
             requires90MinTimer: fare.requires90MinTimer,
             isFullyStepFree: ordered.allSatisfy(\.accessibility.stepFreeVerified),
             hasPhasedOrTestingStations: ordered.contains { $0.operationalStatus != .operational })
@@ -410,9 +410,9 @@ enum TransitEngine {
     static func offlineAnswer(_ rawQuery: String, in red: TransitNetwork, requireStepFree: Bool = false) -> OfflineAnswer {
         let q = foldForSearch(rawQuery)
 
-        if q.contains("alcarrizos") && (q.contains("plaza de la bandera") || q.contains("luperon")) {
-            let plaza = q.range(of: "plaza de la bandera") ?? q.range(of: "luperon")
-            let reverse = plaza!.lowerBound < q.range(of: "alcarrizos")!.lowerBound
+        if let alcarrizos = q.range(of: "alcarrizos"),
+           let plaza = q.range(of: "plaza de la bandera") ?? q.range(of: "luperon") {
+            let reverse = plaza.lowerBound < alcarrizos.lowerBound
             let a = "T2_LOS_ALCARRIZOS", b = "OMSA_LUP_PLAZA_BANDERA"
             if let route = self.route(from: reverse ? b : a, to: reverse ? a : b,
                                       options: RouteOptions(requireStepFree: requireStepFree, includeBusCorridor: true), in: red) {

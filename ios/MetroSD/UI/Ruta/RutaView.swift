@@ -203,12 +203,12 @@ struct RutaView: View {
 
     /// Saldo anotado por debajo de la tarifa: se avisa antes de entrar. Es lo que la persona anotó,
     /// no el saldo real de la tarjeta, y así se dice.
-    private func balanceWarning(card: WalletCard, fare: Int) -> some View {
+    private func balanceWarning(card: WalletCard, fare: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.s) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Brand.warn)
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text(app.t("Saldo anotado: \(Money.rd(card.balanceDOP)) · el viaje cuesta \(Money.rd(fare))",
-                           "Noted balance: \(Money.rd(card.balanceDOP)) · this trip costs \(Money.rd(fare))"))
+                Text(app.t("Saldo anotado: \(Money.rd(card.balanceDOP)) · el viaje cuesta \(fare)",
+                           "Noted balance: \(Money.rd(card.balanceDOP)) · this trip costs \(fare)"))
                     .font(.subheadline.weight(.semibold))
                 Text(app.t("Según lo que anotaste en \(card.title). Recarga antes del torniquete si hace falta.",
                            "Based on what you noted for \(card.title). Top up before the turnstile if needed."))
@@ -418,7 +418,7 @@ struct RutaView: View {
             }
 
             if let card = app.selectedCard, card.type != .bank, card.balanceDOP < Double(r.fareDOP) {
-                balanceWarning(card: card, fare: r.fareDOP)
+                balanceWarning(card: card, fare: r.farePrefix + Money.rd(r.fareDOP))
             }
 
             if !elevatorAlerts.isEmpty {
@@ -670,8 +670,8 @@ struct TransferCallout: View {
         if segment?.transferType == .busCorridor {
             let name = segment?.corridorName ?? lang.pick("Corredor OMSA / SIT", "OMSA / SIT corridor")
             return (name,
-                    lang.pick("Conexión en autobús integrada dentro de la ventana de 90 min",
-                              "Integrated bus connection within the 90-min window"), true)
+                    lang.pick("Valida al entrar. Hasta dos transbordos en 90 min",
+                              "Validate on entry. Up to two transfers in 90 min"), true)
         }
         if ["L1->L2", "L2->L1"].contains(pair) || a.officialName.contains("Juan Pablo Duarte") {
             return (lang.pick("Transbordo gratuito · Juan Pablo Duarte", "Free transfer · Juan Pablo Duarte"),

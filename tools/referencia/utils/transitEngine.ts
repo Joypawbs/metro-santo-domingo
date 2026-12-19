@@ -418,8 +418,8 @@ export function computeOptimalRoute(
     && !isBusLine(s.fromStation.lineId) && !isBusLine(s.toStation.lineId));
   if (integratedTurnstileTransfersCount + Number(feeder) > 2) {
     fareInfo.fareRuleAppliedId = 'SIT_PARTIAL';
-    fareInfo.fareExplanationEs = 'El viaje puede superar las tres entradas en 90 minutos. RD$35 cubre solo la primera ventana. Confirma el total al validar.';
-    fareInfo.fareExplanationEn = 'This trip may exceed three entries in 90 minutes. RD$35 covers only the first window. Confirm the total when validating.';
+    fareInfo.fareExplanationEs = `El viaje puede superar las tres entradas en 90 minutos. ${fareInfo.fareDOP} pesos cubren solo la primera ventana. Confirma el total al validar.`;
+    fareInfo.fareExplanationEn = `This trip may exceed three entries in 90 minutes. ${fareInfo.fareDOP} pesos cover only the first window. Confirm the total when validating.`;
   }
   const isFullyStepFree = orderedStations.every((s) => s.accessibility.stepFreeVerified);
   const hasPhasedOrTestingStations = orderedStations.some(
