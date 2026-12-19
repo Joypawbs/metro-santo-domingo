@@ -40,8 +40,9 @@ jobs:
       - name: Datos de la red desde el motor de referencia
         run: |
           npm ci
+          npm test
           npx tsx tools/exportar-datos.ts
-      - name: Compilar IPA sin firmar
+      - name: Generar proyecto
         working-directory: ios
         run: |
           set -o pipefail
@@ -49,6 +50,17 @@ jobs:
           xcodegen generate
           # XcodeGen aún no marca el ícono por capas (Icon Composer) con su tipo de archivo
           perl -0pi -e 's/(isa = PBXFileReference;)[^}]*?(path = AppIcon\.icon;)/$1 lastKnownFileType = folder.iconcomposer.icon; $2/g' MetroSD.xcodeproj/project.pbxproj
+      - name: Ejecutar XCTest antes de empaquetar
+        working-directory: ios
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          print(next(x["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          xcodebuild -project MetroSD.xcodeproj -scheme MetroSD -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO test
+      - name: Compilar IPA sin firmar
+        working-directory: ios
+        run: |
           # vX.Y.Z → versión X.Y.Z y compilación X*10000 + Y*100 + Z
           V="${TAG#v}"; BASE="${V%%-*}"; IFS=. read -r MA MI PA <<< "$BASE"
           CODE=$((MA*10000 + MI*100 + ${PA:-0}))
