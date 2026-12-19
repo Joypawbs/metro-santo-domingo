@@ -96,7 +96,7 @@ jobs:
           echo "== Pruebas =="; grep -E "GOLDEN|Test Suite|Executed|failed \(|XCTAssert" build.log | head -60
           grep -E 'GOLDEN (benchmark|rutas=)' build.log | while read -r line; do echo "::notice::$line"; done
           if [ "$CODE" -ne 0 ]; then
-            grep -E 'error:|failed \(|XCTAssert' build.log | head -10 | while read -r line; do echo "::error::$line"; done
+            grep -E ' error: |failed \(|XCTAssert' build.log | cut -c1-300 | sort -u | head -20 | while read -r line; do echo "::error::$line"; done
             tail -n 40 build.log
             exit 1
           fi

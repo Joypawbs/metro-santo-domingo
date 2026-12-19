@@ -14,10 +14,10 @@ Al evaluar los 115 × 115 pares ordenados con autobuses, 2.808 rutas superan dos
 
 ## Asistente y privacidad (2, 3, 4 y 7)
 
-Se comprueba la solicitud sin escalones con BlueMall y con Plaza de la Bandera. La consulta inversa parte de la parada de Luperón. El motor anterior devolvía Los Alcarrizos como origen en ambos sentidos. «Necesito ir de Mamá Tingó a Gregorio Urbano Gilbert» costaba RD$35 por la subcadena «sit». Ahora cuesta RD$20 y se sigue reconociendo SIT como palabra. El borrado restaura los extremos iniciales y la prueba vuelve a leerlos desde un nuevo AppState.
+Se comprueba la solicitud sin escalones con Jardín Botánico y Plaza de la Bandera, y se usa BlueMall como control positivo. La consulta inversa parte de la parada de Luperón. El motor anterior devolvía Los Alcarrizos como origen en ambos sentidos. «Necesito ir de Mamá Tingó a Gregorio Urbano Gilbert» costaba RD$35 por la subcadena «sit». Ahora cuesta RD$20 y se sigue reconociendo SIT como palabra. El borrado restaura los extremos iniciales y la prueba vuelve a leerlos desde un nuevo AppState.
 
 ## Rendimiento y publicación (9 y 10)
 
-El motor TypeScript de referencia tardó 5,23 s en evaluar 13.225 pares con autobuses en Node 24 sobre Linux, unos 0,40 ms por consulta. La segunda medición dio 4,79 s. Son muestras individuales. No justifican cambiar Dijkstra ni sus desempates. AuditTests.testRoutingCost mide por separado en simulador desde Mamá Tingó a todas las estaciones.
+El motor TypeScript de referencia tardó 5,23 s en evaluar 13.225 pares con autobuses en Node 24 sobre Linux, unos 0,40 ms por consulta. La segunda medición dio 4,79 s. Son muestras individuales. No justifican cambiar Dijkstra ni sus desempates. AuditTests.testRoutingCost mide por separado en simulador desde Mamá Tingó a todas las estaciones. En la ejecución 50539397779 el lote de 115 consultas tardó 0,233 s en Debug, unos 2,03 ms por consulta.
 
 El flujo iOS ya ejecutaba XCTest en solicitudes con cambios de código y en ejecuciones manuales. La rama principal no exigía esos resultados y el flujo de etiquetas omitía las pruebas. Ahora la publicación ejecuta npm test y xcodebuild test antes de empaquetar. La opción manual solo_pruebas permite comprobar un commit sin capturas ni publicación.

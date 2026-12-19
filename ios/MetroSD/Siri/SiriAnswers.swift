@@ -14,6 +14,7 @@ enum SiriAnswers {
     static func speakable(_ s: String) -> String {
         var clean = s.replacingOccurrences(of: #"\s*\([^)]*\)"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: " ↔ ", with: " – ")
+            .replacingOccurrences(of: " → ", with: " – ")
             .replacingOccurrences(of: " / ", with: ", ")
             .replacingOccurrences(of: " · ", with: ", ")
             .replacingOccurrences(of: "_", with: " ")

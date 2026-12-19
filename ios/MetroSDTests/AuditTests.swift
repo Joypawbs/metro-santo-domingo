@@ -5,11 +5,14 @@ final class AuditTests: XCTestCase {
     private let red = TransitNetwork.bundled
 
     func testAccessibleLocalAssistant() async {
-        for query in ["De Mamá Tingó a BlueMall", "De Plaza de la Bandera a Los Alcarrizos"] {
+        let accessible = await Gemini.chat("De Mamá Tingó a BlueMall", history: [], mode: .fast, location: nil,
+                                          requireStepFree: true, allowCloud: false, red: red)
+        XCTAssertEqual(accessible.route?.isFullyStepFree, true)
+        for query in ["De Mamá Tingó a Jardín Botánico", "De Plaza de la Bandera a Los Alcarrizos"] {
             XCTAssertNotNil(TransitEngine.offlineAnswer(query, in: red).matchedRoute)
             let reply = await Gemini.chat(query, history: [], mode: .fast, location: nil,
                                           requireStepFree: true, allowCloud: false, red: red)
-            XCTAssertNil(reply.route)
+            XCTAssertNil(reply.route?.destination.id)
         }
     }
 
