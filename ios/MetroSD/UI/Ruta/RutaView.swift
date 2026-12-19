@@ -372,7 +372,7 @@ struct RutaView: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(app.t("Tarifa", "Fare")).font(.caption).foregroundStyle(Brand.subtle)
-                    Text(Money.rd(r.fareDOP)).font(.system(.largeTitle, design: .rounded).bold()).contentTransition(.numericText())
+                    Text(r.farePrefix + Money.rd(r.fareDOP)).font(.system(.largeTitle, design: .rounded).bold()).contentTransition(.numericText())
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
@@ -500,7 +500,7 @@ struct RutaView: View {
                 HStack {
                     Image(systemName: "arrow.left.arrow.right")
                     Text(app.includeBusCorridor ? app.t("Sin corredor:", "Without corridor:") : app.t("Con corredor:", "With corridor:"))
-                    Text("\(Money.rd(alt.fareDOP)) · ~\(alt.totalMinutes) min").bold()
+                    Text("\(alt.farePrefix + Money.rd(alt.fareDOP)) · ~\(alt.totalMinutes) min").bold()
                 }
                 .font(.footnote)
                 .foregroundStyle(Brand.subtle)

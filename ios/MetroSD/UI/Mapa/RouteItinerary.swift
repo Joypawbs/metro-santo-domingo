@@ -69,7 +69,7 @@ struct RouteItineraryPanel: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(route.origin.officialName) → \(route.destination.officialName)")
                         .font(.subheadline.bold()).lineLimit(2)
-                    Text("\(Money.rd(route.fareDOP)) · ~\(route.totalMinutes) min · \(stopsText)")
+                    Text("\(route.farePrefix + Money.rd(route.fareDOP)) · ~\(route.totalMinutes) min · \(stopsText)")
                         .font(.caption).foregroundStyle(Brand.subtle)
                 }
                 Spacer(minLength: 0)
@@ -133,7 +133,11 @@ struct RouteItineraryPanel: View {
                 }
             }
 
-            FareBreakdownLine(breakdown: FareCalculator.breakdown(for: route, fares: app.service.fares))
+            if route.partialFare {
+                Text(route.fareExplanation(app.lang)).font(.caption)
+            } else {
+                FareBreakdownLine(breakdown: FareCalculator.breakdown(for: route, fares: app.service.fares, red: app.red))
+            }
             Label(app.t("Planificado · no es posición en vivo · datos del \(DataFreshness.display(app.service.verifiedAt, lang: .es))",
                         "Planned · not live positions · data from \(DataFreshness.display(app.service.verifiedAt, lang: .en))"),
                   systemImage: "calendar.badge.clock")

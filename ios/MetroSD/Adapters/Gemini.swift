@@ -188,7 +188,7 @@ enum Gemini {
                      allowCloud: Bool = true, red: TransitNetwork) async -> AssistantReply {
         // "Desde donde estoy…" sale de la estación más cercana; si no, el motor local de siempre
         let local = HereRouting.answer(message, nearest: nearest, red: red, lang: lang, requireStepFree: requireStepFree)
-            ?? TransitEngine.offlineAnswer(message, in: red)
+            ?? TransitEngine.offlineAnswer(message, in: red, requireStepFree: requireStepFree)
         guard allowCloud else {
             print("ASISTENTE_FUENTE=local motivo=consent")
             return AssistantReply(text: local.replyText, links: [], route: local.matchedRoute, source: "local", fallback: nil)
@@ -201,7 +201,7 @@ enum Gemini {
         let routeContext: String
         if let r = local.matchedRoute {
             let steps = TransitEngine.formatRouteStepsEs(r, in: red)
-            routeContext = "\nCÁLCULO DETERMINISTA DEL GRAFO OFICIAL PARA ESTA CONSULTA:\n- Origen: \(r.origin.officialName) (\(r.origin.lineId))\n- Destino: \(r.destination.officialName) (\(r.destination.lineId))\n- Paradas: \(r.orderedStations.map(\.officialName).joined(separator: " -> "))\n- Tiempo estimado: \(r.totalMinutes) min\n- Tarifa exacta aplicable: RD$\(r.fareDOP).00 (\(r.fareExplanationEs))\n- Pasos sugeridos:\n\(steps)"
+            routeContext = "\nCÁLCULO DETERMINISTA DEL GRAFO OFICIAL PARA ESTA CONSULTA:\n- Origen: \(r.origin.officialName) (\(r.origin.lineId))\n- Destino: \(r.destination.officialName) (\(r.destination.lineId))\n- Paradas: \(r.orderedStations.map(\.officialName).joined(separator: " -> "))\n- Tiempo estimado: \(r.totalMinutes) min\n- Tarifa o importe parcial: \(r.farePrefix)RD$\(r.fareDOP).00 (\(r.fareExplanationEs))\n- Pasos sugeridos:\n\(steps)"
         } else {
             routeContext = "\nRESPUESTA BASE DEL MOTOR OFICIAL LOCAL:\n\(local.replyText)"
         }

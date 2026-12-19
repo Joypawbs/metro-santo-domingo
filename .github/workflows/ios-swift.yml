@@ -12,6 +12,10 @@ on:
     paths: ["ios/**", "tools/**", "package.json", "package-lock.json", ".github/workflows/ios-swift.yml"]
   workflow_dispatch:
     inputs:
+      solo_pruebas:
+        description: "Omitir capturas y empaquetado"
+        type: boolean
+        default: false
       apariencia:
         description: "light o dark"
         default: light
@@ -97,6 +101,7 @@ jobs:
           if grep -rqE 'AIza[0-9A-Za-z_-]{35}' "$APP"; then echo "::error::La app lleva una clave de Google"; exit 1; fi
           [ -d "$APP/PlugIns/MetroSDWidgets.appex" ] || { echo "::error::Falta la extensión de widgets en la app"; exit 1; }
       - name: Capturas de cada pestaña
+        if: inputs.solo_pruebas != true
         run: |
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
@@ -184,6 +189,7 @@ jobs:
           xcrun simctl ui "$UDID" appearance "${{ inputs.apariencia || 'light' }}"
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i metrosd && echo "::warning::La app se cerró (ver .ips)" || echo "Sin cierres"
       - name: IPA sin firmar (igual que el release, con la extensión de widgets)
+        if: inputs.solo_pruebas != true
         working-directory: ios
         run: |
           set -o pipefail
@@ -193,7 +199,7 @@ jobs:
             || { grep -E "error:" build-device.log | sed 's|.*/ios/||' | sort -u | head -60; exit 1; }
           scripts/empaquetar-ipa.sh build/device/Build/Products/Release-iphoneos/MetroSD.app build/MetroSD-pr-ios-sin-firmar.ipa
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && inputs.solo_pruebas != true
         with:
           name: capturas-swift
           # El registro completo no se sube: nada que pueda contener la clave

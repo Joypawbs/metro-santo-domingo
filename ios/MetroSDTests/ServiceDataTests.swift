@@ -166,7 +166,7 @@ final class ServiceDataTests: XCTestCase {
                                     options: RouteOptions(includeBusCorridor: true), in: red)!
         let b = FareCalculator.breakdown(for: r, fares: data.fares)
         XCTAssertTrue(b.integrated)
-        XCTAssertEqual(b.items.map(\.amountDOP), [20, 15, 0])
+        XCTAssertEqual(b.items.map(\.amountDOP), [20, 15])
     }
 
     // MARK: Antigüedad de los datos

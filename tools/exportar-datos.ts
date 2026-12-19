@@ -119,6 +119,8 @@ const ventana = [null, 0, 1, 59, 60, 4499, 4500, 4501, 4800, 5100, 5101, 5399, 5
 // --- Asistente sin conexión ---
 const consultas = [
   '¿Cómo llego de Los Alcarrizos a la Plaza de la Bandera?',
+  "De Plaza de la Bandera a Los Alcarrizos",
+  "Necesito ir de Mamá Tingó a Gregorio Urbano Gilbert",
   '¿Cuánto cuesta ir de Mamá Tingó a la UASD?',
   'De Villa Mella a la Feria por corredor',
   'Gualey a Megacentro',

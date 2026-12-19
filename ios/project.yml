@@ -10,8 +10,8 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "10000"
+    MARKETING_VERSION: "1.3.1"
+    CURRENT_PROJECT_VERSION: "10301"
     SWIFT_VERSION: "5.0"
     # La app no lleva clave de Gemini: la guarda el proxy (proxy/). Xcode toma la variable de
     # entorno METRO_PROXY_URL (variable del repo en GitHub, no es secreta) para $(METRO_PROXY_URL)

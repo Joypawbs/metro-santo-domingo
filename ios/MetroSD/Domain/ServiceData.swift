@@ -387,7 +387,13 @@ struct FareBreakdown: Hashable, Sendable {
 
 enum FareCalculator {
     /// El total siempre es el del motor (route.fareDOP); aquí solo se explica cómo se cobra
-    static func breakdown(for route: TransitRoute, fares: FareTable) -> FareBreakdown {
+    static func breakdown(for route: TransitRoute, fares: FareTable, red: TransitNetwork = .bundled) -> FareBreakdown {
+        if route.segments.isEmpty || route.partialFare || route.integratedTurnstileTransfersCount >= fares.integratedMaxEntries {
+            return FareBreakdown(items: [FareItem(labelEs: route.fareExplanationEs, labelEn: route.fareExplanationEn,
+                                                 amountDOP: route.fareDOP)],
+                                 totalDOP: route.fareDOP, integrated: route.requires90MinTimer,
+                                 multi10PerTripDOP: nil, multi20PerTripDOP: nil)
+        }
         let integrated = route.requires90MinTimer
         let isBusOnly = !route.linesUsed.isEmpty && route.linesUsed.allSatisfy(TransitEngine.isBusLine)
         guard integrated else {
@@ -408,15 +414,14 @@ enum FareCalculator {
                 totalDOP: route.fareDOP, integrated: true,
                 multi10PerTripDOP: nil, multi20PerTripDOP: nil)
         }
-        // Entradas: la primera más cada bus de corredor dentro de la ruta o, si la ruta usa el corredor
-        // como alimentador al inicio o al final, cada corredor nombrado; o los torniquetes integrados
-        let busLegs = route.segments.filter { $0.isTransfer && $0.transferType == .busCorridor }.count
-        let feeders = route.externalBusCorridorUsed && busLegs == 0 ? route.corridorNames.count : 0
-        let entries = 1 + max(busLegs + feeders, route.integratedTurnstileTransfersCount)
+        // Los corredores alternativos del mismo punto no son viajes realizados.
+        let entries = max(2, 1 + route.integratedTurnstileTransfersCount)
+        let first = TransitEngine.evaluateFare(linesUsed: [route.origin.lineId],
+                                               integratedTurnstileTransfers: 0, busCorridorUsed: false, in: red)
         var items: [FareItem] = []
         var charged = 0
-        for i in 0..<max(1, min(entries, fares.integratedMaxEntries)) {
-            let amount = i == 0 ? min(fares.metroSingleDOP, route.fareDOP) : max(0, route.fareDOP - charged)
+        for i in 0..<entries {
+            let amount = i == 0 ? min(first.fareDOP, route.fareDOP) : max(0, route.fareDOP - charged)
             charged += amount
             items.append(i == 0
                 ? FareItem(labelEs: "Primera entrada", labelEn: "First entry", amountDOP: amount)

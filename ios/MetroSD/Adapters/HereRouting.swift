@@ -90,26 +90,26 @@ enum HereRouting {
             let routeSteps = numberedFrom(2, text: TransitEngine.formatRouteStepsEs(r, in: red))
             let totalDoor = nearest.walkingMinutes + r.totalMinutes
             let text = """
-            Con mucho gusto. Aquí tienes tu ruta **desde tu ubicación actual** hasta **\(r.destination.officialName)** (~\(totalDoor) min puerta a puerta · **RD$\(r.fareDOP).00**):
+            Con mucho gusto. Aquí tienes tu ruta **desde tu ubicación actual** hasta **\(r.destination.officialName)** (~\(totalDoor) min puerta a puerta · **\(r.farePrefix)RD$\(r.fareDOP).00**):
 
             1. **Camina hasta \(near.officialName) (\(red.line(near.lineId)?.nameEs ?? near.lineId))**: ~\(nearest.walkingMinutes) min a pie (~\(nearest.distanceMeters) m).
             \(routeSteps)
 
             • **Resumen del viaje**: \(r.orderedStations.count) paradas (\(r.linesUsed.joined(separator: " → ")))
-            • **Tarifa aplicada**: **RD$\(r.fareDOP).00** — \(r.fareExplanationEs)
+            • **Tarifa aplicada**: **\(r.farePrefix)RD$\(r.fareDOP).00** — \(r.fareExplanationEs)
             """
             return OfflineAnswer(replyText: text, matchedRoute: r)
         } else {
             let totalDoor = nearest.walkingMinutes + r.totalMinutes
             let legSummary = numberedEnglishSteps(r, in: red, startAt: 2)
             let text = """
-            Glad to help! Here is your route **from your current location** to **\(r.destination.officialName)** (~\(totalDoor) min door-to-door · **RD$\(r.fareDOP).00**):
+            Glad to help! Here is your route **from your current location** to **\(r.destination.officialName)** (~\(totalDoor) min door-to-door · **\(r.farePrefix)RD$\(r.fareDOP).00**):
 
             1. **Walk to \(near.officialName) (\(red.line(near.lineId)?.nameEn ?? near.lineId))**: ~\(nearest.walkingMinutes) min walk (~\(nearest.distanceMeters) m).
             \(legSummary)
 
             • **Trip summary**: \(r.orderedStations.count) stops (\(r.linesUsed.joined(separator: " → ")))
-            • **Applicable fare**: **RD$\(r.fareDOP).00** — \(r.fareExplanationEn)
+            • **Applicable fare**: **\(r.farePrefix)RD$\(r.fareDOP).00** — \(r.fareExplanationEn)
             """
             return OfflineAnswer(replyText: text, matchedRoute: r)
         }

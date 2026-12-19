@@ -1806,7 +1806,7 @@
      "targetStationId": "L2_MARIA_MONTEZ",
      "targetLineId": "L2",
      "transferType": "CORREDOR_OMSA_SIT",
-     "corridorName": "Expreso OMSA SIT Los Alcarrizos ↔ Km 9 (María Montez)",
+     "corridorName": "Expreso OMSA SIT Los Alcarrizos → Km 9 (María Montez)",
      "walkingMinutes": 12,
      "notesEs": "Enlace alimentador SIT incluido en la Tarifa Integrada de RD$35 (90 minutos).",
      "notesEn": "SIT feeder link included in the RD$35 Integrated Fare (90 minutes)."

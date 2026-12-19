@@ -33,6 +33,9 @@ struct TransitRoute: Hashable, Sendable {
     let isFullyStepFree: Bool
     let hasPhasedOrTestingStations: Bool
 
+    var partialFare: Bool { fareRuleAppliedId == "SIT_PARTIAL" }
+    var farePrefix: String { partialFare ? "≥" : "" }
+
     func fareExplanation(_ lang: Lang) -> String { lang.pick(fareExplanationEs, fareExplanationEn) }
 }
 
@@ -182,16 +185,13 @@ enum TransitEngine {
         let origin = nodes[o], destination = nodes[d]
 
         if originId == destinationId {
-            let busEndpoint = isBusLine(origin.lineId)
-            let fare = evaluateFare(linesUsed: [origin.lineId], integratedTurnstileTransfers: 0,
-                                    busCorridorUsed: options.includeBusCorridor || busEndpoint, in: red)
             return TransitRoute(
                 origin: origin, destination: destination, orderedStations: [origin], segments: [],
                 linesUsed: [origin.lineId], internalTransfersCount: 0, integratedTurnstileTransfersCount: 0,
-                externalBusCorridorUsed: options.includeBusCorridor || busEndpoint, corridorNames: [], totalMinutes: 0,
-                fareDOP: fare.fareDOP, fareRuleAppliedId: fare.fareRuleAppliedId,
-                fareExplanationEs: fare.fareExplanationEs, fareExplanationEn: fare.fareExplanationEn,
-                requires90MinTimer: fare.requires90MinTimer,
+                externalBusCorridorUsed: false, corridorNames: [], totalMinutes: 0,
+                fareDOP: 0, fareRuleAppliedId: "NO_TRIP",
+                fareExplanationEs: "Sin desplazamiento.", fareExplanationEn: "No travel.",
+                requires90MinTimer: false,
                 isFullyStepFree: origin.accessibility.stepFreeVerified,
                 hasPhasedOrTestingStations: origin.operationalStatus != .operational)
         }
@@ -292,6 +292,12 @@ enum TransitEngine {
             }
         }
 
+        // Un enlace de autobús entre dos estaciones ferroviarias puede incluir
+        // una validación intermedia además del acceso al destino.
+        let feeder = segments.contains {
+            $0.transferType == .busCorridor && !isBusLine($0.from.lineId) && !isBusLine($0.to.lineId)
+        }
+        let partial = integratedTransfers + (feeder ? 1 : 0) > 2
         let fare = evaluateFare(linesUsed: linesUsed, integratedTurnstileTransfers: integratedTransfers,
                                 busCorridorUsed: busUsed, in: red)
         return TransitRoute(
@@ -299,8 +305,9 @@ enum TransitEngine {
             linesUsed: linesUsed, internalTransfersCount: internalTransfers,
             integratedTurnstileTransfersCount: integratedTransfers, externalBusCorridorUsed: busUsed,
             corridorNames: corridors, totalMinutes: Int(dist[d].rounded(.up)),
-            fareDOP: fare.fareDOP, fareRuleAppliedId: fare.fareRuleAppliedId,
-            fareExplanationEs: fare.fareExplanationEs, fareExplanationEn: fare.fareExplanationEn,
+            fareDOP: fare.fareDOP, fareRuleAppliedId: partial ? "SIT_PARTIAL" : fare.fareRuleAppliedId,
+            fareExplanationEs: partial ? "El viaje puede superar las tres entradas en 90 minutos. RD$35 cubre solo la primera ventana. Confirma el total al validar." : fare.fareExplanationEs,
+            fareExplanationEn: partial ? "This trip may exceed three entries in 90 minutes. RD$35 covers only the first window. Confirm the total when validating." : fare.fareExplanationEn,
             requires90MinTimer: fare.requires90MinTimer,
             isFullyStepFree: ordered.allSatisfy(\.accessibility.stepFreeVerified),
             hasPhasedOrTestingStations: ordered.contains { $0.operationalStatus != .operational })
@@ -400,16 +407,19 @@ enum TransitEngine {
     }
 
     /// Asistente local de respaldo (sin conexión o sin cuota de Gemini)
-    static func offlineAnswer(_ rawQuery: String, in red: TransitNetwork) -> OfflineAnswer {
+    static func offlineAnswer(_ rawQuery: String, in red: TransitNetwork, requireStepFree: Bool = false) -> OfflineAnswer {
         let q = foldForSearch(rawQuery)
 
         if q.contains("alcarrizos") && (q.contains("plaza de la bandera") || q.contains("luperon")) {
-            if let route = self.route(from: "T2_LOS_ALCARRIZOS", to: "OMSA_LUP_PLAZA_BANDERA",
-                                      options: RouteOptions(includeBusCorridor: true), in: red) {
+            let plaza = q.range(of: "plaza de la bandera") ?? q.range(of: "luperon")
+            let reverse = plaza!.lowerBound < q.range(of: "alcarrizos")!.lowerBound
+            let a = "T2_LOS_ALCARRIZOS", b = "OMSA_LUP_PLAZA_BANDERA"
+            if let route = self.route(from: reverse ? b : a, to: reverse ? a : b,
+                                      options: RouteOptions(requireStepFree: requireStepFree, includeBusCorridor: true), in: red) {
                 return OfflineAnswer(replyText:
-                    "Con mucho gusto. Aquí tienes cómo llegar desde **Los Alcarrizos** hasta la **Plaza de la Bandera** (~\(route.totalMinutes) min · **RD$\(route.fareDOP).00**):\n\n" +
+                    "Con mucho gusto. Aquí tienes cómo llegar desde **\(route.origin.officialName)** hasta **\(route.destination.officialName)** (~\(route.totalMinutes) min · **\(route.farePrefix)RD$\(route.fareDOP).00**):\n\n" +
                     "\(formatRouteStepsEs(route, in: red))\n\n" +
-                    "• **Tarifa integrada**: tope de **RD$35.00** (hasta tres entradas en **90 minutos** con la misma tarjeta recargable Metro/SIT).\n" +
+                    "• **Tarifa integrada**: \(route.fareExplanationEs)\n" +
                     "• **Resumen**: \(route.orderedStations.count) paradas (\(route.linesUsed.joined(separator: " → "))).",
                     matchedRoute: route)
             }
@@ -470,15 +480,19 @@ enum TransitEngine {
             .map(\.element)
 
         if matches.count >= 2 {
-            let includeBus = ["corredor", "omsa", "sit", "integrada", "autobus", "guagua"].contains(where: q.contains)
+            let words = Set(q.split { !$0.isLetter && !$0.isNumber }.map(String.init))
+            let includeBus = !words.isDisjoint(with: ["corredor", "omsa", "sit", "integrada", "autobus", "guagua"])
             if let r = route(from: matches[0].station.id, to: matches[1].station.id,
-                             options: RouteOptions(includeBusCorridor: includeBus), in: red) {
+                             options: RouteOptions(requireStepFree: requireStepFree, includeBusCorridor: includeBus), in: red) {
                 return OfflineAnswer(replyText:
-                    "Con mucho gusto. Aquí tienes tu ruta recomendada desde **\(r.origin.officialName)** hasta **\(r.destination.officialName)** (~\(r.totalMinutes) min · **RD$\(r.fareDOP).00**):\n\n" +
+                    "Con mucho gusto. Aquí tienes tu ruta recomendada desde **\(r.origin.officialName)** hasta **\(r.destination.officialName)** (~\(r.totalMinutes) min · **\(r.farePrefix)RD$\(r.fareDOP).00**):\n\n" +
                     "\(formatRouteStepsEs(r, in: red))\n\n" +
                     "• **Resumen del viaje**: \(r.orderedStations.count) paradas (\(r.linesUsed.joined(separator: " → ")))\n" +
-                    "• **Tarifa aplicada**: **RD$\(r.fareDOP).00** — \(r.fareExplanationEs)",
+                    "• **Tarifa aplicada**: **\(r.farePrefix)RD$\(r.fareDOP).00** — \(r.fareExplanationEs)",
                     matchedRoute: r)
+            }
+            if requireStepFree {
+                return OfflineAnswer(replyText: "No encuentro una ruta sin escalones verificada entre esas estaciones.", matchedRoute: nil)
             }
         }
 

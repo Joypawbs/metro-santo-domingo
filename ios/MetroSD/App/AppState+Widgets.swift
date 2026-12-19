@@ -31,7 +31,7 @@ extension AppState {
                                        options: options, in: red) {
             favorite = .init(label: saved?.label ?? t("A \(r.destination.officialName)", "To \(r.destination.officialName)"),
                              originName: r.origin.officialName, destinationName: r.destination.officialName,
-                             fareDOP: r.fareDOP, minutes: r.totalMinutes, lineIds: r.linesUsed,
+                             fareDOP: r.fareDOP, partialFare: r.partialFare, minutes: r.totalMinutes, lineIds: r.linesUsed,
                              lineColorHexes: r.linesUsed.map { red.line($0)?.colorHex ?? "#64748B" },
                              integrated: r.requires90MinTimer, isSaved: saved != nil)
         }

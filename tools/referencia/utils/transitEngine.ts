@@ -216,13 +216,6 @@ export function computeOptimalRoute(
   if (!origin || !destination) return null;
 
   if (originId === destinationId) {
-    const busEndpoint = isBusLine(origin.lineId);
-    const fareInfo = evaluateRouteFare(
-      [origin.lineId],
-      0,
-      includeBusCorridor || busEndpoint,
-      dataset
-    );
     return {
       origin,
       destination,
@@ -231,14 +224,14 @@ export function computeOptimalRoute(
       linesUsed: [origin.lineId],
       internalTransfersCount: 0,
       integratedTurnstileTransfersCount: 0,
-      externalBusCorridorUsed: includeBusCorridor || busEndpoint,
+      externalBusCorridorUsed: false,
       corridorNames: [],
       totalMinutes: 0,
-      fareDOP: fareInfo.fareDOP,
-      fareRuleAppliedId: fareInfo.fareRuleAppliedId,
-      fareExplanationEs: fareInfo.fareExplanationEs,
-      fareExplanationEn: fareInfo.fareExplanationEn,
-      requires90MinTimer: fareInfo.requires90MinTimer,
+      fareDOP: 0,
+      fareRuleAppliedId: 'NO_TRIP',
+      fareExplanationEs: 'Sin desplazamiento.',
+      fareExplanationEn: 'No travel.',
+      requires90MinTimer: false,
       isFullyStepFree: origin.accessibility.stepFreeVerified,
       hasPhasedOrTestingStations: origin.operationalStatus !== 'OPERATIONAL',
     };
@@ -421,6 +414,13 @@ export function computeOptimalRoute(
     dataset
   );
 
+  const feeder = segments.some(s => s.transferType === 'CORREDOR_OMSA_SIT'
+    && !isBusLine(s.fromStation.lineId) && !isBusLine(s.toStation.lineId));
+  if (integratedTurnstileTransfersCount + Number(feeder) > 2) {
+    fareInfo.fareRuleAppliedId = 'SIT_PARTIAL';
+    fareInfo.fareExplanationEs = 'El viaje puede superar las tres entradas en 90 minutos. RD$35 cubre solo la primera ventana. Confirma el total al validar.';
+    fareInfo.fareExplanationEn = 'This trip may exceed three entries in 90 minutes. RD$35 covers only the first window. Confirm the total when validating.';
+  }
   const isFullyStepFree = orderedStations.every((s) => s.accessibility.stepFreeVerified);
   const hasPhasedOrTestingStations = orderedStations.some(
     (s) => s.operationalStatus !== 'OPERATIONAL'
@@ -595,18 +595,20 @@ export function resolveOfflineAssistantQuery(
 
   // Caso emblemático: "¿cómo llego de Los Alcarrizos a la Plaza de la Bandera?"
   if (q.includes('alcarrizos') && (q.includes('plaza de la bandera') || q.includes('luperon'))) {
+    const reverse = q.indexOf(q.includes('plaza de la bandera') ? 'plaza de la bandera' : 'luperon') < q.indexOf('alcarrizos');
+    const a = 'T2_LOS_ALCARRIZOS', b = 'OMSA_LUP_PLAZA_BANDERA';
     const route = computeOptimalRoute(
-      'T2_LOS_ALCARRIZOS',
-      'OMSA_LUP_PLAZA_BANDERA',
+      reverse ? b : a,
+      reverse ? a : b,
       { includeBusCorridor: true },
       dataset
     );
     if (route) {
       return {
         replyText:
-          `Con mucho gusto. Aquí tienes cómo llegar desde **Los Alcarrizos** hasta la **Plaza de la Bandera** (~${route.totalMinutes} min · **RD$${route.fareDOP}.00**):\n\n` +
+          `Con mucho gusto. Aquí tienes cómo llegar desde **${route.origin.officialName}** hasta **${route.destination.officialName}** (~${route.totalMinutes} min · **${route.fareRuleAppliedId === 'SIT_PARTIAL' ? '≥' : ''}RD$${route.fareDOP}.00**):\n\n` +
           `${formatRouteStepsEs(route, dataset)}\n\n` +
-          `• **Tarifa integrada**: tope de **RD$35.00** (hasta tres entradas en **90 minutos** con la misma tarjeta recargable Metro/SIT).\n` +
+          `• **Tarifa integrada**: ${route.fareExplanationEs}\n` +
           `• **Resumen**: ${route.orderedStations.length} paradas (${route.linesUsed.join(' → ')}).`,
         matchedRoute: route,
         isOfflineFallback: true,
@@ -674,13 +676,7 @@ export function resolveOfflineAssistantQuery(
   if (matches.length >= 2) {
     const origin = matches[0].station;
     const dest = matches[1].station;
-    const includeBus =
-      q.includes('corredor') ||
-      q.includes('omsa') ||
-      q.includes('sit') ||
-      q.includes('integrada') ||
-      q.includes('autobus') ||
-      q.includes('guagua');
+    const includeBus = /\b(corredor|omsa|sit|integrada|autobus|guagua)\b/.test(q);
     const route = computeOptimalRoute(
       origin.id,
       dest.id,
@@ -690,10 +686,10 @@ export function resolveOfflineAssistantQuery(
     if (route) {
       return {
         replyText:
-          `Con mucho gusto. Aquí tienes tu ruta recomendada desde **${route.origin.officialName}** hasta **${route.destination.officialName}** (~${route.totalMinutes} min · **RD$${route.fareDOP}.00**):\n\n` +
+          `Con mucho gusto. Aquí tienes tu ruta recomendada desde **${route.origin.officialName}** hasta **${route.destination.officialName}** (~${route.totalMinutes} min · **${route.fareRuleAppliedId === 'SIT_PARTIAL' ? '≥' : ''}RD$${route.fareDOP}.00**):\n\n` +
           `${formatRouteStepsEs(route, dataset)}\n\n` +
           `• **Resumen del viaje**: ${route.orderedStations.length} paradas (${route.linesUsed.join(' → ')})\n` +
-          `• **Tarifa aplicada**: **RD$${route.fareDOP}.00** — ${route.fareExplanationEs}`,
+          `• **Tarifa aplicada**: **${route.fareRuleAppliedId === 'SIT_PARTIAL' ? '≥' : ''}RD$${route.fareDOP}.00** — ${route.fareExplanationEs}`,
         matchedRoute: route,
         isOfflineFallback: true,
       };

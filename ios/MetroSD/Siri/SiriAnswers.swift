@@ -291,6 +291,7 @@ enum SiriAnswers {
         sentences[0] = sentences[0].prefix(1).lowercased() + sentences[0].dropFirst()
         var text = lang.pick("Para ir de \(origin) a \(destination), ", "To go from \(origin) to \(destination), ")
             + sentences.joined(separator: " ")
+        if r.partialFare { return text + " " + r.fareExplanation(lang) }
         text += lang.pick(" En total son unos \(r.totalMinutes) minutos y el pasaje cuesta \(pesos(r.fareDOP)).",
                           " It takes about \(r.totalMinutes) minutes in total and the fare is \(pesos(r.fareDOP)).")
         if r.requires90MinTimer {
@@ -309,6 +310,7 @@ enum SiriAnswers {
 
     static func fare(_ r: TransitRoute, in red: TransitNetwork, lang: Lang) -> String {
         let origin = spokenName(r.origin), destination = spokenName(r.destination)
+        if r.partialFare || r.segments.isEmpty { return r.fareExplanation(lang) }
         let amount = pesos(r.fareDOP)
         if origin == destination {
             return lang.pick("Ya estás en \(destination), así que no hay viaje que pagar. Un pasaje cuesta \(amount).",

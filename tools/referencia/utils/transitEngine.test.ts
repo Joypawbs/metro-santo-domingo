@@ -179,3 +179,20 @@ test('All 12 SIT and OMSA corridors either have an officialSource when VERIFIED 
   }
 });
 
+
+test('Sentido, palabra SIT y viaje sin desplazamiento', () => {
+  const back = resolveOfflineAssistantQuery('De Plaza de la Bandera a Los Alcarrizos').matchedRoute;
+  assert.equal(back?.origin.id, 'OMSA_LUP_PLAZA_BANDERA');
+  assert.equal(back?.destination.id, 'T2_LOS_ALCARRIZOS');
+  const q = 'Necesito ir de Mamá Tingó a Gregorio Urbano Gilbert';
+  assert.equal(resolveOfflineAssistantQuery(q).matchedRoute?.fareDOP, 20);
+  assert.equal(resolveOfflineAssistantQuery(q + ' en SIT.').matchedRoute?.fareDOP, 35);
+  const id = 'OMSA_LIN_FERIA';
+  assert.equal(computeOptimalRoute(id, id, {includeBusCorridor: true})?.fareDOP, 0);
+});
+
+test('Un cuarto acceso posible deja el importe total sin confirmar', () => {
+  const r = computeOptimalRoute('L1_MAMA_TINGO', 'T2_LOS_ALCARRIZOS', {includeBusCorridor: true});
+  assert.equal(r?.integratedTurnstileTransfersCount, 3);
+  assert.equal(r?.fareRuleAppliedId, 'SIT_PARTIAL');
+});

@@ -461,6 +461,8 @@ final class AppState: ObservableObject {
 
     /// Privacidad: borra lo que la persona guardó (las preferencias de idioma y tema se quedan)
     func eraseAll() {
+        originId = "T2_LOS_ALCARRIZOS"
+        destinationId = "L1_AMIN_ABEL"
         cards = []
         selectedCardId = nil
         activity = []

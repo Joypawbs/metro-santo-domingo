@@ -346,7 +346,7 @@ private struct Bubble: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(r.origin.officialName) → \(r.destination.officialName)")
                                     .font(.subheadline.bold()).lineLimit(1)
-                                Text("\(Money.rd(r.fareDOP)) · ~\(r.totalMinutes) min · \(r.linesUsed.joined(separator: " → "))")
+                                Text("\(r.farePrefix + Money.rd(r.fareDOP)) · ~\(r.totalMinutes) min · \(r.linesUsed.joined(separator: " → "))")
                                     .font(.caption).foregroundStyle(Brand.subtle).lineLimit(1)
                             }
                             Spacer()

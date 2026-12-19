@@ -42,6 +42,7 @@ struct WidgetSnapshot: Codable, Hashable, Sendable {
         var originName: String
         var destinationName: String
         var fareDOP: Int
+        var partialFare: Bool? = nil
         var minutes: Int
         var lineIds: [String]
         var lineColorHexes: [String]
