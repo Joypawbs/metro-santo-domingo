@@ -377,8 +377,8 @@ struct FareItem: Hashable, Sendable {
 }
 
 struct FareBreakdown: Hashable, Sendable {
-    let items: [FareItem]
     var partial: Bool = false
+    let items: [FareItem]
     let totalDOP: Int
     let integrated: Bool
     /// Costo por viaje con los planes del Metro (no aplican si el viaje integra)
