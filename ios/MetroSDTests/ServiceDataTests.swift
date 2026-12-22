@@ -226,19 +226,32 @@ final class ServiceDataTests: XCTestCase {
         XCTAssertEqual(alert?.kind, .notice(.closure))
     }
 
-    func testSyncAcceptsOnlyNewerUsableData() {
-        let newer = variant { $0["version"] = "2026.12.15-2" }
+    func testSyncAcceptsOnlyNewerUsableData() throws {
+        // Incrementa la revisión del feed empaquetado (yyyy.MM.dd-revisión)
+        // para no depender de una fecha concreta de servicio.json.
+        let parts = data.version.split(separator: "-", maxSplits: 1)
+        XCTAssertEqual(parts.count, 2)
+        let revision = try XCTUnwrap(parts.count == 2 ? Int(parts[1]) : nil,
+                                     "Versión de servicio inválida: \(data.version)")
+        let (nextRevision, overflow) = revision.addingReportingOverflow(1)
+        XCTAssertFalse(overflow, "No se puede incrementar la revisión del feed")
+        let newerVersion = "\(parts[0])-\(nextRevision)"
+
+        let newer = variant { $0["version"] = newerVersion }
         XCTAssertTrue(ServiceSync.accepts(service: newer, over: data, red: red))
         XCTAssertFalse(ServiceSync.accepts(service: data, over: newer, red: red))
         XCTAssertFalse(ServiceSync.accepts(service: data, over: data, red: red))
-        let futureSchema = variant { $0["version"] = "2027.01.01-1"; $0["schema"] = ServiceData.supportedSchema + 1 }
+
+        let futureSchema = variant { $0["version"] = newerVersion; $0["schema"] = ServiceData.supportedSchema + 1 }
+        XCTAssertTrue(futureSchema.isNewer(than: data))
         XCTAssertFalse(ServiceSync.accepts(service: futureSchema, over: data, red: red))
         let unknownLine = variant { o in
-            o["version"] = "2027.01.01-1"
+            o["version"] = newerVersion
             var lines = o["lines"] as! [[String: Any]]
             lines[0]["lineId"] = "L9"
             o["lines"] = lines
         }
+        XCTAssertTrue(unknownLine.isNewer(than: data))
         XCTAssertFalse(ServiceSync.accepts(service: unknownLine, over: data, red: red))
         XCTAssertFalse(ServiceSync.accepts(network: red, over: red), "misma fecha de verificación: no se reemplaza")
     }
