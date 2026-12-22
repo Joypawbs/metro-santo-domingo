@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "version": "2026.12.15-1",
+ "version": "2026.12.22-1",
  "verifiedAt": "2026-12-15",
  "staleAfterDays": 60,
  "lines": [
@@ -380,7 +380,9 @@
   "noteEs": "Piloto fase 1: carril exclusivo de tarifa integrada con Visa o Mastercard sin contacto, Apple Pay o Google Pay. En ese carril no se acepta la tarjeta del Metro, SD Go ni efectivo.",
   "noteEn": "Pilot phase 1: dedicated integrated-fare lane for contactless Visa or Mastercard, Apple Pay or Google Pay. That lane doesn't take the Metro card, SD Go or cash."
  },
- "notices": [],
+ "notices": [
+  {"id":"horario-navidad-2026","severity":"warning","lineIds":["L1","L2","L2C","T1","T2"],"titleEs":"Horario especial de Navidad y Año Nuevo","titleEn":"Christmas and New Year service hours","bodyEs":"24 y 31 de diciembre: Metro y teleféricos de Santo Domingo y Los Alcarrizos, 5:30 a. m. a 8:00 p. m. 25 de diciembre y 1 de enero: Metro, 8:00 a. m. a 10:00 p. m.; teleféricos, apertura a las 8:00 a. m. Confirma su cierre con la EMT. En estas fechas, no te guíes por los horarios habituales ni las estimaciones de la app.","bodyEn":"December 24 and 31: Metro and Santo Domingo/Los Alcarrizos cable cars, 5:30 AM to 8:00 PM. December 25 and January 1: Metro, 8:00 AM to 10:00 PM; cable cars open at 8:00 AM. Confirm their closing time with EMT. On these dates, do not rely on the app’s usual hours or estimates.","startsAt":"2026-12-22T00:00:00-04:00","endsAt":"2027-01-02T00:00:00-04:00","sourceUrl":"https://www.diariolibre.com/actualidad/ciudad/2026/12/21/nuevos-horarios-para-el-metro-y-telefericos-para-fin-de-ano/3755497"}
+ ],
  "holidays": [
   "2026-12-25",
   "2027-01-01",
