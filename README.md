@@ -56,6 +56,10 @@ La app incluye una copia de la red. Cuando hay conexión, comprueba si existen a
 - [Preparar el entorno y ejecutar pruebas](CONTRIBUTING.md) · [Arquitectura de iOS](docs/swift-nativo.md) · [Proxy opcional de Gemini](proxy/README.md)
 - [Notas de versión](docs/notas-de-version/) · [Auditoría de rutas y tarifas de la versión 1.3.1](docs/auditoria-v1.3.1.md)
 
+## Créditos
+
+[Joypawbs](https://github.com/Joypawbs) desarrolla y mantiene Movilízate RD. [Codex de OpenAI](https://openai.com/codex/) colaboró en la [documentación y las guías de contribución](https://github.com/Joypawbs/metro-santo-domingo/commit/88e90a8c94022c72e93521b67df87ebf74492c8d), la elaboración del diagrama de ruta y la ejecución de las pruebas del motor de referencia y del proxy.
+
 ## Licencia
 
 El código fuente del proyecto se distribuye bajo la [licencia MIT](LICENSE).
