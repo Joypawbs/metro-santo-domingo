@@ -70,3 +70,9 @@ Las coordenadas de las estaciones del Metro salen del nodo de cada estación en 
 ## Origen
 
 Creada en [Google AI Studio](https://ai.studio/apps/ab946084-b56c-4087-910b-9b926287050a) como app web, migrada a este repositorio y portada a Swift nativo.
+
+## Licencia
+
+El código fuente del proyecto se distribuye bajo la [licencia MIT](LICENSE).
+
+Los datos de [OpenStreetMap](https://www.openstreetmap.org/copyright) (© colaboradores de OpenStreetMap), incluidos los que se usan para los trazados y las coordenadas de las estaciones, se rigen por la [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Las marcas, los logotipos y otros recursos de terceros conservan sus propias condiciones de uso.
