@@ -1,8 +1,8 @@
 name: iOS Swift (compilar, pruebas y capturas)
 
 # App de iOS en Swift nativo (ios/). Genera los casos de referencia con el motor TypeScript de
-# referencia (tools/referencia/), compila, corre las pruebas de paridad y saca una captura de cada
-# pestaña (artefacto "capturas-swift").
+# referencia (tools/referencia/) y corre las pruebas de paridad. Capturas y empaquetado
+# se ejecutan en jobs separados; se omiten en PRs que solo modifican servicio.json.
 
 on:
   push:
@@ -49,12 +49,45 @@ jobs:
             python3 -c 'import json;d=json.load(open("/tmp/g.json"));print("  ", d.get("error") or "ok")' || true
           done
 
+  # Solo omitimos trabajos opcionales si el diff de un PR contiene exactamente
+  # una modificación del feed. Ante cualquier error, ejecutamos la CI completa.
+  cambios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      solo_datos: ${{ steps.diff.outputs.solo_datos }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Comprobar cambios del PR
+        id: diff
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 - <<'PY'
+          import os, subprocess
+          solo_datos = False
+          if os.environ["EVENT_NAME"] == "pull_request":
+              try:
+                  diff = subprocess.check_output([
+                      "git", "diff", "--name-status", "--no-renames", "-z",
+                      os.environ["BASE_SHA"] + "..." + os.environ["HEAD_SHA"], "--"
+                  ])
+                  solo_datos = diff == b"M\0ios/MetroSD/Resources/servicio.json\0"
+              except (OSError, subprocess.CalledProcessError):
+                  print("::warning::No se pudo verificar el diff: se ejecutará la CI completa")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write("solo_datos=" + str(solo_datos).lower() + "\n")
+          PY
+
   compilar:
     runs-on: xcode-27
     timeout-minutes: 60
     env:
       METRO_PROXY_URL: ${{ vars.METRO_PROXY_URL }}
-      BUNDLE: com.joypawbs.metrosd
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -101,12 +134,61 @@ jobs:
             exit 1
           fi
           APP=$(find build/dd/Build/Products -name MetroSD.app -maxdepth 3 | head -1)
-          echo "APP=$PWD/$APP" >> "$GITHUB_ENV"
           echo "Asistente: proxy en la app: $(/usr/libexec/PlistBuddy -c "Print :MetroProxyURL" "$APP/Info.plist" 2>/dev/null || echo ninguno)"
           if grep -rqE 'AIza[0-9A-Za-z_-]{35}' "$APP"; then echo "::error::La app lleva una clave de Google"; exit 1; fi
           [ -d "$APP/PlugIns/MetroSDWidgets.appex" ] || { echo "::error::Falta la extensión de widgets en la app"; exit 1; }
+
+  # La compilación de prueba y las capturas tienen relojes independientes.
+  # Se reconstruye en el runner del simulador para no hacer depender compilar
+  # de la transferencia de artefactos ni de la disponibilidad del simulador.
+  capturas:
+    needs: [compilar, cambios]
+    if: ${{ !cancelled() && needs.compilar.result == 'success' && needs.cambios.outputs.solo_datos != 'true' && inputs.solo_pruebas != true }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      METRO_PROXY_URL: ${{ vars.METRO_PROXY_URL }}
+      BUNDLE: com.joypawbs.metrosd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Datos y casos de referencia desde el motor de referencia
+        run: |
+          npm ci
+          npx tsx tools/exportar-datos.ts
+          git diff --stat -- ios/MetroSD/Resources/red.json
+      - name: Generar el proyecto
+        working-directory: ios
+        run: |
+          brew install xcodegen >/dev/null
+          xcodegen generate
+          # XcodeGen aún no marca el ícono por capas (Icon Composer) con su tipo de archivo
+          perl -0pi -e 's/(isa = PBXFileReference;)[^}]*?(path = AppIcon\.icon;)/$1 lastKnownFileType = folder.iconcomposer.icon; $2/g' MetroSD.xcodeproj/project.pbxproj
+      - name: Elegir simulador
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          c=[x for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")]
+          c.sort(key=lambda x: ("Pro" in x["name"], x["name"]))
+          print(c[0]["udid"])')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Compilar app del simulador
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project MetroSD.xcodeproj -scheme MetroSD -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 \
+            || { grep -E "error:" build.log | sed 's|.*/ios/||' | sort -u | head -60; exit 1; }
+          APP=$(find build/dd/Build/Products -name MetroSD.app -maxdepth 3 | head -1)
+          [ -d "$APP" ] || { echo "::error::No se encontró la app del simulador"; exit 1; }
+          echo "APP=$PWD/$APP" >> "$GITHUB_ENV"
       - name: Capturas de cada pestaña
-        if: inputs.solo_pruebas != true
+        timeout-minutes: 25
         run: |
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
@@ -193,8 +275,43 @@ jobs:
           shot hoja_salidas_oscuro -tab mapa -sinRed -hora "$PICO" -estacion L1_JUAN_PABLO_DUARTE -abrir estacion
           xcrun simctl ui "$UDID" appearance "${{ inputs.apariencia || 'light' }}"
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i metrosd && echo "::warning::La app se cerró (ver .ips)" || echo "Sin cierres"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-swift
+          # El registro completo no se sube: nada que pueda contener la clave
+          path: capturas/*.png
+          retention-days: 7
+          if-no-files-found: warn
+
+  # La IPA de prueba no afecta el resultado del job compilar. El release
+  # oficial sigue usando release.yml.
+  ipa:
+    needs: [compilar, cambios]
+    if: ${{ !cancelled() && needs.compilar.result == 'success' && needs.cambios.outputs.solo_datos != 'true' && inputs.solo_pruebas != true }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      METRO_PROXY_URL: ${{ vars.METRO_PROXY_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Datos y casos de referencia desde el motor de referencia
+        run: |
+          npm ci
+          npx tsx tools/exportar-datos.ts
+          git diff --stat -- ios/MetroSD/Resources/red.json
+      - name: Generar el proyecto
+        working-directory: ios
+        run: |
+          brew install xcodegen >/dev/null
+          xcodegen generate
+          # XcodeGen aún no marca el ícono por capas (Icon Composer) con su tipo de archivo
+          perl -0pi -e 's/(isa = PBXFileReference;)[^}]*?(path = AppIcon\.icon;)/$1 lastKnownFileType = folder.iconcomposer.icon; $2/g' MetroSD.xcodeproj/project.pbxproj
       - name: IPA sin firmar (igual que el release, con la extensión de widgets)
-        if: inputs.solo_pruebas != true
         working-directory: ios
         run: |
           set -o pipefail
@@ -203,10 +320,3 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build-device.log 2>&1 \
             || { grep -E "error:" build-device.log | sed 's|.*/ios/||' | sort -u | head -60; exit 1; }
           scripts/empaquetar-ipa.sh build/device/Build/Products/Release-iphoneos/MetroSD.app build/MetroSD-pr-ios-sin-firmar.ipa
-      - uses: actions/upload-artifact@v4
-        if: always() && inputs.solo_pruebas != true
-        with:
-          name: capturas-swift
-          # El registro completo no se sube: nada que pueda contener la clave
-          path: capturas/*.png
-          retention-days: 7
