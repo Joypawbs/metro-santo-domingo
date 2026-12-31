@@ -1,0 +1,28 @@
+name: Corregir datos de transporte
+description: Informa de un cambio de horario, parada, tarifa, recorrido o accesibilidad.
+title: "[Datos] "
+body:
+  - type: markdown
+    attributes:
+      value: Usa nombres de estaciones o paradas públicas. Evita compartir direcciones personales.
+  - type: input
+    id: tramo
+    attributes:
+      label: Línea, estación o servicio
+      placeholder: "Ejemplo: Línea 1, estación Mamá Tingó"
+    validations:
+      required: true
+  - type: textarea
+    id: cambio
+    attributes:
+      label: ¿Qué muestra la app y qué debería mostrar?
+      description: Incluye la fecha y el sentido del recorrido si aplica. Para un cierre temporal, indica cuándo termina si lo sabes.
+    validations:
+      required: true
+  - type: textarea
+    id: fuente
+    attributes:
+      label: ¿Cómo lo comprobaste?
+      description: Comparte una fuente pública o explica cuándo y dónde lo observaste.
+    validations:
+      required: true

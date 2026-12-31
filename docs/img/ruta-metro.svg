@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="254" viewBox="0 0 800 254" role="img" aria-labelledby="title desc">
+  <title id="title">De Mamá Tingó a Concepción Bona</title>
+  <desc id="desc">Nueve tramos por la línea 1, transbordo interno en Juan Pablo Duarte y diez tramos por la línea 2. Estimación del motor de referencia de Movilízate RD.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".45">
+      <stop stop-color="#082743"/><stop offset="1" stop-color="#064047"/>
+    </linearGradient>
+    <circle id="stop" r="3.4" fill="#fff"/>
+  </defs>
+  <rect width="800" height="254" rx="26" fill="url(#bg)"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#fff">
+    <text x="32" y="47" font-size="24" font-weight="bold">51 min aprox.</text>
+    <text x="768" y="47" font-size="25" text-anchor="end" font-weight="bold">RD$20</text>
+    <path d="M32 69H768" stroke="#98cddd" stroke-opacity=".35"/>
+    <g text-anchor="middle" font-size="20" font-weight="bold">
+      <rect x="187" y="88" width="58" height="32" rx="16" fill="#7cccff"/>
+      <text x="216" y="111" fill="#082743">L1</text>
+      <rect x="545" y="88" width="58" height="32" rx="16" fill="#67ead0"/>
+      <text x="574" y="111" fill="#08373b">L2</text>
+    </g>
+    <path d="M45 146H385" stroke="#43a7f5" stroke-width="12"/>
+    <path d="M385 146H755" stroke="#19b798" stroke-width="12"/>
+    <g transform="translate(0 146)">
+      <use href="#stop" x="83"/><use href="#stop" x="121"/><use href="#stop" x="158"/><use href="#stop" x="196"/>
+      <use href="#stop" x="234"/><use href="#stop" x="272"/><use href="#stop" x="309"/><use href="#stop" x="347"/>
+      <use href="#stop" x="422"/><use href="#stop" x="459"/><use href="#stop" x="496"/><use href="#stop" x="533"/>
+      <use href="#stop" x="570"/><use href="#stop" x="607"/><use href="#stop" x="644"/><use href="#stop" x="681"/><use href="#stop" x="718"/>
+      <circle cx="45" r="13" stroke="#43a7f5" stroke-width="6"/>
+      <circle cx="755" r="13" stroke="#19b798" stroke-width="6"/>
+      <rect x="362" y="-15" width="46" height="30" rx="15" stroke="#062b3a" stroke-width="4"/>
+      <circle cx="377" r="6" fill="#0055a5"/><circle cx="393" r="6" fill="#138563"/>
+    </g>
+    <g font-size="24" font-weight="bold">
+      <text x="32" y="199">Mamá Tingó</text>
+      <text x="385" y="199" text-anchor="middle">Juan Pablo Duarte</text>
+      <text x="768" y="199" text-anchor="end">Concepción Bona</text>
+    </g>
+    <g font-size="20" fill="#bde1ec">
+      <text x="32" y="228">Origen</text>
+      <text x="385" y="228" text-anchor="middle">Cambio interno</text>
+      <text x="768" y="228" text-anchor="end">Destino</text>
+    </g>
+  </g>
+</svg>

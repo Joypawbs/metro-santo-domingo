@@ -1,0 +1,26 @@
+name: Reportar un fallo
+description: Describe un problema de la app o un resultado inesperado del planificador.
+title: "[Fallo] "
+body:
+  - type: markdown
+    attributes:
+      value: Este informe será público. Oculta tu ubicación exacta, tarjetas, claves y demás datos personales.
+  - type: input
+    id: entorno
+    attributes:
+      label: Versión de la app, modelo de iPhone y versión de iOS
+      placeholder: "Ejemplo: Movilízate RD 1.3.1, iPhone 13, iOS 27"
+  - type: textarea
+    id: pasos
+    attributes:
+      label: ¿Cómo se reproduce?
+      description: Indica la pestaña, los pasos y, si afecta a una ruta, las estaciones y opciones seleccionadas.
+    validations:
+      required: true
+  - type: textarea
+    id: resultado
+    attributes:
+      label: ¿Qué pasó y qué esperabas que pasara?
+      description: Si el problema depende de la conexión o del idioma, indícalo aquí.
+    validations:
+      required: true

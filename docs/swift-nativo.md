@@ -1,25 +1,34 @@
-# Metro SD en Swift nativo
+# Movilízate RD en Swift
 
-La app de iOS vive en `ios/`: es 100 % SwiftUI, usa Liquid Glass (iOS 26) y se genera con XcodeGen.
-El proyecto es solo iOS: la web (React PWA y `server.ts`) se retiró. De ella queda únicamente el motor
-TypeScript con los datos oficiales, en `tools/referencia/`, que es la **especificación**:
-`tools/exportar-datos.ts` exporta los datos oficiales a `ios/MetroSD/Resources/red.json` y genera en CI
-los casos de referencia (`golden.json`) que los tests de Swift deben reproducir exactamente.
-La tabla "Paridad con la web" queda como registro de cómo se portó cada función.
+[Inicio](../README.md) · [Compilación y pruebas](../CONTRIBUTING.md) · [Privacidad](privacidad.md)
+
+**Movilízate RD** es el nombre de la app en el iPhone. **MetroSD** identifica el esquema de Xcode, los destinos de prueba y los archivos IPA.
+
+La interfaz usa SwiftUI con [adaptaciones por versión de iOS](../ios/MetroSD/UI/Kit/Compat.swift). En iOS 26 y posteriores usa Liquid Glass. El [proyecto de XcodeGen](../ios/project.yml) define la app, los widgets y las pruebas.
+
+El proyecto [comenzó como aplicación web en Google AI Studio](https://ai.studio/apps/ab946084-b56c-4087-910b-9b926287050a). La web y su servidor se retiraron. El [motor TypeScript](../tools/referencia/) sigue siendo la referencia para el cálculo de rutas. El [exportador](../tools/exportar-datos.ts) genera los datos de red y los casos que compara [GoldenTests](../ios/MetroSDTests/GoldenTests.swift) con el motor Swift.
 
 ## Decisiones
 
 | Tema | Decisión |
 |---|---|
 | Mapa | **MapKit**: sin API key, y sus controles ya traen Liquid Glass. Se elimina el modo dual Google Maps / OpenStreetMap. |
-| Asistente | **Gemini a través del proxy** de `proxy/` (Cloudflare Worker), que guarda la clave; la app solo lleva la URL (`METRO_PROXY_URL`). Mismos modelos y la misma instrucción de sistema que `server.ts`. |
+| Asistente | **Gemini a través del proxy** de `proxy/` (Cloudflare Worker), que guarda la clave; la app solo lleva la URL (`METRO_PROXY_URL`). La app prepara la consulta y puede responder en local si el proxy no está disponible. |
 | Logo | Logos del Metro (la M, sin la palabra METRO) y del Teleférico (la góndola), que dio el dueño del proyecto, vectorizados en `ios/marca/`. La app dice en Ajustes que **no es oficial** y no está afiliada a OPRET ni a FITRAM. |
 | Datos inventados | No se inventan. La billetera empieza **vacía**: tú agregas tus tarjetas con el saldo que conoces. El pago NFC se marca como **simulación**, porque una app sin firmar no puede leer tarjetas reales. |
 | Nube | Se elimina Firebase (inicio de sesión con Google y Firestore). Las rutas guardadas, los reportes y el historial se guardan solo en el teléfono. |
 | Identificador | `com.joypawbs.metrosd`, que no se presenta como del gobierno. |
-| Datos actualizables | `ios/MetroSD/Resources/servicio.json` (horarios, intervalos por franja, tarifas, estaciones con pago bancario, avisos) con versión y fuentes. La app lee la copia de `main` por el raw de GitHub y solo la usa si es más nueva y válida; si no, la última copia buena o la empaquetada. `red.json` se actualiza igual y se aplica en el siguiente arranque. Cada dato dice si es oficial, de la EMT en prensa o estimado; nada es posición en vivo. Para publicar un cambio: editar `servicio.json`, subir `version` y `verifiedAt`, y unir a `main`. |
+| Datos actualizables | `ios/MetroSD/Resources/servicio.json` (horarios, intervalos por franja, tarifas, estaciones con pago bancario, avisos) con versión y fuentes. La app lee la copia de `main` por el raw de GitHub y solo la usa si es más nueva y válida; si no, la última copia buena o la empaquetada. `red.json` se actualiza igual y se aplica en el siguiente arranque. Cada dato dice si es oficial, de la EMT en prensa o estimado; nada es posición en vivo. Ver la [guía para publicar datos](../CONTRIBUTING.md#publicar-correcciones-de-datos). |
+
+## Trazado de las líneas
+
+El mapa usa MapKit en SwiftUI desde iOS 17 y `MKMapView` en iOS 16. El [generador](../tools/trazados/generar.py) obtiene vías, cables y calles de [OpenStreetMap](https://www.openstreetmap.org/copyright) (© colaboradores de OpenStreetMap, ODbL). Para los tramos de autobús sin una ruta en OSM, calcula un recorrido por calles con OSRM.
+
+Las paradas proceden de [red.json](../ios/MetroSD/Resources/red.json) y la geometría de [trazados.json](../ios/MetroSD/Resources/trazados.json). Si una estación se aleja más de 60 m de su trazado, [la app](../ios/MetroSD/Domain/Trazados.swift) usa segmentos rectos en esa línea hasta que se regenere la geometría.
 
 ## Paridad con la web
+
+Esta tabla documenta la migración original. Para comprobar el comportamiento actual, consulta el [código de iOS](../ios/MetroSD/) y la [política de privacidad](privacidad.md).
 
 | Función web | En Swift | Estado |
 |---|---|---|
