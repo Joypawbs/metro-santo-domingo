@@ -24,6 +24,10 @@ on:
         type: choice
         options: [normal, capturas, capturas_y_pruebas]
         default: normal
+      comparar_con:
+        description: "Commit de referencia opcional para las capturas del antes"
+        type: string
+        default: ""
 
 concurrency:
   group: ios-swift-${{ github.ref }}-${{ inputs.revision_visual || 'normal' }}
@@ -32,25 +36,36 @@ concurrency:
 jobs:
   visual:
     if: inputs.revision_visual == 'capturas' || inputs.revision_visual == 'capturas_y_pruebas'
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(inputs.comparar_con && '["actual","antes"]' || '["actual"]') }}
     runs-on: xcode-27
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: matrix.version == 'antes'
+        with:
+          ref: ${{ inputs.comparar_con }}
+          path: referencia
+          persist-credentials: false
       - name: Compilar para el simulador
-        working-directory: ios
+        working-directory: ${{ matrix.version == 'antes' && 'referencia/ios' || 'ios' }}
         run: |
           set -eo pipefail
           UDID=$(xcrun simctl list devices available -j | python3 -c '
           import json,sys
           devices = json.load(sys.stdin)["devices"]
           phones = [(int(k.split("iOS-")[1].split("-")[0]), x) for k, v in devices.items()
-                    if "iOS-" in k for x in v if x["name"].startswith("iPhone")]
-          _, phone = max(phones, key=lambda p: (p[0], "Pro" not in p[1]["name"], p[1]["name"]))
+                    if "iOS-" in k for x in v if x["name"].startswith("iPhone") and "Duo" not in x["name"]]
+          _, phone = max(phones, key=lambda p: (p[0], p[1]["name"] == "iPhone 17", "Pro" not in p[1]["name"], p[1]["name"]))
           print(phone["udid"])')
           echo "UDID=$UDID" >> "$GITHUB_ENV"
-          xcrun simctl boot "$UDID" || true
           brew install xcodegen >/dev/null
           xcodegen generate
           perl -0pi -e 's/(isa = PBXFileReference;)[^}]*?(path = AppIcon\.icon;)/$1 lastKnownFileType = folder.iconcomposer.icon; $2/g' MetroSD.xcodeproj/project.pbxproj
@@ -58,8 +73,9 @@ jobs:
             -destination "id=$UDID" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build \
             | tee build.log | grep -E 'error:|warning:|BUILD (FAILED|SUCCEEDED)'
       - name: Instalar en el simulador
-        working-directory: ios
+        working-directory: ${{ matrix.version == 'antes' && 'referencia/ios' || 'ios' }}
         run: |
+          xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" build/dd/Build/Products/Debug-iphonesimulator/MetroSD.app
       - name: Capturar las pestañas en español
@@ -67,14 +83,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: interfaz-clara
+          name: ${{ matrix.version == 'antes' && 'interfaz-antes' || 'interfaz-clara' }}
           path: capturas/light/*.png
           retention-days: 7
       - name: Revisar modo oscuro y texto grande
-        if: inputs.revision_visual == 'capturas_y_pruebas'
+        if: matrix.version == 'actual'
         run: bash ios/scripts/revision-visual.sh dark
       - uses: actions/upload-artifact@v4
-        if: always() && inputs.revision_visual == 'capturas_y_pruebas'
+        if: always() && matrix.version == 'actual'
         with:
           name: interfaz-oscura
           path: capturas/dark/*.png
@@ -136,7 +152,7 @@ jobs:
           UDID=$(xcrun simctl list devices available -j | python3 -c '
           import json,sys
           d=json.load(sys.stdin)["devices"]
-          c=[x for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")]
+          c=[x for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone") and "Duo" not in x["name"]]
           c.sort(key=lambda x: ("Pro" in x["name"], x["name"]))
           print(c[0]["udid"])')
           echo "UDID=$UDID" >> "$GITHUB_ENV"
