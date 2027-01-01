@@ -232,6 +232,15 @@ struct FrequentShortcut: Codable, Hashable, Identifiable, Sendable {
     let labelEn: String
     var originId: String
     var destinationId: String
+    // Las versiones anteriores solo guardaban los extremos del trayecto.
+    var stepFree: Bool? = nil
+    var busCorridor: Bool? = nil
+
+    func matches(origin: String, destination: String, options: RouteOptions) -> Bool {
+        originId == origin && destinationId == destination
+            && (stepFree == nil || stepFree == options.requireStepFree)
+            && (busCorridor ?? false) == options.includeBusCorridor
+    }
 
     var symbol: String {
         switch id { case .casa: "house.fill"; case .trabajo: "briefcase.fill"; case .universidad: "graduationcap.fill" }

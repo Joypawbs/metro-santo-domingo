@@ -16,6 +16,8 @@ struct BilleteraView: View {
     @State private var showAddCard = false
     @State private var editingCard: WalletCard?
     @State private var confirmDelete: WalletCard?
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var cardHeight: CGFloat = 215
 
     var body: some View {
         ScrollView {
@@ -102,12 +104,15 @@ struct BilleteraView: View {
             }
         }
         .tabViewStyle(.page(indexDisplayMode: app.cards.count > 1 ? .always : .never))
-        .frame(height: 215)
+        .frame(height: max(215, cardHeight) + (app.cards.count > 1 ? Space.l : 0))
     }
 
     private var cardActions: some View {
-        GlassGroup(spacing: 8) {
-            HStack(spacing: 8) {
+        let layout = typeSize >= .xLarge
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return GlassGroup(spacing: 8) {
+            layout {
                 Button { app.sheet = .nfc } label: {
                     Label(app.t("Registrar pasaje", "Log ride"), systemImage: "checkmark.circle.fill").frame(maxWidth: .infinity)
                 }
@@ -119,9 +124,7 @@ struct BilleteraView: View {
                     .adaptiveGlassButton()
                 }
             }
-            // Los dos botones a la misma altura: el texto se achica un poco antes de partirse
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .multilineTextAlignment(.center)
             .controlSize(.large)
         }
     }
@@ -165,13 +168,18 @@ struct BilleteraView: View {
 struct CardFace: View {
     let card: WalletCard
     @EnvironmentObject private var app: AppState
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let c = card.theme.colors
         let shape = RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
         let single = max(1, app.service.fares.metroSingleDOP)
-        let trips = Int(card.balanceDOP / Double(single))
+        let balance = WalletLogic.normalizedBalance(card.balanceDOP)
+        let trips = Int(balance / Double(single))
         let tripsLabel = trips == 1 ? app.t("1 viaje", "1 trip") : app.t("\(trips) viajes", "\(trips) trips")
+        let stacked = typeSize >= .xxLarge
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
+                             : AnyLayout(HStackLayout(alignment: .lastTextBaseline))
 
         VStack(alignment: .leading) {
             HStack {
@@ -186,26 +194,26 @@ struct CardFace: View {
                     .padding(.trailing, 28)
             }
             Spacer()
-            Text(card.title).font(.headline)
+            Text(card.title).font(.headline).lineLimit(2)
             Text(card.type.subtitle(app.lang)).font(.caption).opacity(0.92)
-            HStack(alignment: .lastTextBaseline) {
+            layout {
                 if card.type == .bank {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(app.t("Sin saldo en app", "Balance not tracked")).font(.caption2).opacity(0.92)
                         Text(app.t("Pago sin contacto", "Contactless tap")).font(.title3.bold())
                     }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 0) {
+                    if !stacked { Spacer() }
+                    VStack(alignment: stacked ? .leading : .trailing, spacing: 0) {
                         Text("Apple Pay / EMV").font(.caption.bold())
                         Text(card.maskedSerial).font(.caption.weight(.semibold)).monoCompat()
                     }
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(app.t("Saldo anotado", "Recorded balance")).font(.caption2).opacity(0.92)
-                        Text(Money.rd(card.balanceDOP)).font(.title.bold()).monospacedDigit().contentTransition(.numericText())
+                        Text(Money.rd(balance)).font(.title.bold()).monospacedDigit().contentTransition(.numericText())
                     }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 0) {
+                    if !stacked { Spacer() }
+                    VStack(alignment: stacked ? .leading : .trailing, spacing: 0) {
                         Text(tripsLabel).font(.caption.bold())
                         Text(card.maskedSerial).font(.caption.weight(.semibold)).monoCompat()
                     }
@@ -382,7 +390,7 @@ struct AddCardSheet: View {
         let preview = WalletLogic.newCard(title: title, last4: last4, type: type, theme: theme, balance: balance, lang: app.lang)
         NavigationStack {
             Form {
-                Section { CardFace(card: preview).frame(height: 200).listRowInsets(EdgeInsets()).listRowBackground(Color.clear) }
+                Section { CardFace(card: preview).frame(minHeight: 200).listRowInsets(EdgeInsets()).listRowBackground(Color.clear) }
                 Section {
                     TextField(app.t("Nombre (ej. Mi tarjeta Metro)", "Name (e.g. My Metro card)"), text: $title)
                     TextField(app.t("Últimos 4 dígitos", "Last 4 digits"), text: $last4)
@@ -405,6 +413,9 @@ struct AddCardSheet: View {
                                 .multilineTextAlignment(.trailing)
                                 .focused($fieldFocused)
                         }
+                        if !WalletLogic.validBalance(balance) {
+                            Text(app.t("Revisa el saldo ingresado.", "Check the balance you entered.")).foregroundStyle(Brand.danger)
+                        }
                     }
                 } footer: {
                     Text(type == .bank
@@ -423,7 +434,7 @@ struct AddCardSheet: View {
                         app.addCard(WalletLogic.newCard(title: title, last4: last4, type: type, theme: theme, balance: balance, lang: app.lang))
                         dismiss()
                     }
-                    .disabled(last4.filter(\.isNumber).isEmpty)
+                    .disabled(last4.filter(\.isNumber).isEmpty || (type != .bank && !WalletLogic.validBalance(balance)))
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
@@ -459,12 +470,12 @@ struct EditCardSheet: View {
             id: card.id, type: type,
             title: title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? app.t("Mi Tarjeta SIT", "My SIT Card") : title,
             last4: last4.filter(\.isNumber).isEmpty ? card.last4 : String(last4.filter(\.isNumber).suffix(4)),
-            balanceDOP: type == .bank ? 0 : max(0, balance),
+            balanceDOP: type == .bank ? 0 : WalletLogic.normalizedBalance(balance),
             theme: theme
         )
         NavigationStack {
             Form {
-                Section { CardFace(card: preview).frame(height: 200).listRowInsets(EdgeInsets()).listRowBackground(Color.clear) }
+                Section { CardFace(card: preview).frame(minHeight: 200).listRowInsets(EdgeInsets()).listRowBackground(Color.clear) }
                 Section {
                     TextField(app.t("Nombre", "Name"), text: $title)
                     TextField(app.t("Últimos 4 dígitos", "Last 4 digits"), text: $last4)
@@ -487,6 +498,9 @@ struct EditCardSheet: View {
                                 .multilineTextAlignment(.trailing)
                                 .focused($fieldFocused)
                         }
+                        if !WalletLogic.validBalance(balance) {
+                            Text(app.t("Revisa el saldo ingresado.", "Check the balance you entered.")).foregroundStyle(Brand.danger)
+                        }
                     }
                 }
             }
@@ -499,7 +513,7 @@ struct EditCardSheet: View {
                         app.updateCard(card.id, title: title, last4: last4, type: type, theme: theme, balance: balance)
                         dismiss()
                     }
-                    .disabled(last4.filter(\.isNumber).isEmpty)
+                    .disabled(last4.filter(\.isNumber).isEmpty || (type != .bank && !WalletLogic.validBalance(balance)))
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()

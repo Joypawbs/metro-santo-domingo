@@ -7,6 +7,7 @@
  * Uso: npm run datos
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { OFFICIAL_TRANSIT_DATASET as red } from './referencia/data/officialTransitData';
 import {
   calculateTransferWindowStatus,
@@ -21,7 +22,7 @@ import {
   parseChatMarkdown,
 } from './referencia/utils/commuterUtils';
 
-const raiz = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+const raiz = fileURLToPath(new URL('..', import.meta.url));
 const recursos = `${raiz}ios/MetroSD/Resources`;
 const pruebas = `${raiz}ios/MetroSDTests`;
 mkdirSync(recursos, { recursive: true });

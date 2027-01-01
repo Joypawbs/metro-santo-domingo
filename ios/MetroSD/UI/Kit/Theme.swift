@@ -73,7 +73,8 @@ enum Brand {
         let g = lin(Double((v >> 8) & 0xFF) / 255)
         let b = lin(Double(v & 0xFF) / 255)
         let lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
-        return lum > 0.42 ? Color.black.opacity(0.88) : .white
+        // Elige el mayor contraste entre negro (L + .05)/.05 y blanco 1.05/(L + .05).
+        return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? .black : .white
     }
 }
 

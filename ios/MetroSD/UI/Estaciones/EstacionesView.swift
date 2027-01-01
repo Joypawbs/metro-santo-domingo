@@ -16,20 +16,15 @@ struct EstacionesView: View {
         app.pinnedStationIds.compactMap { app.red.station($0) }.filter { matchesFilters($0) }
     }
 
-    private var results: [Station] {
-        let base: [Station]
-        if trimmedQuery.isEmpty {
-            base = app.red.stations
-        } else {
-            let smart = SiriAnswers.stations(matching: trimmedQuery, in: app.red)
-            let q = foldForSearch(trimmedQuery)
-            let extra = app.red.stations.filter { st in
-                !smart.contains(where: { $0.id == st.id }) &&
-                (foldForSearch(st.officialName).contains(q) || foldForSearch(st.sector).contains(q) || foldForSearch(st.lineId).contains(q))
-            }
-            base = smart + extra
-        }
-        return base.filter { matchesFilters($0) }
+    private var hasFilters: Bool {
+        modeFilter != nil || lineFilter != nil || onlyStepFree || contactlessOnly
+    }
+
+    private func clearFilters() {
+        modeFilter = nil
+        lineFilter = nil
+        onlyStepFree = false
+        contactlessOnly = false
     }
 
     private func matchesFilters(_ st: Station) -> Bool {
@@ -43,6 +38,8 @@ struct EstacionesView: View {
     private static let endMarker = "fin-de-lista"
 
     var body: some View {
+        let results = StationSearch.results(for: trimmedQuery, in: app.red).filter { matchesFilters($0) }
+        let pinned = pinnedStations
         ScrollViewReader { proxy in
             List {
                 Section {
@@ -50,9 +47,8 @@ struct EstacionesView: View {
                         ScrollView(.horizontal) {
                             GlassGroup(spacing: 8) {
                                 HStack(spacing: 8) {
-                                    GlassChip(title: app.t("Todas", "All"),
-                                              selected: modeFilter == nil && lineFilter == nil && !onlyStepFree && !contactlessOnly) {
-                                        Motion.run { modeFilter = nil; lineFilter = nil; onlyStepFree = false; contactlessOnly = false }
+                                    GlassChip(title: app.t("Todas", "All"), selected: !hasFilters) {
+                                        Motion.run { clearFilters() }
                                     }
                                     ForEach(LineMode.allCases, id: \.self) { m in
                                         GlassChip(title: m.shortLabel(app.lang), systemImage: m.symbol,
@@ -110,23 +106,27 @@ struct EstacionesView: View {
                     .listRowInsets(EdgeInsets(top: 0, leading: Space.m, bottom: 0, trailing: Space.m))
                 }
 
-                if trimmedQuery.isEmpty && !pinnedStations.isEmpty {
+                if trimmedQuery.isEmpty && !pinned.isEmpty {
                     Section {
-                        TimelineView(.periodic(from: .now, by: 30)) { ctx in
-                            let now = app.now(ctx.date)
-                            ForEach(pinnedStations) { st in
-                                Button { app.sheet = .station(st.id) } label: {
-                                    PinnedStationRow(station: st, now: now)
+                        ForEach(pinned) { st in
+                            Button { app.sheet = .station(st.id) } label: {
+                                TimelineView(.periodic(from: .now, by: 30)) { ctx in
+                                    PinnedStationRow(station: st, now: app.now(ctx.date))
                                 }
-                                .foregroundStyle(.primary)
                             }
+                            .foregroundStyle(.primary)
                         }
                     } header: {
                         Label(app.t("Estaciones fijadas", "Pinned stations"), systemImage: "star.fill")
                     }
                 }
 
-                if trimmedQuery.isEmpty {
+                if results.isEmpty {
+                    SearchEmptyView(text: trimmedQuery, hasFilters: hasFilters) {
+                        if hasFilters { clearFilters() } else { query = "" }
+                    }
+                    .listRowBackground(Color.clear)
+                } else if trimmedQuery.isEmpty {
                     ForEach(app.red.lines) { line in
                         let stations = results.filter { $0.lineId == line.id }
                         if !stations.isEmpty {
@@ -151,7 +151,7 @@ struct EstacionesView: View {
                             }
                         }
                     }
-                } else if !results.isEmpty {
+                } else {
                     Section(app.t("Resultados (\(results.count))", "Results (\(results.count))")) {
                         ForEach(results) { st in
                             Button { app.sheet = .station(st.id) } label: {
@@ -176,11 +176,6 @@ struct EstacionesView: View {
                 guard ScrolledToEndForCI.on else { return }
                 try? await Task.sleep(for: .milliseconds(300))
                 proxy.scrollTo(Self.endMarker, anchor: .bottom)
-            }
-        }
-        .overlay {
-            if results.isEmpty {
-                SearchEmptyView(text: query)
             }
         }
         .tabBarClearance()

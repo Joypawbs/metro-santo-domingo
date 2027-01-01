@@ -59,7 +59,7 @@ struct LineBadge: View {
         .foregroundStyle(fg)
         .padding(.horizontal, compact ? 6 : 8)
         .padding(.vertical, compact ? 2 : 4)
-        .background(color.gradient, in: Capsule())
+        .background(color, in: Capsule())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibleName)
     }
@@ -91,6 +91,15 @@ struct GlassChip: View {
     let selected: Bool
     var tint: Color = .accentColor
     let action: () -> Void
+    @EnvironmentObject private var app: AppState
+
+    private var ink: Color {
+        guard selected else { return .primary }
+        if let lineId, let line = app.red.line(lineId) {
+            return Brand.badgeForeground(forHex: line.colorHex)
+        }
+        return .white
+    }
 
     var body: some View {
         Button(action: action) {
@@ -99,9 +108,11 @@ struct GlassChip: View {
                 else if let systemImage { Image(systemName: systemImage).font(.caption) }
                 Text(title).font(.subheadline.weight(selected ? .semibold : .regular))
             }
-            .foregroundStyle(selected ? .white : .primary)
+            .foregroundStyle(ink)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
+            .frame(minHeight: 44)
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .adaptiveGlass(selected ? .regular.tint(tint).interactive() : .regular.interactive(), in: Capsule())
@@ -118,13 +129,14 @@ struct StationRow: View {
     /// Muestra distintivo de tarjeta bancaria sin contacto
     var contactless = false
     @EnvironmentObject private var app: AppState
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let hex = app.red.line(station.lineId)?.colorHex ?? "#64748B"
         let fg = Brand.badgeForeground(forHex: hex)
         let code = app.red.line(station.lineId)?.shortCode ?? station.lineId
         let lineTitle = app.red.line(station.lineId).map { app.t($0.nameEs, $0.nameEn) } ?? station.lineId
-        HStack(spacing: Space.s) {
+        HStack(alignment: .top, spacing: Space.s) {
             ZStack {
                 Circle().fill(Color(hex: hex).gradient)
                 LineGlyph(lineId: station.lineId, size: 16).foregroundStyle(fg)
@@ -133,14 +145,27 @@ struct StationRow: View {
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(station.officialName).font(.body.weight(.semibold)).foregroundStyle(.primary)
-                Text("\(code) · \(station.sector)").font(.caption).foregroundStyle(Brand.subtle).lineLimit(1)
+                Text("\(code) · \(station.sector)").font(.caption).foregroundStyle(Brand.subtle)
+                if let trailing {
+                    Text(trailing).font(.caption.weight(.semibold)).foregroundStyle(.tint).monospacedDigit()
+                }
+                if typeSize.isAccessibilitySize && (stepFree || contactless) { amenities }
             }
             Spacer(minLength: 0)
-            if let trailing { Text(trailing).font(.caption).foregroundStyle(Brand.subtle).monospacedDigit() }
+            if !typeSize.isAccessibilitySize && (stepFree || contactless) { amenities }
+        }
+        .frame(minHeight: 48)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilitySummary(lineTitle: lineTitle))
+    }
+
+    private var amenities: some View {
+        HStack(spacing: Space.xs) {
             if contactless {
                 Image(systemName: "creditcard.fill")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color(hex: "#0F5C8C"))
+                    .foregroundStyle(.tint)
                     .accessibilityHidden(true)
             }
             if stepFree {
@@ -150,10 +175,6 @@ struct StationRow: View {
                     .accessibilityHidden(true)
             }
         }
-        .frame(minHeight: 48)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilitySummary(lineTitle: lineTitle))
     }
 
     private func accessibilitySummary(lineTitle: String) -> String {
@@ -177,15 +198,20 @@ struct StationPicker: View {
     var body: some View {
         Button { showing = true } label: {
             HStack(spacing: Space.s) {
-                Text(title).foregroundStyle(.primary)
-                Spacer(minLength: Space.s)
-                if let st = selected {
-                    LineBadge(lineId: st.lineId, compact: true)
-                    Text(st.officialName)
-                        .foregroundStyle(Brand.subtle)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
+                VStack(alignment: .leading, spacing: 3) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: Space.xs) {
+                            Text(title).font(.caption).foregroundStyle(Brand.subtle)
+                            if let st = selected { LineBadge(lineId: st.lineId, compact: true) }
+                        }
+                        Text(title).font(.caption).foregroundStyle(Brand.subtle)
+                    }
+                    Text(selected?.officialName ?? app.t("Elegir parada", "Choose a stop"))
+                        .font(.body.weight(.semibold))
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.tertiary)
@@ -218,18 +244,11 @@ private struct SearchableStationPickerSheet: View {
     }
 
     private var filtered: [Station] {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return [] }
-        let matched = SiriAnswers.stations(matching: trimmed, in: app.red)
-        let q = foldForSearch(trimmed)
-        let extra = app.red.stations.filter { st in
-            !matched.contains(where: { $0.id == st.id }) &&
-            (foldForSearch(st.officialName).contains(q) || foldForSearch(st.sector).contains(q) || foldForSearch(st.lineId).contains(q))
-        }
-        return (matched + extra).filter { matchesMode($0) }
+        StationSearch.results(for: query, in: app.red).filter { matchesMode($0) }
     }
 
     var body: some View {
+        let matches = filtered
         NavigationStack {
             List {
                 Section {
@@ -251,14 +270,19 @@ private struct SearchableStationPickerSheet: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 0, leading: Space.m, bottom: 0, trailing: Space.m))
                 }
-                if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if matches.isEmpty {
+                    SearchEmptyView(text: query, hasFilters: modeFilter != nil) {
+                        if modeFilter != nil { modeFilter = nil } else { query = "" }
+                    }
+                    .listRowBackground(Color.clear)
+                } else if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     if !pinned.isEmpty {
                         Section(app.t("Estaciones fijadas", "Pinned stations")) {
                             ForEach(pinned) { st in row(st) }
                         }
                     }
                     ForEach(app.red.lines.filter { modeFilter == nil || $0.mode == modeFilter }) { line in
-                        let stations = app.red.stations.filter { $0.lineId == line.id }
+                        let stations = matches.filter { $0.lineId == line.id }
                         if !stations.isEmpty {
                             Section(app.t(line.nameEs, line.nameEn)) {
                                 ForEach(stations) { st in row(st) }
@@ -266,12 +290,7 @@ private struct SearchableStationPickerSheet: View {
                         }
                     }
                 } else {
-                    ForEach(filtered) { st in row(st) }
-                }
-            }
-            .overlay {
-                if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && filtered.isEmpty {
-                    SearchEmptyView(text: query)
+                    ForEach(matches) { st in row(st) }
                 }
             }
             .searchable(text: $query, prompt: app.t("Estación, parada o lugar (ej. UASD, BlueMall)", "Station, stop or place (e.g. UASD, BlueMall)"))

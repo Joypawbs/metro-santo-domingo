@@ -77,7 +77,7 @@ struct RouteItineraryPanel: View {
                     Button(app.t("Terminar", "End")) { Motion.run { app.endTrip() } }
                         .adaptiveGlassButton()
                         .font(.caption.weight(.semibold))
-                } else {
+                } else if !route.segments.isEmpty {
                     Button(app.t("Iniciar", "Start")) { Motion.run { app.startTrip(route) } }
                         .adaptiveGlassButton()
                         .font(.caption.weight(.semibold))
@@ -102,7 +102,9 @@ struct RouteItineraryPanel: View {
                         }
                     }
                     Spacer(minLength: 0)
-                    Button(app.t("Siguiente", "Next")) { Motion.run { app.advanceTrip() } }
+                    Button(trip.remainingStops == 0 ? app.t("Finalizar", "Finish") : app.t("Siguiente", "Next")) {
+                        Motion.run { app.advanceTrip() }
+                    }
                         .adaptiveGlassButton(prominent: true)
                         .font(.caption.weight(.semibold))
                 }

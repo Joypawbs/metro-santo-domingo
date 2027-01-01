@@ -150,17 +150,32 @@ extension EmptyStateView where LabelContent == Label<Text, Image>, Description =
     }
 }
 
-/// "Sin resultados para …" del buscador
+/// Se muestra como fila para mantener accesibles los filtros y el campo de búsqueda.
 struct SearchEmptyView: View {
     let text: String
+    let hasFilters: Bool
+    let reset: () -> Void
+    @EnvironmentObject private var app: AppState
 
     var body: some View {
-        if #available(iOS 17, *) {
-            ContentUnavailableView.search(text: text)
-        } else {
-            EmptyStateView("Sin resultados", systemImage: "magnifyingglass",
-                           description: Text(text.isEmpty ? "" : "No hay resultados para «\(text)»."))
+        let term = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        VStack(spacing: Space.s) {
+            Image(systemName: hasFilters ? "line.3.horizontal.decrease.circle" : "magnifyingglass")
+                .font(.title).foregroundStyle(.tint).accessibilityHidden(true)
+            Text(term.isEmpty ? app.t("Sin paradas con estos filtros", "No stops match these filters")
+                              : app.t("Sin resultados para «\(term)»", "No results for “\(term)”"))
+                .font(.headline).lineLimit(3)
+            Text(hasFilters ? app.t("Quita los filtros para buscar en toda la red.", "Clear filters to search the entire network.")
+                            : app.t("Prueba con otra estación, sector o línea.", "Try another station, district or line."))
+                .font(.subheadline).foregroundStyle(Brand.subtle)
+            Button(hasFilters ? app.t("Quitar filtros", "Clear filters") : app.t("Limpiar búsqueda", "Clear search"),
+                   action: reset)
+                .adaptiveGlassButton()
+                .controlSize(.large)
         }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Space.m)
     }
 }
 

@@ -40,7 +40,15 @@ struct RutaView: View {
                 }
                 // Primer pantallazo: origen → destino → resumen grande → acciones. Atajos y recorrido, debajo.
                 selector
-                if let route {
+                if app.originId == app.destinationId {
+                    Label(app.t("El origen y el destino coinciden. Elige otra parada para calcular el viaje.",
+                                "The start and end stops are the same. Choose a different stop to plan your trip."),
+                          systemImage: "mappin.and.ellipse")
+                        .font(.subheadline.weight(.medium))
+                        .padding(Space.m)
+                        .surface(Radius.card, tint: .accentColor)
+                    shortcuts
+                } else if let route {
                     summary(route)
                     shortcuts
                     // En "Más grande y claro" el recorrido largo se abre a pedido
@@ -58,10 +66,14 @@ struct RutaView: View {
                     }
                     saveBox
                 } else {
+                    EmptyStateView(app.t("Sin ruta disponible", "No route available"),
+                                   systemImage: "point.topleft.down.to.point.bottomright.curvepath",
+                                   description: Text(app.requireStepFree
+                                        ? app.t("No encontramos un trayecto con acceso sin escalones verificado. Prueba con otra parada.",
+                                                "We couldn't find a verified step-free route. Try another stop.")
+                                        : app.t("Prueba con otra parada o revisa las opciones de ruta.",
+                                                "Try another stop or review your route options.")))
                     shortcuts
-                    EmptyStateView(app.t("Sin ruta posible", "No route found"), systemImage: "point.topleft.down.to.point.bottomright.curvepath",
-                                           description: Text(app.t("Prueba sin la opción «sin escalones» o con otras estaciones.",
-                                                                   "Try without the step-free option or with other stations.")))
                 }
                 savedList
             }
@@ -113,6 +125,9 @@ struct RutaView: View {
             }
             Text("\(trip.route.origin.officialName) → \(trip.route.destination.officialName)")
                 .font(.caption).foregroundStyle(Brand.subtle)
+            ProgressView(value: Double(trip.currentIndex), total: Double(max(1, trip.route.segments.count)))
+                .tint(app.color(forLine: st.lineId))
+                .accessibilityLabel(app.t("Progreso del viaje", "Trip progress"))
 
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -134,6 +149,16 @@ struct RutaView: View {
             if trip.remainingStops == 0 {
                 Label(app.t("¡Llegaste a tu destino!", "You arrived at your destination!"), systemImage: "checkmark.circle.fill")
                     .font(.footnote.weight(.semibold)).foregroundStyle(Brand.ok)
+            } else if let xferStops = trip.stopsUntilNextTransfer, xferStops <= 2,
+                      let xferIdx = trip.nextTransferStopIndex {
+                let name = trip.route.orderedStations[xferIdx].officialName
+                Label(xferStops == 0
+                      ? app.t("Haz el transbordo ahora en \(name).", "Transfer now at \(name).")
+                      : xferStops == 1
+                        ? app.t("Transbordo en la próxima parada, \(name).", "Transfer at the next stop, \(name).")
+                        : app.t("Transbordo en dos paradas, en \(name).", "Transfer in two stops at \(name)."),
+                      systemImage: "arrow.triangle.swap")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(.tint)
             } else if trip.remainingStops <= 2 {
                 Label(trip.remainingStops == 1
                       ? app.t("¡Prepárate! Bájate en la próxima parada: \(trip.route.destination.officialName).",
@@ -142,16 +167,6 @@ struct RutaView: View {
                               "\(trip.remainingStops) stops left until \(trip.route.destination.officialName)."),
                       systemImage: "bell.badge.fill")
                     .font(.footnote.weight(.semibold)).foregroundStyle(Brand.warn)
-            } else if let xferStops = trip.stopsUntilNextTransfer, xferStops <= 2,
-                      let xferIdx = trip.nextTransferStopIndex {
-                let xferStation = trip.route.orderedStations[xferIdx]
-                Label(xferStops == 0
-                      ? app.t("Haz el transbordo ahora en \(xferStation.officialName).",
-                              "Transfer now at \(xferStation.officialName).")
-                      : app.t("En \(xferStops) parada(s) toca transbordo en \(xferStation.officialName).",
-                              "Transfer in \(xferStops) stop(s) at \(xferStation.officialName)."),
-                      systemImage: "arrow.triangle.swap")
-                    .font(.footnote.weight(.semibold)).foregroundStyle(.tint)
             } else if let next = trip.nextStation {
                 Text(app.t("Siguiente parada: \(next.officialName)", "Next stop: \(next.officialName)"))
                     .font(.footnote).foregroundStyle(Brand.subtle)
@@ -159,8 +174,8 @@ struct RutaView: View {
 
             HStack(spacing: Space.s) {
                 Button { Motion.run { app.advanceTrip() } } label: {
-                    Label(trip.remainingStops <= 1 ? app.t("Llegué", "Arrived") : app.t("Siguiente parada", "Next stop"),
-                          systemImage: "forward.fill")
+                    Label(trip.remainingStops == 0 ? app.t("Finalizar", "Finish") : app.t("Siguiente parada", "Next stop"),
+                          systemImage: trip.remainingStops == 0 ? "checkmark" : "forward.fill")
                         .frame(maxWidth: .infinity)
                 }
                 .adaptiveGlassButton(prominent: true)
@@ -189,9 +204,12 @@ struct RutaView: View {
     // MARK: Viaje en la mano
 
     private func fromHere() async {
+        guard !locating else { return }
         locating = true
         defer { locating = false }
-        guard let res = await app.nearestToMeWithLocation() else { return }
+        let original = app.originId
+        guard let res = await app.nearestToMeWithLocation(), app.originId == original,
+              app.tab == .ruta, !Task.isCancelled else { return }
         let n = res.nearest
         Motion.run {
             app.originId = n.station.id
@@ -239,16 +257,12 @@ struct RutaView: View {
                     HStack(spacing: 8) {
                         ForEach(app.shortcuts) { s in
                             GlassChip(title: app.t(s.labelEs, s.labelEn), systemImage: s.symbol,
-                                      selected: app.originId == s.originId && app.destinationId == s.destinationId,
+                                      selected: s.matches(origin: app.originId, destination: app.destinationId, options: app.routeOptions),
                                       tint: editingShortcuts ? .orange : .accentColor) {
                                 if editingShortcuts {
-                                    if let i = app.shortcuts.firstIndex(where: { $0.id == s.id }) {
-                                        app.shortcuts[i].originId = app.originId
-                                        app.shortcuts[i].destinationId = app.destinationId
-                                    }
-                                    app.showToast(app.t("\(s.labelEs) actualizado", "\(s.labelEn) updated"))
+                                    app.updateShortcut(s)
                                 } else {
-                                    Motion.run { app.originId = s.originId; app.destinationId = s.destinationId; app.originWalk = nil }
+                                    Motion.run { app.apply(s) }
                                 }
                             }
                             .accessibilityHint(app.red.station(s.destinationId)?.officialName ?? "")
@@ -256,7 +270,7 @@ struct RutaView: View {
                         if !editingShortcuts {
                             ForEach(presets) { p in
                                 GlassChip(title: app.t(p.es, p.en), systemImage: "arrow.triangle.turn.up.right.diamond",
-                                          selected: app.originId == p.from && app.destinationId == p.to) {
+                                          selected: app.originId == p.from && app.destinationId == p.to && app.includeBusCorridor == p.bus) {
                                     Motion.run {
                                         app.originId = p.from
                                         app.destinationId = p.to
@@ -277,6 +291,13 @@ struct RutaView: View {
     }
 
     // MARK: Origen y destino
+
+    private var optionsLabel: String {
+        var active: [String] = []
+        if app.requireStepFree { active.append(app.t("Sin escalones", "Step-free")) }
+        if app.includeBusCorridor { active.append(app.t("Autobús SIT / OMSA", "SIT / OMSA bus")) }
+        return active.isEmpty ? app.t("Opciones de ruta", "Route options") : active.joined(separator: " · ")
+    }
 
     private var selector: some View {
         return VStack(alignment: .leading, spacing: Space.m) {
@@ -317,7 +338,7 @@ struct RutaView: View {
                 // Un toque: origen = estación más cercana (junto al origen, donde se busca)
                 Button { Task { await fromHere() } } label: {
                     Label(locating ? app.t("Buscando tu parada…", "Finding your stop…")
-                                   : app.t("Desde aquí · estación o parada más cercana", "From here · nearest station or stop"),
+                                   : app.t("Desde mi ubicación", "From my location"),
                           systemImage: "location.fill")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -330,9 +351,10 @@ struct RutaView: View {
                 DisclosureGroup(isExpanded: $showOptions) {
                     VStack(spacing: Space.s) { routeToggles }.padding(.top, Space.s)
                 } label: {
-                    Label(app.t("Opciones: sin escalones (Ley 5-13), corredor SIT", "Options: step-free (Law 5-13), SIT corridor"),
-                          systemImage: "slider.horizontal.3")
-                        .font(.subheadline).foregroundStyle(.primary)
+                    Label(optionsLabel, systemImage: "slider.horizontal.3")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(app.requireStepFree || app.includeBusCorridor ? Color.accentColor : .primary)
+                        .frame(minHeight: 44)
                 }
             }
             .padding(Space.m)
@@ -341,18 +363,18 @@ struct RutaView: View {
     }
 
     @ViewBuilder private var routeToggles: some View {
-                Toggle(isOn: $app.requireStepFree) {
-                    Label { VStack(alignment: .leading) {
-                        Text(app.t("Ruta sin escalones (Ley 5-13)", "Step-free route (Law 5-13)"))
-                        Text(app.t("Prioriza ascensores y rampas", "Prioritizes elevators & ramps")).font(.caption).foregroundStyle(Brand.subtle)
-                    } } icon: { Image(systemName: "figure.roll") }
-                }
-                Toggle(isOn: $app.includeBusCorridor) {
-                    Label { VStack(alignment: .leading) {
-                        Text(app.t("Corredor de autobús SIT / OMSA", "SIT / OMSA bus corridor"))
-                        Text(app.t("Combina con autobús (tarifa integrada)", "Combine with bus (integrated fare)")).font(.caption).foregroundStyle(Brand.subtle)
-                    } } icon: { Image(systemName: "bus.fill") }
-                }
+        Toggle(isOn: $app.requireStepFree) {
+            Label { VStack(alignment: .leading) {
+                Text(app.t("Ruta sin escalones (Ley 5-13)", "Step-free route (Law 5-13)"))
+                Text(app.t("Solo paradas con acceso verificado", "Only stops with verified access")).font(.caption).foregroundStyle(Brand.subtle)
+            } } icon: { Image(systemName: "figure.roll") }
+        }
+        Toggle(isOn: $app.includeBusCorridor) {
+            Label { VStack(alignment: .leading) {
+                Text(app.t("Corredor de autobús SIT / OMSA", "SIT / OMSA bus corridor"))
+                Text(app.t("Combina con autobús (tarifa integrada)", "Combine with bus (integrated fare)")).font(.caption).foregroundStyle(Brand.subtle)
+            } } icon: { Image(systemName: "bus.fill") }
+        }
     }
 
     // MARK: Resultado
@@ -369,14 +391,17 @@ struct RutaView: View {
         let originContactless = app.acceptsContactless(r.origin.id)
 
         return VStack(alignment: .leading, spacing: Space.m) {
-            HStack(alignment: .firstTextBaseline) {
+            let metrics = typeSize >= .xxLarge
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Space.s))
+            metrics {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(app.t("Tarifa", "Fare")).font(.caption).foregroundStyle(Brand.subtle)
                     Text(r.farePrefix + Money.rd(r.fareDOP)).font(.system(.largeTitle, design: .rounded).bold()).contentTransition(.numericText())
                 }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(app.t("Tiempo", "Time")).font(.caption).foregroundStyle(Brand.subtle)
+                if typeSize < .xxLarge { Spacer(minLength: 0) }
+                VStack(alignment: typeSize >= .xxLarge ? .leading : .trailing, spacing: 2) {
+                    Text(app.t("Duración estimada", "Estimated time")).font(.caption).foregroundStyle(Brand.subtle)
                     Text("~\(r.totalMinutes) min").font(.title2.bold()).monospacedDigit().contentTransition(.numericText())
                 }
             }
@@ -430,7 +455,7 @@ struct RutaView: View {
             }
 
             // Acciones justo después de las líneas: se ven sin bajar
-            let rowLayout = (app.clearMode || typeSize.isAccessibilitySize)
+            let rowLayout = (app.clearMode || typeSize >= .xLarge)
                 ? AnyLayout(VStackLayout(spacing: 8))
                 : AnyLayout(HStackLayout(spacing: 8))
             GlassGroup(spacing: 8) {
@@ -441,16 +466,18 @@ struct RutaView: View {
                         }
                         .adaptiveGlassButton(prominent: true)
 
-                        Button { Motion.run { app.startTrip(r) } } label: {
-                            Label(app.t("Iniciar viaje", "Start trip"), systemImage: "play.fill").frame(maxWidth: .infinity)
+                        if app.activeTrip?.route != r {
+                            Button { Motion.run { app.startTrip(r) } } label: {
+                                Label(app.t("Iniciar viaje", "Start trip"), systemImage: "play.fill").frame(maxWidth: .infinity)
+                            }
+                            .adaptiveGlassButton()
                         }
-                        .adaptiveGlassButton()
                     }
 
                     rowLayout {
                         if r.requires90MinTimer {
                             Button { app.startWindow() } label: {
-                                Label(app.t("Iniciar 90 min", "Start 90 min"), systemImage: "timer").frame(maxWidth: .infinity)
+                                Label(app.t("Iniciar \(app.windowMinutes) min", "Start \(app.windowMinutes) min"), systemImage: "timer").frame(maxWidth: .infinity)
                             }
                             .adaptiveGlassButton()
                         }
@@ -464,8 +491,7 @@ struct RutaView: View {
                     }
                 }
                 .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.72)
+                .multilineTextAlignment(.center)
                 .controlSize(.large) // objetivos táctiles de 44 pt o más
             }
 
@@ -545,9 +571,9 @@ struct RutaView: View {
                         if let stepNum {
                             Text("\(stepNum)")
                                 .font(.caption2.weight(.heavy).monospacedDigit())
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Brand.badgeForeground(forHex: app.red.line(st.lineId)?.colorHex ?? "#64748B"))
                                 .frame(width: 22, height: 22)
-                                .background(app.color(forLine: st.lineId).gradient, in: Circle())
+                                .background(app.color(forLine: st.lineId), in: Circle())
                                 .overlay { Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1) }
                         } else {
                             Circle()
@@ -608,7 +634,7 @@ struct RutaView: View {
                 SectionHeader(app.t("Rutas guardadas", "Saved routes"), subtitle: app.t("En este teléfono", "On this phone"))
                 ForEach(app.savedRoutes) { s in
                     HStack {
-                        Button { Motion.run { app.apply(s); app.originWalk = nil } } label: {
+                        Button { Motion.run { app.apply(s) } } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(s.label).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
                                 Text("\(app.red.station(s.originId)?.officialName ?? "?") → \(app.red.station(s.destinationId)?.officialName ?? "?")")
@@ -619,7 +645,7 @@ struct RutaView: View {
                         .buttonStyle(.plain)
                         Button(role: .destructive) {
                             Motion.run { app.savedRoutes.removeAll { $0.id == s.id } }
-                        } label: { Image(systemName: "trash") }
+                        } label: { Image(systemName: "trash").minTouchTarget() }
                         .buttonStyle(.borderless)
                         .accessibilityLabel(app.t("Borrar \(s.label)", "Delete \(s.label)"))
                     }

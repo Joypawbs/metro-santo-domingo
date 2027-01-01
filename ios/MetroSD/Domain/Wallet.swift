@@ -132,6 +132,15 @@ struct TopUpOption: Identifiable, Hashable, Sendable {
 }
 
 enum WalletLogic {
+    /// El importe debe poder redondearse a centavos y representarse antes de guardarlo.
+    static func validBalance(_ amount: Double) -> Bool {
+        amount >= 0 && Int(exactly: (amount * 100).rounded()) != nil
+    }
+
+    static func normalizedBalance(_ amount: Double) -> Double {
+        validBalance(amount) ? (amount * 100).rounded() / 100 : 0
+    }
+
     struct TapResult {
         var success: Bool
         var error: String?
@@ -185,7 +194,8 @@ enum WalletLogic {
 
     static func topUp(cards: [WalletCard], cardId: String, option: TopUpOption, lang: Lang = .es, now: Date = .now)
         -> (cards: [WalletCard], activity: WalletActivity?) {
-        guard let card = cards.first(where: { $0.id == cardId }) else { return (cards, nil) }
+        guard let card = cards.first(where: { $0.id == cardId }), card.type != .bank,
+              option.creditedDOP > 0, validBalance(card.balanceDOP + option.creditedDOP) else { return (cards, nil) }
         let updated = cards.map { c in
             var c = c
             if c.id == cardId { c.balanceDOP = ((c.balanceDOP + option.creditedDOP) * 100).rounded() / 100 }
@@ -202,8 +212,10 @@ enum WalletLogic {
     /// Recarga de monto libre (OPRET permite de RD$20 a RD$7,000)
     static func topUpCustom(cards: [WalletCard], cardId: String, amountDOP: Double, lang: Lang = .es, now: Date = .now)
         -> (cards: [WalletCard], activity: WalletActivity?) {
+        guard amountDOP.isFinite, amountDOP > 0 else { return (cards, nil) }
         let clamped = min(7000, max(20, (amountDOP * 100).rounded() / 100))
-        guard let card = cards.first(where: { $0.id == cardId }) else { return (cards, nil) }
+        guard let card = cards.first(where: { $0.id == cardId }), card.type != .bank,
+              validBalance(card.balanceDOP + clamped) else { return (cards, nil) }
         let updated = cards.map { c in
             var c = c
             if c.id == cardId { c.balanceDOP = ((c.balanceDOP + clamped) * 100).rounded() / 100 }
@@ -223,7 +235,8 @@ enum WalletLogic {
         let digits = String(last4.filter(\.isNumber).suffix(4))
         let padded = String(repeating: "0", count: max(0, 4 - digits.count)) + digits
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let cleanBalance = type == .bank ? 0 : max(0, (balance * 100).rounded() / 100)
+        guard type == .bank || validBalance(balance) else { return cards }
+        let cleanBalance = type == .bank ? 0 : normalizedBalance(balance)
         return cards.map { c in
             guard c.id == cardId else { return c }
             var copy = c
@@ -243,6 +256,6 @@ enum WalletLogic {
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
         return WalletCard(id: "card_\(UUID().uuidString)", type: type,
                           title: name.isEmpty ? lang.pick("Mi Tarjeta SIT", "My SIT Card") : name, last4: padded,
-                          balanceDOP: type == .bank ? 0 : max(0, (balance * 100).rounded() / 100), theme: theme)
+                          balanceDOP: type == .bank ? 0 : normalizedBalance(balance), theme: theme)
     }
 }

@@ -23,18 +23,28 @@ extension AppState {
 
     /// Actualiza la estación actual del viaje en curso según la cercanía GPS
     func syncActiveTripWithLocation() async {
-        guard var trip = activeTrip else { return }
-        guard let loc = await LocationProvider.shared.current() else {
+        guard let trip = activeTrip else { return }
+        let location = await LocationProvider.shared.current()
+        guard !Task.isCancelled else { return }
+        applyTripLocation(location.map { Coordinates(lat: $0.coordinate.latitude, lng: $0.coordinate.longitude) },
+                          requestedFor: trip)
+    }
+
+    func applyTripLocation(_ location: Coordinates?, requestedFor snapshot: ActiveTrip) {
+        // Una respuesta tardía no debe reabrir un viaje ni deshacer un avance manual.
+        guard var trip = activeTrip, trip == snapshot else { return }
+        guard let loc = location else {
             showToast(t("Activa la ubicación para ubicarte en la ruta",
                         "Turn on location to locate yourself on the route"))
             return
         }
         let stations = trip.route.orderedStations
         var bestIdx = trip.currentIndex
-        var bestDist = Int.max
+        // En un transbordo dos andenes pueden compartir coordenadas. En empate conserva el actual.
+        let current = trip.currentStation.coordinates
+        var bestDist = TransitEngine.haversineMeters(loc.lat, loc.lng, current.lat, current.lng)
         for (i, st) in stations.enumerated() {
-            let d = TransitEngine.haversineMeters(loc.coordinate.latitude, loc.coordinate.longitude,
-                                                  st.coordinates.lat, st.coordinates.lng)
+            let d = TransitEngine.haversineMeters(loc.lat, loc.lng, st.coordinates.lat, st.coordinates.lng)
             if d < bestDist { bestDist = d; bestIdx = i }
         }
         if bestDist <= 1500 {

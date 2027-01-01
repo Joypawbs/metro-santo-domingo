@@ -8,48 +8,19 @@ struct NfcSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var scenario: NfcScenario = .metro
     @State private var phase: Phase = .ready
-    @State private var station = "Juan Pablo Duarte"
+    @State private var stationId = "L1_JUAN_PABLO_DUARTE"
+
+    private var station: String { app.red.station(stationId)?.officialName ?? "—" }
+    private var recorded: Bool {
+        if case .done = phase { return true }
+        return false
+    }
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: Space.l) {
-                Label(app.t("Registro personal · no realiza cobros reales", "Personal log · does not charge real cards"), systemImage: "info.circle.fill")
-                    .font(.footnote.bold())
-                    .padding(.horizontal, Space.m).padding(.vertical, Space.s)
-                    .adaptiveGlass(.regular, in: Capsule())
-
-                if let card = app.selectedCard {
-                    CardFace(card: card).frame(height: 190)
-                    statusCard
-                    Picker(app.t("Tarifa", "Fare"), selection: $scenario) {
-                        ForEach(NfcScenario.allCases, id: \.self) { s in
-                            Text("\(s.title(app.lang)) · \(Money.rd(s.cost(fares: app.service.fares)))").tag(s)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    StationPickerMenu(selection: $station)
-                    if card.type == .bank {
-                        Text(app.t("Tarjeta bancaria: anota tu paso y la ventana SIT sin llevar saldo bancario en la app.",
-                                   "Bank card: logs your ride and SIT window without tracking a bank balance in the app."))
-                            .font(.caption).foregroundStyle(Brand.subtle).multilineTextAlignment(.center)
-                    }
-                    Button {
-                        logEntry()
-                    } label: {
-                        Label(app.t("Registrar entrada", "Log entry"), systemImage: "checkmark.circle.fill").frame(maxWidth: .infinity)
-                    }
-                    .adaptiveGlassButton(prominent: true)
-                    .controlSize(.large)
-                } else {
-                    EmptyStateView(app.t("Sin tarjetas", "No cards"), systemImage: "creditcard",
-                                           description: Text(app.t("Agrega una tarjeta en la Billetera para llevar el control de tus pasajes y saldo.",
-                                                                   "Add a card in Wallet to track your rides and balance.")))
-                    Button(app.t("Ir a la Billetera", "Go to Wallet")) { app.tab = .billetera; dismiss() }
-                        .adaptiveGlassButton(prominent: true)
-                }
-                Spacer(minLength: 0)
+            ScrollView {
+                content.padding(Space.m)
             }
-            .padding(Space.m)
             .navigationTitle(app.t("Registrar pasaje", "Log ride"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(app.t("Cerrar", "Close")) { dismiss() } } }
@@ -59,6 +30,58 @@ struct NfcSheet: View {
             }
         }
         .presentationDetents([.large])
+    }
+
+    private var content: some View {
+        VStack(spacing: Space.l) {
+            Label(app.t("Registro personal · no realiza cobros reales", "Personal log · does not charge real cards"), systemImage: "info.circle.fill")
+                .font(.footnote.bold())
+                .padding(.horizontal, Space.m).padding(.vertical, Space.s)
+                .adaptiveGlass(.regular, in: Capsule())
+
+            if let card = app.selectedCard {
+                CardFace(card: card).frame(minHeight: 190)
+                statusCard
+                if !recorded { entryOptions }
+                if card.type == .bank {
+                    Text(app.t("Tarjeta bancaria: anota tu paso y la ventana SIT sin llevar saldo bancario en la app.",
+                               "Bank card: logs your ride and SIT window without tracking a bank balance in the app."))
+                        .font(.caption).foregroundStyle(Brand.subtle).multilineTextAlignment(.center)
+                }
+                Button {
+                    if recorded { dismiss() } else { logEntry() }
+                } label: {
+                    Label(recorded ? app.t("Listo", "Done") : app.t("Registrar entrada", "Log entry"),
+                          systemImage: "checkmark.circle.fill").frame(maxWidth: .infinity)
+                }
+                .adaptiveGlassButton(prominent: true)
+                .controlSize(.large)
+                .disabled(!recorded && app.red.station(stationId) == nil)
+            } else {
+                EmptyStateView(app.t("Sin tarjetas", "No cards"), systemImage: "creditcard",
+                                       description: Text(app.t("Agrega una tarjeta en la Billetera para llevar el control de tus pasajes y saldo.",
+                                                               "Add a card in Wallet to track your rides and balance.")))
+                Button(app.t("Ir a la Billetera", "Go to Wallet")) { app.tab = .billetera; dismiss() }
+                    .adaptiveGlassButton(prominent: true)
+            }
+        }
+    }
+
+    private var entryOptions: some View {
+        VStack(spacing: Space.s) {
+            StationPicker(title: app.t("Estación o parada", "Station or stop"), selection: $stationId)
+            Divider()
+            Picker(app.t("Tarifa", "Fare"), selection: $scenario) {
+                ForEach(NfcScenario.allCases, id: \.self) { s in
+                    Text("\(s.title(app.lang)) · \(Money.rd(s.cost(fares: app.service.fares)))").tag(s)
+                }
+            }
+            .pickerStyle(.menu)
+        }
+        .padding(Space.m)
+        .surface()
+        .onChangeCompat(of: stationId) { _ in phase = .ready }
+        .onChangeCompat(of: scenario) { _ in phase = .ready }
     }
 
     private var statusCard: some View {
@@ -101,23 +124,11 @@ struct NfcSheet: View {
     }
 
     private func logEntry() {
+        guard !recorded, app.red.station(stationId) != nil else { return }
         guard let r = app.simulateTap(scenario, stationName: station) else {
             phase = .failed(app.t("Sin tarjeta", "No card"))
             return
         }
         phase = r.success ? .done(r.charged) : .failed(r.error ?? app.t("No se pudo registrar el pasaje.", "Couldn't log the ride."))
-    }
-}
-
-/// Estación del registro de entrada (por nombre)
-private struct StationPickerMenu: View {
-    @Binding var selection: String
-    @EnvironmentObject private var app: AppState
-
-    var body: some View {
-        Picker(app.t("Estación", "Station"), selection: $selection) {
-            ForEach(app.red.stations) { Text($0.officialName).tag($0.officialName) }
-        }
-        .pickerStyle(.menu)
     }
 }

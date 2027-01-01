@@ -6,7 +6,8 @@ import UIKit
 struct AsistenteView: View {
     @EnvironmentObject private var app: AppState
     @State private var input = ""
-    @State private var thinking = false
+    @State private var requestID: UUID?
+    private var thinking: Bool { requestID != nil }
     @State private var pendingConsentPrompt: String? = nil
     @State private var showCloudConsent = false
     @StateObject private var speaker = Speaker()
@@ -35,12 +36,13 @@ struct AsistenteView: View {
     private static let chatEnd = "fin-del-chat"
 
     var body: some View {
+        let messages = app.chat
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Space.m) {
                     intro
-                    ForEach(Array(app.chat.enumerated()), id: \.element.id) { index, msg in
-                        let previousPrompt = index > 0 && app.chat[index - 1].fromUser ? app.chat[index - 1].text : nil
+                    ForEach(Array(messages.enumerated()), id: \.element.id) { index, msg in
+                        let previousPrompt = index > 0 && messages[index - 1].fromUser ? messages[index - 1].text : nil
                         Bubble(message: msg, speaker: speaker, retryPrompt: previousPrompt) { prompt in
                             Task { await send(prompt) }
                         }
@@ -65,6 +67,11 @@ struct AsistenteView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .onChangeCompat(of: app.chat.count) { _ in
+                if app.chat.isEmpty {
+                    requestID = nil
+                    speaker.stop()
+                    return
+                }
                 // Normalmente se lee la respuesta desde su inicio; en las capturas (-alFinal) se baja
                 // al final para comprobar que la última línea queda sobre el campo de texto
                 if ScrolledToEndForCI.on { proxy.scrollTo(Self.chatEnd, anchor: .bottom) }
@@ -88,8 +95,8 @@ struct AsistenteView: View {
                 }
             }
         }
-        .task(id: app.pendingQuestion) {
-            if let q = app.pendingQuestion {
+        .task(id: thinking ? nil : app.pendingQuestion) {
+            if !thinking, let q = app.pendingQuestion {
                 // Borrar la pregunta cambia el id de este .task y SwiftUI lo cancela (y con él la
                 // petición a Gemini: NSURLErrorDomain -999). Por eso se envía en una tarea aparte.
                 app.pendingQuestion = nil
@@ -247,33 +254,42 @@ struct AsistenteView: View {
             showCloudConsent = true
             return
         }
-        if dictation.isRecording { await dictation.toggle(lang: app.lang) }
+        if dictation.isRecording { dictation.stop() }
         input = ""
         focused = false
         let history = app.chat.map { Gemini.Turn(fromUser: $0.fromUser, text: $0.text) }
-        app.chat.append(ChatMessage(fromUser: true, text: text))
-        thinking = true
+        let question = ChatMessage(fromUser: true, text: text)
+        let mode = app.assistantMode
+        let stepFree = app.requireStepFree
+        let lang = app.lang
+        requestID = question.id
+        app.chat.append(question)
+        defer {
+            if requestID == question.id { requestID = nil }
+        }
         // La ubicación se pide solo al usarla: en modo Mapas o si la pregunta sale "desde donde estoy",
         // en cualquier modo. Sin permiso no se inventan coordenadas (Mapas usa su punto de referencia).
         var coords: Coordinates?
         var nearest: NearestStation?
-        if app.assistantMode == .maps || HereRouting.mentionsHere(text),
+        if mode == .maps || HereRouting.mentionsHere(text),
            let loc = await LocationProvider.shared.current() {
             coords = Coordinates(lat: loc.coordinate.latitude, lng: loc.coordinate.longitude)
             nearest = TransitEngine.nearestStation(lat: loc.coordinate.latitude, lng: loc.coordinate.longitude,
-                                                   in: app.red, onlyStepFree: app.requireStepFree)
+                                                   in: app.red, onlyStepFree: stepFree)
         }
-        let reply = await Gemini.chat(text, history: history, mode: app.assistantMode, location: coords,
-                                      nearest: nearest, lang: app.lang, requireStepFree: app.requireStepFree,
+        // Borrar el chat o los datos mientras se espera el GPS invalida también la consulta.
+        guard app.chat.last?.id == question.id else { return }
+        let reply = await Gemini.chat(text, history: history, mode: mode, location: coords,
+                                      nearest: nearest, lang: lang, requireStepFree: stepFree,
                                       allowCloud: !forceLocal && app.aiCloudConsent, red: app.red)
-        thinking = false
+        guard app.chat.last?.id == question.id else { return }
         app.chat.append(ChatMessage(
             fromUser: false,
             text: reply.text,
             links: reply.links,
             routeStationIds: reply.route.map { [$0.origin.id, $0.destination.id] },
             routeIncludeBusCorridor: reply.route?.externalBusCorridorUsed,
-            routeRequireStepFree: app.requireStepFree,
+            routeRequireStepFree: stepFree,
             source: reply.source,
             fallback: reply.fallback
         ))

@@ -675,8 +675,8 @@
      "targetLineId": "L2",
      "transferType": "INTERNAL_FREE",
      "walkingMinutes": 3,
-     "notesEs": "Transferencia interna gratuita L1 ↔ L2 sin salir de torniquetes (Tarifa RD$35).",
-     "notesEn": "Free internal L1 ↔ L2 transfer without exiting turnstiles (RD$35 fare)."
+     "notesEs": "Cambia de la L1 a la L2 sin salir de los torniquetes y sin costo adicional.",
+     "notesEn": "Transfer from L1 to L2 inside the fare gates at no extra cost."
     },
     {
      "targetStationId": "OMSA_JFK_DUARTE",
@@ -1178,8 +1178,8 @@
      "targetLineId": "L1",
      "transferType": "INTERNAL_FREE",
      "walkingMinutes": 3,
-     "notesEs": "Transferencia interna gratuita L2 ↔ L1 sin salir de torniquetes (RD$35).",
-     "notesEn": "Free internal L2 ↔ L1 transfer without exiting turnstiles (RD$35)."
+     "notesEs": "Cambia de la L2 a la L1 sin salir de los torniquetes y sin costo adicional.",
+     "notesEn": "Transfer from L2 to L1 inside the fare gates at no extra cost."
     }
    ],
    "accessibility": {
@@ -1347,8 +1347,8 @@
      "targetLineId": "T1",
      "transferType": "INTERNAL_FREE",
      "walkingMinutes": 3,
-     "notesEs": "Transferencia interna gratuita Metro L2 ↔ Teleférico Línea 1 sin costo adicional (RD$35).",
-     "notesEn": "Free internal transfer Metro L2 ↔ Cable Car Line 1 at no extra cost (RD$35)."
+     "notesEs": "Pasa de la L2 del Metro a la Línea 1 del Teleférico por la conexión interna sin costo adicional.",
+     "notesEn": "Use the internal connection from Metro L2 to Cable Car Line 1 at no extra cost."
     },
     {
      "targetStationId": "OMSA_DS_GUALEY",

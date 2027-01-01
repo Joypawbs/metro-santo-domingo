@@ -237,11 +237,15 @@ final class AppState: ObservableObject {
 
     func t(_ es: String, _ en: String) -> String { lang.pick(es, en) }
 
+    private var toastTask: Task<Void, Never>?
+
     func showToast(_ message: String) {
+        toastTask?.cancel()
         toast = message
-        Task {
+        toastTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(2.6))
-            if toast == message { toast = nil }
+            guard !Task.isCancelled else { return }
+            self?.toast = nil
         }
     }
 
@@ -273,10 +277,12 @@ final class AppState: ObservableObject {
         DataFreshness.isStale(service.verifiedAt, now: now(), after: service.staleAfterDays)
     }
 
+    var routeOptions: RouteOptions {
+        RouteOptions(requireStepFree: requireStepFree, includeBusCorridor: includeBusCorridor)
+    }
+
     var currentRoute: TransitRoute? {
-        TransitEngine.route(from: originId, to: destinationId,
-                            options: RouteOptions(requireStepFree: requireStepFree, includeBusCorridor: includeBusCorridor),
-                            in: red)
+        TransitEngine.route(from: originId, to: destinationId, options: routeOptions, in: red)
     }
 
     // MARK: Enlaces profundos (Widgets)
@@ -378,18 +384,25 @@ final class AppState: ObservableObject {
     func topUp(_ option: TopUpOption) {
         guard let card = selectedCard else { return }
         let r = WalletLogic.topUp(cards: cards, cardId: card.id, option: option, lang: lang)
+        guard let entry = r.activity else {
+            showToast(t("No se pudo anotar la recarga", "Could not record the top-up"))
+            return
+        }
         cards = r.cards
-        if let a = r.activity { activity.insert(a, at: 0); activity = Array(activity.prefix(30)) }
+        activity = Array(([entry] + activity).prefix(30))
         showToast(t("Recarga anotada: \(option.label)", "Top-up recorded: \(option.label)"))
     }
 
     func topUpCustom(_ amountDOP: Double) {
         guard let card = selectedCard else { return }
         let r = WalletLogic.topUpCustom(cards: cards, cardId: card.id, amountDOP: amountDOP, lang: lang)
+        guard let entry = r.activity else {
+            showToast(t("No se pudo anotar la recarga", "Could not record the top-up"))
+            return
+        }
         cards = r.cards
-        if let a = r.activity { activity.insert(a, at: 0); activity = Array(activity.prefix(30)) }
-        let amount = r.activity?.amountDOP ?? amountDOP
-        let label = amount.rounded() == amount ? "RD$\(Int(amount))" : String(format: "RD$%.2f", amount)
+        activity = Array(([entry] + activity).prefix(30))
+        let label = Money.rd(entry.amountDOP)
         showToast(t("Recarga anotada: \(label)", "Top-up recorded: \(label)"))
     }
 
@@ -397,7 +410,7 @@ final class AppState: ObservableObject {
 
     func saveCurrentRoute(label: String) {
         let name = label.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let r = currentRoute else { return }
+        guard let r = currentRoute, !r.segments.isEmpty else { return }
         savedRoutes.insert(SavedRoute(label: name.isEmpty ? "\(r.origin.officialName) → \(r.destination.officialName)" : name,
                                       originId: originId, destinationId: destinationId,
                                       stepFree: requireStepFree, busCorridor: includeBusCorridor), at: 0)
@@ -405,21 +418,55 @@ final class AppState: ObservableObject {
     }
 
     func apply(_ saved: SavedRoute) {
-        originId = saved.originId
-        destinationId = saved.destinationId
-        requireStepFree = saved.stepFree
-        includeBusCorridor = saved.busCorridor
+        selectRoute(from: saved.originId, to: saved.destinationId,
+                    stepFree: saved.stepFree, bus: saved.busCorridor)
+    }
+
+    func updateShortcut(_ shortcut: FrequentShortcut) {
+        guard let i = shortcuts.firstIndex(where: { $0.id == shortcut.id }),
+              let route = currentRoute, !route.segments.isEmpty else {
+            showToast(t("Elige una ruta válida para guardar el atajo", "Choose a valid route to save the shortcut"))
+            return
+        }
+        var updated = shortcuts[i]
+        updated.originId = originId
+        updated.destinationId = destinationId
+        updated.stepFree = requireStepFree
+        updated.busCorridor = includeBusCorridor
+        shortcuts[i] = updated
+        showToast(t("\(updated.labelEs) actualizado", "\(updated.labelEn) updated"))
+    }
+
+    func apply(_ shortcut: FrequentShortcut) {
+        selectRoute(from: shortcut.originId, to: shortcut.destinationId,
+                    stepFree: shortcut.stepFree ?? requireStepFree, bus: shortcut.busCorridor ?? false)
+    }
+
+    private func selectRoute(from: String, to: String, stepFree: Bool, bus: Bool) {
+        guard red.station(from) != nil, red.station(to) != nil else {
+            showToast(t("Una parada ya no está en la red. Actualiza la ruta.",
+                        "A stop is no longer on the network. Update this route."))
+            return
+        }
+        originWalk = nil
+        originId = from
+        destinationId = to
+        requireStepFree = stepFree
+        includeBusCorridor = bus
     }
 
     func showOnMap(_ route: TransitRoute) {
         modeFilter = nil
         lineFilter = nil
         contactlessOnly = false
+        walkingRequest = nil
         mapRoute = route
         tab = .mapa
     }
 
     func startTrip(_ route: TransitRoute) {
+        guard !route.segments.isEmpty, activeTrip?.route != route else { return }
+        if walkingRequest?.station.id != route.origin.id { walkingRequest = nil }
         activeTrip = ActiveTrip(route: route, currentIndex: 0, startedAt: now())
         mapRoute = route
         showToast(t("Viaje iniciado: \(route.origin.officialName) → \(route.destination.officialName)",
@@ -477,6 +524,7 @@ final class AppState: ObservableObject {
         reports = [:]
         validations = []
         chat = []
+        pendingQuestion = nil
         aiCloudConsent = false
         resetWindow()
         showToast(t("Datos borrados", "Data erased"))

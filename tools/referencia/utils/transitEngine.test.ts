@@ -26,6 +26,16 @@ test('Internal transfer L1 <-> L2 via Juan Pablo Duarte remains RD$20 without in
   assert.equal(route.requires90MinTimer, false);
 });
 
+test('Las notas de transbordo interno no anuncian una tarifa integrada', () => {
+  const network = OFFICIAL_TRANSIT_DATASET;
+  const integrated = 'RD$' + network.fareRules.integratedSit.amountDOP;
+  const conflicts = network.stations.flatMap(st => st.connections
+    .filter(c => c.transferType === 'INTERNAL_FREE' &&
+      [c.notesEs, c.notesEn].some(note => note.includes(integrated)))
+    .map(c => st.id + ' → ' + c.targetStationId));
+  assert.deepEqual(conflicts, []);
+});
+
 test('Multimodal route from Teleférico L2 Los Alcarrizos or with SIT Bus Corridor applies RD$35 and 90-min window', () => {
   const route = computeOptimalRoute('T2_LOS_ALCARRIZOS', 'L1_AMIN_ABEL');
   assert.ok(route, 'Multimodal route from Los Alcarrizos to UASD should be found');

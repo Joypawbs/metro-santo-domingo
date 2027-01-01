@@ -18,16 +18,8 @@ struct MapaView: View {
         center: CLLocationCoordinate2D(latitude: 18.498, longitude: -69.920),
         span: MKCoordinateSpan(latitudeDelta: 0.19, longitudeDelta: 0.21))
 
-    private var suggestions: [Station] {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return [] }
-        let matched = SiriAnswers.stations(matching: trimmed, in: app.red)
-        let q = foldForSearch(trimmed)
-        let extra = app.red.stations.filter { st in
-            !matched.contains(where: { $0.id == st.id }) &&
-            (foldForSearch(st.officialName).contains(q) || foldForSearch(st.sector).contains(q) || foldForSearch(st.lineId).contains(q))
-        }
-        return Array((matched + extra).prefix(6))
+    private var searching: Bool {
+        searchFocused && !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
@@ -35,22 +27,14 @@ struct MapaView: View {
         .onChangeCompat(of: app.mapRoute) { route in
             if let route { focus(on: route.orderedStations) }
         }
-        .onChangeCompat(of: app.walkingRequest) { req in
-            Task { await traceWalking(to: req) }
+        .task(id: app.walkingRequest?.id) {
+            await traceWalking(to: app.walkingRequest)
         }
         .safeAreaInset(edge: .top) { topBar }
         .overlay(alignment: .bottom) {
-            // Los botones flotantes van encima del panel y lo siguen cuando cambia de alto
-            VStack(alignment: .trailing, spacing: Space.s) {
-                fabs
-                if let walking, let st = walkingStation {
-                    walkingPill(route: walking, station: st)
-                }
-                bottomPanel
-            }
-            .padding(.horizontal, Space.m)
-            .padding(.bottom, Space.s + BottomBars.floatingSIT(active: app.timerStartedAt != nil))
+            if !searchFocused { floatingControls }
         }
+        .onDisappear { searchFocused = false }
         .task {
             #if DEBUG
             // Capturas del CI: acercar el mapa a una zona (-zona 18.4735,-69.9116,0.02) para ver calles y paradas
@@ -64,8 +48,20 @@ struct MapaView: View {
             }
             #endif
             if let r = app.mapRoute { focus(on: r.orderedStations) }
-            if let req = app.walkingRequest { await traceWalking(to: req) }
         }
+    }
+
+    private var floatingControls: some View {
+        // Los botones flotantes van encima del panel y lo siguen cuando cambia de alto
+        VStack(alignment: .trailing, spacing: Space.s) {
+            fabs
+            if let walking, let st = walkingStation {
+                walkingPill(route: walking, station: st)
+            }
+            bottomPanel
+        }
+        .padding(.horizontal, Space.m)
+        .padding(.bottom, Space.s + BottomBars.floatingSIT(active: app.timerStartedAt != nil))
     }
 
     /// MapKit de SwiftUI desde iOS 17; en iOS 16, MKMapView (UIKit) con las mismas capas
@@ -82,112 +78,134 @@ struct MapaView: View {
     // MARK: Barra superior: buscador + filtros por modo y línea
 
     private var topBar: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
+        let suggestions = searching ? Array(StationSearch.results(for: query, in: app.red).prefix(6)) : []
+        return VStack(alignment: .leading, spacing: Space.s) {
             HStack(spacing: Space.s) {
-                MetroGlassBadge(size: 44)
+                if !searchFocused { MetroGlassBadge(size: 44) }
                 HStack(spacing: Space.s) {
                     Image(systemName: "magnifyingglass").foregroundStyle(Brand.subtle)
                     TextField("", text: $query,
                               prompt: Text(app.t("Buscar estación, parada o lugar…", "Search station, stop or place…")).foregroundColor(Brand.subtle))
                         .focused($searchFocused)
+                        .autocorrectionDisabled()
+                        .accessibilityLabel(app.t("Buscar estación, parada o lugar", "Search station, stop or place"))
                         .submitLabel(.search)
                         .onSubmit { if let first = suggestions.first { open(first) } }
                     if !query.isEmpty {
-                        Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Brand.subtle) }
+                        Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Brand.subtle).minTouchTarget() }
                             .accessibilityLabel(app.t("Limpiar búsqueda", "Clear search"))
                     }
                 }
                 .padding(.horizontal, Space.m)
-                .frame(height: 44)
+                .frame(minHeight: 44)
                 .adaptiveGlass(.regular.interactive(), in: Capsule())
-                Button { app.sheet = .settings } label: {
-                    Image(systemName: "gearshape").font(.body.weight(.semibold)).frame(width: 44, height: 44)
+                Button {
+                    if searchFocused {
+                        query = ""
+                        searchFocused = false
+                    } else {
+                        app.sheet = .settings
+                    }
+                } label: {
+                    Image(systemName: searchFocused ? "xmark" : "gearshape").font(.body.weight(.semibold)).minTouchTarget()
                 }
                 .buttonStyle(.plain)
                 .adaptiveGlass(.regular.interactive(), in: Circle())
-                .accessibilityLabel(app.t("Ajustes", "Settings"))
+                .accessibilityLabel(searchFocused ? app.t("Cancelar búsqueda", "Cancel search") : app.t("Ajustes", "Settings"))
             }
-            if !suggestions.isEmpty && searchFocused {
-                VStack(spacing: 0) {
-                    ForEach(suggestions) { st in
-                        Button { open(st) } label: {
-                            StationRow(station: st, contactless: app.acceptsContactless(st.id)).padding(.vertical, Space.xs)
+            if searching {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        if suggestions.isEmpty {
+                            SearchEmptyView(text: query, hasFilters: false) { query = "" }
                         }
-                        .buttonStyle(.plain)
-                        if st.id != suggestions.last?.id { Divider() }
+                        ForEach(suggestions) { st in
+                            Button { open(st) } label: {
+                                StationRow(station: st, stepFree: st.accessibility.stepFreeVerified,
+                                           contactless: app.acceptsContactless(st.id)).padding(.vertical, Space.xs)
+                            }
+                            .buttonStyle(.plain)
+                            if st.id != suggestions.last?.id { Divider() }
+                        }
                     }
+                    .padding(.horizontal, Space.m)
+                    .padding(.vertical, Space.xs)
                 }
-                .padding(.horizontal, Space.m)
-                .padding(.vertical, Space.xs)
+                .id(query)
+                .frame(maxHeight: suggestions.isEmpty ? 240 : min(280, CGFloat(suggestions.count) * 94))
                 .adaptiveGlass(.regular, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            } else if !searchFocused {
+                filters
+                ServiceBanner()
+            }
+        }
+        .padding(.horizontal, Space.m)
+        .padding(.top, Space.xs)
+    }
+
+    @ViewBuilder private var filters: some View {
+        ScrollView(.horizontal) {
+            GlassGroup(spacing: 8) {
+                HStack(spacing: 8) {
+                    GlassChip(title: app.t("Todas", "All"), systemImage: "square.stack.3d.up.fill",
+                              selected: app.modeFilter == nil && app.lineFilter == nil && !app.contactlessOnly) {
+                        Motion.run { app.modeFilter = nil; app.lineFilter = nil; app.contactlessOnly = false }
+                    }
+                    ForEach(LineMode.allCases, id: \.self) { m in
+                        GlassChip(title: m.shortLabel(app.lang), systemImage: m.symbol,
+                                  selected: app.modeFilter == m, tint: Self.modeColor(m)) {
+                            Motion.run {
+                                if app.modeFilter == m {
+                                    app.modeFilter = nil
+                                    app.lineFilter = nil
+                                } else {
+                                    app.modeFilter = m
+                                    app.lineFilter = nil
+                                }
+                            }
+                        }
+                    }
+                    // Piloto de pago con Visa/Mastercard sin contacto, Apple Pay y Google Pay
+                    GlassChip(title: app.t("Tarjeta bancaria", "Bank card"), systemImage: "creditcard.fill",
+                              selected: app.contactlessOnly, tint: Color(hex: "#0F5C8C")) {
+                        Motion.run { app.contactlessOnly.toggle() }
+                    }
+                    .accessibilityHint(app.t("Muestra solo las estaciones que aceptan tarjeta bancaria sin contacto",
+                                             "Shows only stations that accept contactless bank cards"))
+                }
+            }
+            .padding(.vertical, 4)
+            .padding(.leading, Space.m)
+            .padding(.trailing, Space.xl)
+        }
+        .scrollIndicators(.hidden)
+        .chipRowFade()
+        .padding(.horizontal, -Space.m)
+
+        if let mode = app.modeFilter {
+            let modeLines = app.red.lines.filter { line in
+                line.mode == mode && app.red.stations.contains { $0.lineId == line.id }
             }
             ScrollView(.horizontal) {
                 GlassGroup(spacing: 8) {
                     HStack(spacing: 8) {
-                        GlassChip(title: app.t("Todas", "All"), systemImage: "square.stack.3d.up.fill",
-                                  selected: app.modeFilter == nil && app.lineFilter == nil && !app.contactlessOnly) {
-                            Motion.run { app.modeFilter = nil; app.lineFilter = nil; app.contactlessOnly = false }
-                        }
-                        ForEach(LineMode.allCases, id: \.self) { m in
-                            GlassChip(title: m.shortLabel(app.lang), systemImage: m.symbol,
-                                      selected: app.modeFilter == m, tint: Self.modeColor(m)) {
-                                Motion.run {
-                                    if app.modeFilter == m {
-                                        app.modeFilter = nil
-                                        app.lineFilter = nil
-                                    } else {
-                                        app.modeFilter = m
-                                        app.lineFilter = nil
-                                    }
-                                }
+                        ForEach(modeLines) { line in
+                            GlassChip(title: line.shortCode, lineId: line.id, selected: app.lineFilter == line.id,
+                                      tint: Color(hex: line.colorHex)) {
+                                Motion.run { app.lineFilter = app.lineFilter == line.id ? nil : line.id }
                             }
                         }
-                        // Piloto de pago con Visa/Mastercard sin contacto, Apple Pay y Google Pay
-                        GlassChip(title: app.t("Tarjeta bancaria", "Bank card"), systemImage: "creditcard.fill",
-                                  selected: app.contactlessOnly, tint: Color(hex: "#0F5C8C")) {
-                            Motion.run { app.contactlessOnly.toggle() }
-                        }
-                        .accessibilityHint(app.t("Muestra solo las estaciones que aceptan tarjeta bancaria sin contacto",
-                                                 "Shows only stations that accept contactless bank cards"))
                     }
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, 2)
                 .padding(.leading, Space.m)
                 .padding(.trailing, Space.xl)
             }
             .scrollIndicators(.hidden)
             .chipRowFade()
             .padding(.horizontal, -Space.m)
-
-            if let mode = app.modeFilter {
-                let modeLines = app.red.lines.filter { line in
-                    line.mode == mode && app.red.stations.contains { $0.lineId == line.id }
-                }
-                ScrollView(.horizontal) {
-                    GlassGroup(spacing: 8) {
-                        HStack(spacing: 8) {
-                            ForEach(modeLines) { line in
-                                GlassChip(title: line.shortCode, lineId: line.id, selected: app.lineFilter == line.id,
-                                          tint: Color(hex: line.colorHex)) {
-                                    Motion.run { app.lineFilter = app.lineFilter == line.id ? nil : line.id }
-                                }
-                            }
-                        }
-                    }
-                    .padding(.vertical, 2)
-                    .padding(.leading, Space.m)
-                    .padding(.trailing, Space.xl)
-                }
-                .scrollIndicators(.hidden)
-                .chipRowFade()
-                .padding(.horizontal, -Space.m)
-                .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-            // Solo aparece si la red troncal está cerrada, cierra pronto o hay aviso activo
-            ServiceBanner()
+            .transition(.opacity.combined(with: .move(edge: .top)))
         }
-        .padding(.horizontal, Space.m)
-        .padding(.top, Space.xs)
     }
 
     static func modeColor(_ mode: LineMode) -> Color {
@@ -215,6 +233,7 @@ struct MapaView: View {
                 }
                 .buttonStyle(.plain)
                 .adaptiveGlass(.regular.tint(.accentColor).interactive(), in: Circle())
+                .disabled(locating)
                 .foregroundStyle(.white)
                 .accessibilityLabel(app.t("Estación más cercana", "Nearest station"))
             }
@@ -289,6 +308,10 @@ struct MapaView: View {
     private func open(_ st: Station) {
         query = ""
         searchFocused = false
+        // La búsqueda abarca toda la red. No dejar oculto el pin elegido.
+        if let mode = app.modeFilter, app.red.line(st.lineId)?.mode != mode { app.modeFilter = nil }
+        if app.lineFilter != st.lineId { app.lineFilter = nil }
+        if !app.acceptsContactless(st.id) { app.contactlessOnly = false }
         move(to: MKCoordinateRegion(center: st.clCoordinate, latitudinalMeters: 1500, longitudinalMeters: 1500))
         app.sheet = .station(st.id)
     }
@@ -317,9 +340,12 @@ struct MapaView: View {
     }
 
     private func nearest() async {
+        guard !locating else { return }
         locating = true
         defer { locating = false }
-        guard let res = await app.nearestToMeWithLocation() else { return }
+        let previous = app.walkingRequest?.id
+        guard let res = await app.nearestToMeWithLocation(), app.tab == .mapa, app.sheet == nil,
+              app.walkingRequest?.id == previous, !Task.isCancelled else { return }
         let n = res.nearest
         app.originWalk = OriginWalk(stationId: n.station.id, distanceMeters: n.distanceMeters, walkingMinutes: n.walkingMinutes)
         app.showToast(app.t("\(n.station.officialName): \(n.distanceMeters) m · \(n.walkingMinutes) min a pie",
@@ -329,27 +355,35 @@ struct MapaView: View {
     }
 
     private func traceWalking(to request: WalkingRequest?) async {
-        guard let request else { walking = nil; walkingStation = nil; return }
+        walking = nil
+        walkingStation = nil
+        guard let request else { return }
         let sourceCoord: CLLocationCoordinate2D
         if let from = request.from {
             sourceCoord = CLLocationCoordinate2D(latitude: from.lat, longitude: from.lng)
-        } else if let loc = await LocationProvider.shared.current() {
-            sourceCoord = loc.coordinate
         } else {
-            app.showToast(app.t("Activa la ubicación para trazar la ruta a pie", "Turn on location to draw the walking route"))
-            return
+            let location = await LocationProvider.shared.current()
+            guard !Task.isCancelled, app.walkingRequest?.id == request.id else { return }
+            guard let location else {
+                app.walkingRequest = nil
+                app.showToast(app.t("Activa la ubicación para trazar la ruta a pie", "Turn on location to draw the walking route"))
+                return
+            }
+            sourceCoord = location.coordinate
         }
         let req = MKDirections.Request()
         req.source = MKMapItem(placemark: MKPlacemark(coordinate: sourceCoord))
         req.destination = MKMapItem(placemark: MKPlacemark(coordinate: request.station.clCoordinate))
         req.transportType = .walking
-        guard let route = try? await MKDirections(request: req).calculate().routes.first else {
+        let response = try? await MKDirections(request: req).calculate()
+        guard !Task.isCancelled, app.walkingRequest?.id == request.id, app.tab == .mapa else { return }
+        guard let route = response?.routes.first else {
+            app.walkingRequest = nil
             app.showToast(app.t("No se pudo calcular la ruta a pie", "Couldn't calculate the walking route"))
             return
         }
         walking = route
         walkingStation = request.station
-        app.tab = .mapa
         focus(on: route)
     }
 }
