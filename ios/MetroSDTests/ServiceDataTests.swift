@@ -197,6 +197,21 @@ final class ServiceDataTests: XCTestCase {
         XCTAssertEqual(a?.title, "Teleférico T2 en mantenimiento")
     }
 
+    func testOMSAHolidayNoticesJanuary2027() throws {
+        let parse: (String) -> Date = { ISO8601DateFormatter().date(from: $0)! }
+        let newYear = LiveService.activeNotices(data, lines: ["OMSA_27"], at: parse("2027-01-01T12:00:00-04:00"))
+        XCTAssertEqual(newYear.map(\.id), ["horario-navidad-2026"])
+        XCTAssertTrue(try XCTUnwrap(newYear.first).bodyEs.contains("autobuses de la OMSA, 7:00 a. m. a 9:00 p. m."))
+
+        let reyesDay = parse("2027-01-04T12:00:00-04:00")
+        let reyes = LiveService.activeNotices(data, lines: ["OMSA_27", "OMSA_EBUS"], at: reyesDay)
+        XCTAssertEqual(reyes.map(\.id), ["horario-omsa-reyes-2027"])
+        XCTAssertEqual(ServiceAlert.make(now: reyesDay, lang: .es, lines: ["L1", "OMSA_27"], service: data)?.kind, .notice(.warning))
+        XCTAssertTrue(LiveService.activeNotices(data, lines: ["L1"], at: reyesDay).isEmpty)
+        XCTAssertTrue(LiveService.activeNotices(data, at: parse("2027-01-02T00:00:00-04:00")).isEmpty)
+        XCTAssertTrue(LiveService.activeNotices(data, at: parse("2027-01-05T00:00:00-04:00")).isEmpty)
+    }
+
     func testWeekendLastTrainAndHolidaysAndStationNotices() {
         let weekendNorth = line("L1").lastTrains.first {
             $0.stationId == "L1_JUAN_PABLO_DUARTE" && $0.towardsStationId == "L1_MAMA_TINGO" && $0.days.contains(.saturday)
