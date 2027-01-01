@@ -105,27 +105,32 @@ struct ServiceBanner: View {
                 HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                     Image(systemName: icon).foregroundStyle(color)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(n.title).font(.subheadline.weight(.semibold))
+                        Text(n.kind == .weather ? app.t("Clima y teleférico", "Cable car weather") : n.title)
+                            .font(.subheadline.weight(.semibold))
                         // Con letra grande (115 % o más) siempre completo; con letra normal, 2 líneas que se abren al tocar
                         let clipped = long && !expanded && typeSize < .xLarge
-                        Text(n.detail).font(.footnote).foregroundStyle(Brand.subtle)
-                            .lineLimit(clipped ? 2 : nil)
-                            .fixedSize(horizontal: false, vertical: !clipped)
-                        if clipped {
-                            Text(app.t("Toca para leer completo", "Tap to read it all"))
-                                .font(.caption2.weight(.semibold)).foregroundStyle(.tint)
+                        if n.kind != .weather || expanded {
+                            Text(n.detail).font(.footnote).foregroundStyle(Brand.subtle)
+                                .lineLimit(clipped ? 2 : nil)
+                                .fixedSize(horizontal: false, vertical: !clipped)
                         }
                     }
                     Spacer(minLength: 0)
+                    if long {
+                        Image(systemName: "chevron.down").font(.caption.bold()).foregroundStyle(Brand.subtle)
+                            .rotationEffect(.degrees(expanded ? 180 : 0))
+                    }
                 }
                 .padding(.horizontal, Space.m)
                 .padding(.vertical, Space.s)
-                .adaptiveGlass(.regular, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                .frame(minHeight: 44)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
                 .contentShape(Rectangle())
                 .onTapGesture { if long { Motion.run { expanded.toggle() } } }
                 .transition(.move(edge: .top).combined(with: .opacity))
                 // VoiceOver lee siempre el texto completo (el recorte es solo visual)
                 .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(long ? .isButton : [])
                 .accessibilityLabel("\(n.title). \(n.detail)")
             }
         }

@@ -53,15 +53,15 @@ struct MapaView: View {
 
     private var floatingControls: some View {
         // Los botones flotantes van encima del panel y lo siguen cuando cambia de alto
-        VStack(alignment: .trailing, spacing: Space.s) {
-            fabs
+        VStack(alignment: .trailing, spacing: Space.m) {
+            if !app.servicePanelExpanded || app.mapRoute != nil { fabs }
             if let walking, let st = walkingStation {
                 walkingPill(route: walking, station: st)
             }
             bottomPanel
         }
-        .padding(.horizontal, Space.m)
-        .padding(.bottom, Space.s + BottomBars.floatingSIT(active: app.timerStartedAt != nil))
+        .padding(.horizontal, Space.gutter)
+        .padding(.bottom, Space.control + BottomBars.floatingSIT(active: app.timerStartedAt != nil))
     }
 
     /// MapKit de SwiftUI desde iOS 17; en iOS 16, MKMapView (UIKit) con las mismas capas
@@ -79,75 +79,85 @@ struct MapaView: View {
 
     private var topBar: some View {
         let suggestions = searching ? Array(StationSearch.results(for: query, in: app.red).prefix(6)) : []
-        return VStack(alignment: .leading, spacing: Space.s) {
-            HStack(spacing: Space.s) {
-                if !searchFocused { MetroGlassBadge(size: 44) }
-                HStack(spacing: Space.s) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(Brand.subtle)
-                    TextField("", text: $query,
-                              prompt: Text(app.t("Buscar estación, parada o lugar…", "Search station, stop or place…")).foregroundColor(Brand.subtle))
-                        .focused($searchFocused)
-                        .autocorrectionDisabled()
-                        .accessibilityLabel(app.t("Buscar estación, parada o lugar", "Search station, stop or place"))
-                        .submitLabel(.search)
-                        .onSubmit { if let first = suggestions.first { open(first) } }
-                    if !query.isEmpty {
-                        Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Brand.subtle).minTouchTarget() }
-                            .accessibilityLabel(app.t("Limpiar búsqueda", "Clear search"))
-                    }
-                }
-                .padding(.horizontal, Space.m)
-                .frame(minHeight: 44)
-                .adaptiveGlass(.regular.interactive(), in: Capsule())
-                Button {
-                    if searchFocused {
-                        query = ""
-                        searchFocused = false
-                    } else {
-                        app.sheet = .settings
-                    }
-                } label: {
-                    Image(systemName: searchFocused ? "xmark" : "gearshape").font(.body.weight(.semibold)).minTouchTarget()
-                }
-                .buttonStyle(.plain)
-                .adaptiveGlass(.regular.interactive(), in: Circle())
-                .accessibilityLabel(searchFocused ? app.t("Cancelar búsqueda", "Cancel search") : app.t("Ajustes", "Settings"))
+        return VStack(alignment: .leading, spacing: Space.control) {
+            GlassGroup(spacing: 8) {
+                searchBar(suggestions)
             }
             if searching {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        if suggestions.isEmpty {
-                            SearchEmptyView(text: query, hasFilters: false) { query = "" }
-                        }
-                        ForEach(suggestions) { st in
-                            Button { open(st) } label: {
-                                StationRow(station: st, stepFree: st.accessibility.stepFreeVerified,
-                                           contactless: app.acceptsContactless(st.id)).padding(.vertical, Space.xs)
-                            }
-                            .buttonStyle(.plain)
-                            if st.id != suggestions.last?.id { Divider() }
-                        }
-                    }
-                    .padding(.horizontal, Space.m)
-                    .padding(.vertical, Space.xs)
-                }
-                .id(query)
-                .frame(maxHeight: suggestions.isEmpty ? 240 : min(280, CGFloat(suggestions.count) * 94))
-                .adaptiveGlass(.regular, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                searchResults(suggestions)
             } else if !searchFocused {
                 filters
                 ServiceBanner()
             }
         }
-        .padding(.horizontal, Space.m)
-        .padding(.top, Space.xs)
+        .padding(.horizontal, Space.gutter)
+        .padding(.top, Space.s)
+    }
+
+    private func searchBar(_ suggestions: [Station]) -> some View {
+        HStack(spacing: Space.control) {
+            HStack(spacing: Space.s) {
+                Image(systemName: "magnifyingglass").foregroundStyle(Brand.subtle)
+                TextField("", text: $query,
+                          prompt: Text(app.t("Buscar estación o lugar", "Search stops or places")).foregroundColor(Brand.subtle))
+                    .focused($searchFocused)
+                    .autocorrectionDisabled()
+                    .accessibilityLabel(app.t("Buscar estación, parada o lugar", "Search station, stop or place"))
+                    .submitLabel(.search)
+                    .onSubmit { if let first = suggestions.first { open(first) } }
+                if !query.isEmpty {
+                    Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Brand.subtle).minTouchTarget() }
+                        .accessibilityLabel(app.t("Limpiar búsqueda", "Clear search"))
+                }
+            }
+            .padding(.horizontal, Space.m)
+            .frame(minHeight: 52)
+            .adaptiveGlass(.regular, in: Capsule())
+            Button {
+                if searchFocused {
+                    query = ""
+                    searchFocused = false
+                } else {
+                    app.sheet = .settings
+                }
+            } label: {
+                Image(systemName: searchFocused ? "xmark" : "gearshape").font(.title3.weight(.medium))
+                    .frame(width: 52, height: 52)
+            }
+            .buttonStyle(.plain)
+            .adaptiveGlass(.regular.interactive(), in: Circle())
+            .accessibilityLabel(searchFocused ? app.t("Cancelar búsqueda", "Cancel search") : app.t("Ajustes", "Settings"))
+        }
+    }
+
+    private func searchResults(_ suggestions: [Station]) -> some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                if suggestions.isEmpty {
+                    SearchEmptyView(text: query, hasFilters: false) { query = "" }
+                }
+                ForEach(suggestions) { st in
+                    Button { open(st) } label: {
+                        StationRow(station: st, stepFree: st.accessibility.stepFreeVerified,
+                                   contactless: app.acceptsContactless(st.id)).padding(.vertical, Space.xs)
+                    }
+                    .buttonStyle(.plain)
+                    if st.id != suggestions.last?.id { Divider() }
+                }
+            }
+            .padding(.horizontal, Space.m)
+            .padding(.vertical, Space.xs)
+        }
+        .id(query)
+        .frame(maxHeight: suggestions.isEmpty ? 240 : min(280, CGFloat(suggestions.count) * 94))
+        .adaptiveGlass(.regular, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
     }
 
     @ViewBuilder private var filters: some View {
         ScrollView(.horizontal) {
             GlassGroup(spacing: 8) {
-                HStack(spacing: 8) {
-                    GlassChip(title: app.t("Todas", "All"), systemImage: "square.stack.3d.up.fill",
+                HStack(spacing: Space.s) {
+                    GlassChip(title: app.t("Todas", "All"),
                               selected: app.modeFilter == nil && app.lineFilter == nil && !app.contactlessOnly) {
                         Motion.run { app.modeFilter = nil; app.lineFilter = nil; app.contactlessOnly = false }
                     }
@@ -175,12 +185,12 @@ struct MapaView: View {
                 }
             }
             .padding(.vertical, 4)
-            .padding(.leading, Space.m)
+            .padding(.leading, Space.gutter)
             .padding(.trailing, Space.xl)
         }
         .scrollIndicators(.hidden)
         .chipRowFade()
-        .padding(.horizontal, -Space.m)
+        .padding(.horizontal, -Space.gutter)
 
         if let mode = app.modeFilter {
             let modeLines = app.red.lines.filter { line in
@@ -198,12 +208,12 @@ struct MapaView: View {
                     }
                 }
                 .padding(.vertical, 2)
-                .padding(.leading, Space.m)
+                    .padding(.leading, Space.gutter)
                 .padding(.trailing, Space.xl)
             }
             .scrollIndicators(.hidden)
             .chipRowFade()
-            .padding(.horizontal, -Space.m)
+            .padding(.horizontal, -Space.gutter)
             .transition(.opacity.combined(with: .move(edge: .top)))
         }
     }
@@ -220,7 +230,7 @@ struct MapaView: View {
     // MARK: Botones flotantes y caminata
 
     private var fabs: some View {
-        GlassGroup(spacing: 12) {
+        GlassGroup(spacing: 8) {
             VStack(spacing: 12) {
                 // Botones propios del mapa: registrar entrada en tarjeta y ubicación
                 fab("ticket.fill", app.t("Registrar pasaje", "Log ride")) { app.sheet = .nfc }
@@ -229,12 +239,12 @@ struct MapaView: View {
                         if locating { ProgressView() } else { Image(systemName: "location.fill") }
                     }
                     .font(.title3.weight(.semibold))
-                    .frame(width: 56, height: 56)
+                    .frame(width: 52, height: 52)
                 }
                 .buttonStyle(.plain)
-                .adaptiveGlass(.regular.tint(.accentColor).interactive(), in: Circle())
+                .adaptiveGlass(.regular.interactive(), in: Circle())
                 .disabled(locating)
-                .foregroundStyle(.white)
+                .foregroundStyle(.tint)
                 .accessibilityLabel(app.t("Estación más cercana", "Nearest station"))
             }
         }
@@ -242,7 +252,7 @@ struct MapaView: View {
 
     private func fab(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.body.weight(.semibold)).frame(width: 46, height: 46)
+            Image(systemName: symbol).font(.title3.weight(.medium)).frame(width: 52, height: 52)
         }
         .buttonStyle(.plain)
         .adaptiveGlass(.regular.interactive(), in: Circle())

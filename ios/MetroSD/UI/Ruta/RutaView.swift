@@ -32,7 +32,7 @@ struct RutaView: View {
     var body: some View {
         let route = app.currentRoute
         ScrollView {
-            VStack(alignment: .leading, spacing: Space.l) {
+            VStack(alignment: .leading, spacing: Space.group) {
                 // Cerrado, cierre en menos de una hora o clima si el viaje usa el Teleférico
                 ServiceBanner(lines: route?.linesUsed ?? [], includeWeather: true)
                 if let trip = app.activeTrip {
@@ -77,8 +77,10 @@ struct RutaView: View {
                 }
                 savedList
             }
-            .padding(Space.m)
+            .padding(.horizontal, Space.gutter)
+            .padding(.vertical, Space.m)
         }
+        .background(Color(.systemGroupedBackground))
         .tabBarClearance()
         .task {
             // Si hay una opción activa, se ve abierta: nada queda escondido sin querer
@@ -300,66 +302,75 @@ struct RutaView: View {
     }
 
     private var selector: some View {
-        return VStack(alignment: .leading, spacing: Space.m) {
-            VStack(spacing: 0) {
-                HStack(spacing: Space.s) {
-                    VStack(spacing: 3) {
-                        Circle().fill(Brand.metro.gradient).frame(width: 11, height: 11)
-                        Rectangle().fill(Color.secondary.opacity(0.35)).frame(width: 2, height: 24)
-                        Image(systemName: "mappin.circle.fill")
-                            .font(.subheadline)
-                            .foregroundStyle(Brand.telefericoRed)
-                    }
-                    .frame(width: 16)
-                    .accessibilityHidden(true)
-
-                    VStack(spacing: 0) {
+        VStack(spacing: Space.m) {
+            HStack(spacing: Space.control) {
+                VStack(spacing: Space.control) {
+                    HStack(spacing: Space.control) {
+                        Image(systemName: "circle.circle.fill")
+                            .foregroundStyle(.tint)
+                            .frame(width: 20).accessibilityHidden(true)
                         StationPicker(title: app.t("Origen", "From"), selection: Binding(
                             get: { app.originId },
                             set: { app.originId = $0; app.originWalk = nil }
                         ))
-                        Divider().padding(.vertical, Space.s)
+                    }
+                    Divider().padding(.leading, 32)
+                    HStack(spacing: Space.control) {
+                        Image(systemName: "mappin.circle.fill")
+                            .foregroundStyle(.red)
+                            .frame(width: 20).accessibilityHidden(true)
                         StationPicker(title: app.t("Destino", "To"), selection: $app.destinationId)
                     }
-                    Button {
-                        Motion.run(Motion.snappy) {
-                            (app.originId, app.destinationId) = (app.destinationId, app.originId)
-                            app.originWalk = nil
-                        }
-                    } label: {
-                        Image(systemName: "arrow.up.arrow.down")
-                            .font(.body.weight(.semibold))
-                            .frame(width: 44, height: 44)
+                }
+                Button {
+                    Motion.run(Motion.snappy) {
+                        (app.originId, app.destinationId) = (app.destinationId, app.originId)
+                        app.originWalk = nil
                     }
-                    .buttonStyle(.plain)
-                    .adaptiveGlass(.regular.interactive(), in: Circle())
-                    .accessibilityLabel(app.t("Invertir origen y destino", "Swap origin and destination"))
-                }
-                // Un toque: origen = estación más cercana (junto al origen, donde se busca)
-                Button { Task { await fromHere() } } label: {
-                    Label(locating ? app.t("Buscando tu parada…", "Finding your stop…")
-                                   : app.t("Desde mi ubicación", "From my location"),
-                          systemImage: "location.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                }
-                .disabled(locating)
-                .accessibilityHint(app.t("Usa tu ubicación para poner como origen la parada más cercana",
-                                         "Uses your location to set the nearest stop as origin"))
-                Divider().padding(.vertical, Space.xs)
-                // Opciones avanzadas plegadas: siguen a un toque, sin competir con el resumen
-                DisclosureGroup(isExpanded: $showOptions) {
-                    VStack(spacing: Space.s) { routeToggles }.padding(.top, Space.s)
                 } label: {
-                    Label(optionsLabel, systemImage: "slider.horizontal.3")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(app.requireStepFree || app.includeBusCorridor ? Color.accentColor : .primary)
+                    Image(systemName: "arrow.up.arrow.down")
+                        .font(.body.weight(.semibold)).minTouchTarget()
+                }
+                .buttonStyle(.plain)
+                .adaptiveGlass(.regular.interactive(), in: Circle())
+                .accessibilityLabel(app.t("Invertir origen y destino", "Swap origin and destination"))
+            }
+            Divider()
+            let layout = typeSize >= .xxLarge
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
+                : AnyLayout(HStackLayout(spacing: Space.control))
+            layout {
+                Button { Task { await fromHere() } } label: {
+                    Label(locating ? app.t("Buscando…", "Locating…") : app.t("Desde aquí", "From here"),
+                          systemImage: "location.fill")
                         .frame(minHeight: 44)
                 }
+                .disabled(locating)
+                .accessibilityHint(app.t("Usa la parada más cercana como origen", "Use the nearest stop as your origin"))
+                if typeSize < .xxLarge { Spacer(minLength: 0) }
+                Button { Motion.run(Motion.snappy) { showOptions.toggle() } } label: {
+                    HStack(spacing: Space.xs) {
+                        Label(app.t("Opciones", "Options"), systemImage: "slider.horizontal.3")
+                        Image(systemName: "chevron.down")
+                            .font(.caption.bold())
+                            .rotationEffect(.degrees(showOptions ? 180 : 0))
+                    }
+                    .frame(minHeight: 44)
+                }
+                .accessibilityValue(showOptions ? app.t("Abiertas", "Expanded") : optionsLabel)
             }
-            .padding(Space.m)
-            .surface(Radius.panel)
+            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.borderless)
+            .padding(.vertical, -Space.s)
+            if showOptions {
+                Divider()
+                routeToggles
+            } else if app.requireStepFree || app.includeBusCorridor {
+                Text(optionsLabel).font(.footnote.weight(.medium)).foregroundStyle(Brand.subtle)
+            }
         }
+        .padding(Space.l)
+        .surface(Radius.panel)
     }
 
     @ViewBuilder private var routeToggles: some View {
@@ -388,21 +399,19 @@ struct RutaView: View {
         let stopsText = r.orderedStations.count == 1
             ? app.t("1 parada", "1 stop")
             : app.t("\(r.orderedStations.count) paradas", "\(r.orderedStations.count) stops")
-        let originContactless = app.acceptsContactless(r.origin.id)
-
-        return VStack(alignment: .leading, spacing: Space.m) {
+        return VStack(alignment: .leading, spacing: Space.l) {
             let metrics = typeSize >= .xxLarge
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s))
                 : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Space.s))
             metrics {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(app.t("Tarifa", "Fare")).font(.caption).foregroundStyle(Brand.subtle)
-                    Text(r.farePrefix + Money.rd(r.fareDOP)).font(.system(.largeTitle, design: .rounded).bold()).contentTransition(.numericText())
+                    Text(app.t("Tarifa", "Fare")).font(.subheadline).foregroundStyle(Brand.subtle)
+                    Text(r.farePrefix + Money.rd(r.fareDOP)).font(.system(.title, design: .rounded).bold()).contentTransition(.numericText())
                 }
                 if typeSize < .xxLarge { Spacer(minLength: 0) }
                 VStack(alignment: typeSize >= .xxLarge ? .leading : .trailing, spacing: 2) {
-                    Text(app.t("Duración estimada", "Estimated time")).font(.caption).foregroundStyle(Brand.subtle)
-                    Text("~\(r.totalMinutes) min").font(.title2.bold()).monospacedDigit().contentTransition(.numericText())
+                    Text(app.t("Duración aprox.", "Est. duration")).font(.subheadline).foregroundStyle(Brand.subtle)
+                    Text("\(r.totalMinutes) min").font(.system(.title, design: .rounded).bold()).monospacedDigit().contentTransition(.numericText())
                 }
             }
             HStack(spacing: 8) {
@@ -454,62 +463,52 @@ struct RutaView: View {
                     .foregroundStyle(Brand.warn)
             }
 
-            // Acciones justo después de las líneas: se ven sin bajar
-            let rowLayout = (app.clearMode || typeSize >= .xLarge)
-                ? AnyLayout(VStackLayout(spacing: 8))
-                : AnyLayout(HStackLayout(spacing: 8))
+            let rowLayout = typeSize >= .xLarge
+                ? AnyLayout(VStackLayout(spacing: Space.control))
+                : AnyLayout(HStackLayout(spacing: Space.control))
             GlassGroup(spacing: 8) {
-                VStack(spacing: 8) {
-                    rowLayout {
-                        Button { app.showOnMap(r) } label: {
-                            Label(app.t("Ver en el mapa", "View on map"), systemImage: "map").frame(maxWidth: .infinity)
-                        }
-                        .adaptiveGlassButton(prominent: true)
-
-                        if app.activeTrip?.route != r {
-                            Button { Motion.run { app.startTrip(r) } } label: {
-                                Label(app.t("Iniciar viaje", "Start trip"), systemImage: "play.fill").frame(maxWidth: .infinity)
-                            }
-                            .adaptiveGlassButton()
-                        }
+                rowLayout {
+                    Button { app.showOnMap(r) } label: {
+                        Label(app.t("Ver mapa", "View map"), systemImage: "map")
+                            .frame(maxWidth: .infinity)
                     }
-
-                    rowLayout {
-                        if r.requires90MinTimer {
-                            Button { app.startWindow() } label: {
-                                Label(app.t("Iniciar \(app.windowMinutes) min", "Start \(app.windowMinutes) min"), systemImage: "timer").frame(maxWidth: .infinity)
-                            }
-                            .adaptiveGlassButton()
-                        }
-                        Button {
-                            app.ask(app.t("Explícame la ruta de \(r.origin.officialName) a \(r.destination.officialName): transbordos, tarifa y consejos.",
-                                          "Explain the route from \(r.origin.officialName) to \(r.destination.officialName): transfers, fare and tips."))
-                        } label: {
-                            Label(app.t("Explicar con IA", "Explain with AI"), systemImage: "sparkles").frame(maxWidth: .infinity)
+                    .adaptiveGlassButton(prominent: true)
+                    if app.activeTrip?.route != r {
+                        Button { Motion.run { app.startTrip(r) } } label: {
+                            Label(app.t("Iniciar", "Start"), systemImage: "play.fill")
+                                .frame(maxWidth: .infinity)
                         }
                         .adaptiveGlassButton()
+                        .accessibilityLabel(app.t("Iniciar viaje", "Start trip"))
                     }
                 }
                 .font(.subheadline.weight(.semibold))
-                .multilineTextAlignment(.center)
-                .controlSize(.large) // objetivos táctiles de 44 pt o más
+                .controlSize(.large)
             }
-
-            HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-                Image(systemName: originContactless ? "creditcard.fill" : "creditcard")
-                    .foregroundStyle(originContactless ? Color(hex: "#0F5C8C") : Brand.subtle)
-                Text(originContactless
-                     ? (r.requires90MinTimer
-                        ? app.t("En \(r.origin.officialName) aceptan Visa/Mastercard y Apple Pay; usa la misma tarjeta en los transbordos SIT.",
-                                "\(r.origin.officialName) accepts Visa/Mastercard & Apple Pay; keep the same card for SIT transfers.")
-                        : app.t("En \(r.origin.officialName) puedes entrar directo con Apple Pay o tarjeta bancaria sin contacto.",
-                                "At \(r.origin.officialName) you can tap Apple Pay or a contactless bank card."))
-                     : app.t("En \(r.origin.officialName) usa tarjeta Metro/SIT o boleto (sin piloto bancario).",
-                             "At \(r.origin.officialName) use a Metro/SIT card or ticket (no bank-card pilot)."))
-                    .font(.caption).foregroundStyle(Brand.subtle)
+            Divider()
+            rowLayout {
+                if r.requires90MinTimer {
+                    Button { app.startWindow() } label: {
+                        Label(app.t("Iniciar \(app.windowMinutes) min", "Start \(app.windowMinutes) min"), systemImage: "timer")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                }
+                Button {
+                    app.ask(app.t("Explícame la ruta de \(r.origin.officialName) a \(r.destination.officialName): transbordos, tarifa y consejos.",
+                                  "Explain the route from \(r.origin.officialName) to \(r.destination.officialName): transfers, fare and tips."))
+                } label: {
+                    Label(app.t("Explicar ruta", "Explain route"), systemImage: "sparkles")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
             }
+            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.borderless)
+            .padding(.vertical, -Space.s)
 
-            Text(r.fareExplanation(app.lang)).font(.footnote).foregroundStyle(Brand.subtle)
+            if r.partialFare {
+                Text(r.fareExplanation(app.lang)).font(.footnote.weight(.medium))
+            }
+            fareDetails(r)
             if !r.corridorNames.isEmpty {
                 Label(r.corridorNames.joined(separator: " · "), systemImage: "bus").font(.footnote)
             }
@@ -532,8 +531,31 @@ struct RutaView: View {
                 .foregroundStyle(Brand.subtle)
             }
         }
-        .padding(Space.m)
-        .surface(Radius.panel, tint: .accentColor)
+        .padding(Space.l)
+        .surface(Radius.panel)
+    }
+
+    private func fareDetails(_ route: TransitRoute) -> some View {
+        let contactless = app.acceptsContactless(route.origin.id)
+        return DisclosureGroup {
+            VStack(alignment: .leading, spacing: Space.control) {
+                Text(contactless
+                     ? app.t("En \(route.origin.officialName) puedes pagar con Apple Pay o tarjeta bancaria sin contacto.",
+                             "At \(route.origin.officialName) you can pay with Apple Pay or a contactless bank card.")
+                     : app.t("En \(route.origin.officialName) usa tarjeta Metro/SIT o boleto.",
+                             "At \(route.origin.officialName) use a Metro/SIT card or ticket."))
+                if route.requires90MinTimer {
+                    Text(app.t("Usa la misma tarjeta en los transbordos SIT.", "Use the same card for SIT transfers."))
+                }
+                if !route.partialFare { Text(route.fareExplanation(app.lang)) }
+            }
+            .font(.footnote).foregroundStyle(Brand.subtle)
+            .padding(.top, Space.s)
+        } label: {
+            Label(app.t("Tarifa y formas de pago", "Fare and payment options"), systemImage: "creditcard")
+                .font(.subheadline.weight(.medium))
+                .frame(minHeight: 44)
+        }
     }
 
     private func timeline(_ r: TransitRoute) -> some View {

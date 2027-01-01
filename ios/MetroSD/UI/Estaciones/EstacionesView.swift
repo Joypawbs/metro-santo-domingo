@@ -103,7 +103,7 @@ struct EstacionesView: View {
                         }
                     }
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: Space.m, bottom: 0, trailing: Space.m))
+                    .listRowInsets(EdgeInsets())
                 }
 
                 if trimmedQuery.isEmpty && !pinned.isEmpty {
@@ -139,13 +139,15 @@ struct EstacionesView: View {
                                     .foregroundStyle(.primary)
                                 }
                             } header: {
-                                HStack(spacing: 6) {
-                                    LineGlyph(lineId: line.id, size: 14).foregroundStyle(Color(hex: line.colorHex))
-                                    Text(app.t(line.nameEs, line.nameEn))
+                                HStack(spacing: Space.s) {
+                                    LineBadge(lineId: line.id)
+                                    Text(app.t(line.nameEs, line.nameEn)).font(.headline).foregroundStyle(.primary)
                                     if line.operationalStatus != .operational {
                                         Text(app.t("· por fases", "· phased")).foregroundStyle(Brand.warn)
                                     }
                                 }
+                                .textCase(nil)
+                                .padding(.bottom, 4)
                             } footer: {
                                 NoteText(raw: app.t(line.scheduleSummaryEs, line.scheduleSummaryEn), font: .footnote)
                             }

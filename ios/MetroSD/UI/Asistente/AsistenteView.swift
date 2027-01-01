@@ -29,7 +29,7 @@ struct AsistenteView: View {
                      text: app.t("¿Cómo llego de Los Alcarrizos a la Plaza de la Bandera?", "How do I get from Los Alcarrizos to Plaza de la Bandera?")),
          QuickPrompt(symbol: "creditcard.fill", tint: Brand.omsa,
                      text: app.t("¿Cómo funciona la tarifa integrada de RD$35 en 90 minutos?", "How does the RD$35 integrated 90-minute fare work?")),
-         QuickPrompt(symbol: "clock.fill", tint: Brand.telefericoBlue,
+         QuickPrompt(symbol: "clock.fill", tint: .indigo,
                      text: app.t("¿Cuáles son los horarios de Metro, SIT y OMSA?", "What are the Metro, SIT and OMSA operating hours?"))]
     }
 
@@ -63,7 +63,8 @@ struct AsistenteView: View {
                     // Final real del chat: la última línea de la respuesta
                     Color.clear.frame(height: 1).id(Self.chatEnd).accessibilityHidden(true)
                 }
-                .padding(Space.m)
+                .padding(.horizontal, Space.gutter)
+                .padding(.vertical, Space.m)
             }
             .scrollDismissesKeyboard(.interactively)
             .onChangeCompat(of: app.chat.count) { _ in
@@ -82,9 +83,11 @@ struct AsistenteView: View {
         // Un solo margen inferior: el campo de texto (que ya trae su aire) más la Ventana SIT flotante
         // de iOS 16–26.0. Sin tabBarClearance aquí: sumaría una segunda banda vacía.
         .safeAreaInset(edge: .bottom, spacing: 0) { composer }
+        .background(Color(.systemGroupedBackground))
         .modifier(ScrolledToEndForCI())
         .navigationTitle(app.t("Asistente", "Assistant"))
         .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) { modeMenu }
             SettingsToolbarButton()
             if !app.chat.isEmpty {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -132,84 +135,80 @@ struct AsistenteView: View {
         }
     }
 
-    // MARK: Encabezado: tarjeta de bienvenida, modos y preguntas rápidas
+    // MARK: Bienvenida y sugerencias
 
     private var intro: some View {
-        VStack(alignment: .leading, spacing: Space.m) {
-            VStack(alignment: .leading, spacing: Space.s) {
-                HStack(spacing: Space.s) {
-                    MetroGlassBadge(size: 46)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(app.t("Tu guía de movilidad", "Your mobility guide"))
-                            .font(.headline.bold())
-                        Text(app.t("Metro · Teleférico · Corredores SIT · OMSA", "Metro · Cable Car · SIT · OMSA"))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Brand.teal)
-                    }
-                    Spacer(minLength: 0)
-                }
-                Text(Gemini.isAvailable
-                     ? app.t("Orientación cálida y verificada con pasos numerados claros. Si no hay conexión, el motor local responde al instante.",
-                             "Warm, verified guidance in clear numbered steps. If offline, the local engine responds right away.")
-                     : app.t("Guía local sin conexión con pasos numerados y tarifas verificadas para las 18 líneas y corredores.",
-                             "Offline local guide with clear numbered steps and verified fares across all 18 lines and corridors."))
-                    .font(.caption).foregroundStyle(Brand.subtle)
-                    .fixedSize(horizontal: false, vertical: true)
-                DataFreshnessLabel(compact: true)
-            }
-            .padding(Space.m)
-            .surface(Radius.panel, tint: Brand.metro)
-
-            ScrollView(.horizontal) {
-                GlassGroup(spacing: 8) {
-                    HStack(spacing: 8) {
-                        ForEach(AssistantMode.allCases, id: \.self) { m in
-                            GlassChip(title: m.label(app.lang), systemImage: m.symbol, selected: app.assistantMode == m) {
-                                Motion.run(Motion.snappy) { app.assistantMode = m }
-                            }
-                        }
-                    }
-                    .padding(.vertical, 4)
-                    .padding(.trailing, Space.xl)
-                }
-            }
-            .scrollIndicators(.hidden)
-            .chipRowFade()
+        VStack(alignment: .leading, spacing: Space.group) {
             if app.chat.isEmpty {
-                VStack(alignment: .leading, spacing: Space.s) {
+                HStack(spacing: Space.m) {
+                    MetroGlassBadge(size: 54)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(app.t("¿Adónde quieres ir?", "Where are you headed?"))
+                            .font(.title2.bold())
+                        Text(app.t("Rutas, tarifas y horarios, incluso sin conexión.",
+                                   "Routes, fares and schedules, even offline."))
+                            .font(.subheadline).foregroundStyle(Brand.subtle)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.vertical, Space.xs)
+
+                VStack(spacing: 0) {
                     ForEach(quick, id: \.text) { q in
                         Button { Task { await send(q.text) } } label: {
-                            HStack(spacing: Space.s) {
+                            HStack(spacing: Space.control) {
                                 Image(systemName: q.symbol)
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 32, height: 32)
-                                    .background(q.tint.gradient, in: Circle())
+                                    .font(.body.weight(.medium))
+                                    .foregroundStyle(q.tint)
+                                    .frame(width: 36, height: 36)
+                                    .background(q.tint.opacity(0.12), in: Circle())
                                     .accessibilityHidden(true)
-                                Text(q.text).font(.subheadline.weight(.medium)).multilineTextAlignment(.leading)
-                                Spacer()
-                                Image(systemName: "arrow.up.circle.fill")
-                                    .font(.title3)
-                                    .foregroundStyle(.tint)
+                                Text(q.text).font(.subheadline.weight(.medium))
+                                    .multilineTextAlignment(.leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: 0)
+                                Image(systemName: "arrow.up.forward")
+                                    .font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                                    .accessibilityHidden(true)
                             }
-                            .padding(.horizontal, Space.m)
-                            .padding(.vertical, Space.s)
-                            .frame(minHeight: 50)
-                            .surface(Radius.small)
+                            .padding(.vertical, Space.m)
+                            .contentShape(Rectangle())
                         }
-                        .pressable()
-                        .foregroundStyle(.primary)
+                        .buttonStyle(.plain)
+                        if q.text != quick.last?.text { Divider().padding(.leading, 48) }
                     }
                 }
+                .padding(.horizontal, Space.m)
+                .surface(Radius.panel)
+            }
+            DataFreshnessLabel(compact: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var modeMenu: some View {
+        Menu {
+            Picker(app.t("Modo del asistente", "Assistant mode"), selection: $app.assistantMode) {
+                ForEach(AssistantMode.allCases, id: \.self) { mode in
+                    Label(mode.label(app.lang), systemImage: mode.symbol).tag(mode)
+                }
+            }
+        } label: {
+            HStack(spacing: Space.xs) {
+                Image(systemName: app.assistantMode.symbol)
+                Text(app.assistantMode.label(app.lang)).font(.subheadline.weight(.semibold))
+                Image(systemName: "chevron.down").font(.caption2.bold())
             }
         }
+        .accessibilityLabel(app.t("Modo del asistente", "Assistant mode"))
+        .accessibilityValue(app.assistantMode.label(app.lang))
     }
 
     // MARK: Caja de texto
 
     private var composer: some View {
-        GlassGroup(spacing: 10) {
-            HStack(spacing: 10) {
+        GlassGroup(spacing: 8) {
+            HStack(alignment: .bottom, spacing: Space.s) {
                 Button { Task { await dictation.toggle(lang: app.lang) } } label: {
                     Image(systemName: dictation.isRecording ? "stop.fill" : "mic.fill")
                         .font(.body.weight(.semibold))
@@ -220,30 +219,35 @@ struct AsistenteView: View {
                 .adaptiveGlass(dictation.isRecording ? .regular.tint(.red).interactive() : .regular.interactive(), in: Circle())
                 .accessibilityLabel(dictation.isRecording ? app.t("Detener dictado", "Stop dictation") : app.t("Dictar", "Dictate"))
 
-                TextField(app.t("Pregunta sobre rutas, tarifas, horarios…", "Ask about routes, fares, hours…"), text: $input, axis: .vertical)
+                TextField(app.t("Escribe tu pregunta", "Ask a question"), text: $input, axis: .vertical)
                     .lineLimit(1...4)
                     .focused($focused)
                     .padding(.horizontal, Space.m)
                     .padding(.vertical, 12)
-                    .adaptiveGlass(.regular.interactive(), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .frame(minHeight: 44)
+                    .adaptiveGlass(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
 
                 Button { Task { await send(input) } } label: {
                     Image(systemName: "arrow.up").font(.body.weight(.bold)).frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.white)
-                .adaptiveGlass(.regular.tint(.accentColor).interactive(), in: Circle())
+                .adaptiveGlass(.regular.tint(Brand.metro).interactive(), in: Circle())
                 .disabled(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || thinking)
                 .accessibilityLabel(app.t("Enviar", "Send"))
             }
         }
-        .padding(.horizontal, Space.m)
+        .padding(.horizontal, Space.gutter)
         .padding(.top, Space.s)
         .padding(.bottom, Space.s + BottomBars.floatingSIT(active: app.timerStartedAt != nil))
-        // Fondo de barra que baja hasta el borde: el chat no se lee a través del campo de texto,
-        // de la Ventana SIT ni de la barra de pestañas (el texto pasa por debajo, no se mezcla)
-        .background(.bar, ignoresSafeAreaEdges: .bottom)
-        .overlay(alignment: .top) { Divider() }
+        .background {
+            if #available(iOS 26, *) {
+                // El borde de desplazamiento mantiene el texto separado de los controles.
+                Color.clear
+            } else {
+                Rectangle().fill(.bar).ignoresSafeArea(edges: .bottom)
+            }
+        }
     }
 
     private func send(_ raw: String, forceLocal: Bool = false) async {

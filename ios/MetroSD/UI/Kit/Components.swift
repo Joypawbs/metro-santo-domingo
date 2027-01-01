@@ -92,12 +92,14 @@ struct GlassChip: View {
     var tint: Color = .accentColor
     let action: () -> Void
     @EnvironmentObject private var app: AppState
+    @Environment(\.colorScheme) private var scheme
 
     private var ink: Color {
         guard selected else { return .primary }
         if let lineId, let line = app.red.line(lineId) {
             return Brand.badgeForeground(forHex: line.colorHex)
         }
+        if tint == .accentColor && scheme == .dark { return .black }
         return .white
     }
 
@@ -109,7 +111,7 @@ struct GlassChip: View {
                 Text(title).font(.subheadline.weight(selected ? .semibold : .regular))
             }
             .foregroundStyle(ink)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 15)
             .padding(.vertical, 8)
             .frame(minHeight: 44)
             .contentShape(Capsule())
@@ -136,14 +138,14 @@ struct StationRow: View {
         let fg = Brand.badgeForeground(forHex: hex)
         let code = app.red.line(station.lineId)?.shortCode ?? station.lineId
         let lineTitle = app.red.line(station.lineId).map { app.t($0.nameEs, $0.nameEn) } ?? station.lineId
-        HStack(alignment: .top, spacing: Space.s) {
+        HStack(alignment: .center, spacing: Space.control) {
             ZStack {
                 Circle().fill(Color(hex: hex).gradient)
                 LineGlyph(lineId: station.lineId, size: 16).foregroundStyle(fg)
             }
-            .frame(width: 36, height: 36)
+            .frame(width: 40, height: 40)
             .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 5) {
                 Text(station.officialName).font(.body.weight(.semibold)).foregroundStyle(.primary)
                 Text("\(code) · \(station.sector)").font(.caption).foregroundStyle(Brand.subtle)
                 if let trailing {
@@ -154,7 +156,7 @@ struct StationRow: View {
             Spacer(minLength: 0)
             if !typeSize.isAccessibilitySize && (stepFree || contactless) { amenities }
         }
-        .frame(minHeight: 48)
+        .frame(minHeight: 56)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilitySummary(lineTitle: lineTitle))

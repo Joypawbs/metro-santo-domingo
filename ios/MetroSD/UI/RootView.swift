@@ -140,13 +140,6 @@ struct SettingsToolbarButton: ToolbarContent {
             Button { app.sheet = .settings } label: { Image(systemName: "gearshape") }
                 .accessibilityLabel(app.t("Ajustes", "Settings"))
         }
-        // Emblema propio de Movilízate RD en la esquina izquierda
-        ToolbarItem(placement: .navigationBarLeading) {
-            Image("AppLogo").resizable().scaledToFill()
-                .frame(width: 26, height: 26)
-                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                .accessibilityLabel("Movilízate RD")
-        }
     }
 }
 

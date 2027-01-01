@@ -21,7 +21,7 @@ struct BilleteraView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Space.l) {
+            VStack(alignment: .leading, spacing: Space.group) {
                 Picker("", selection: $section) {
                     Text(app.t("Mis tarjetas", "My cards")).tag(Part.cards)
                     Text(app.t("Tarifas y 90 min", "Fares & 90 min")).tag(Part.fares)
@@ -30,11 +30,23 @@ struct BilleteraView: View {
 
                 if section == .cards { cardsSection } else { TarifasView() }
             }
-            .padding(Space.m)
+            .padding(.horizontal, Space.gutter)
+            .padding(.vertical, Space.m)
         }
+        .background(Color(.systemGroupedBackground))
         .tabBarClearance()
         .navigationTitle(app.t("Billetera", "Wallet"))
-        .toolbar { SettingsToolbarButton() }
+        .toolbar {
+            if section == .cards && !app.cards.isEmpty {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button { showAddCard = true } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel(app.t("Agregar tarjeta", "Add card"))
+                }
+            }
+            SettingsToolbarButton()
+        }
         .sheet(isPresented: $showTopUp) { TopUpSheet() }
         .sheet(isPresented: $showAddCard) { AddCardSheet() }
         .sheet(item: $editingCard) { card in EditCardSheet(card: card) }
@@ -61,19 +73,10 @@ struct BilleteraView: View {
                     .adaptiveGlassButton(prominent: true)
             }
         } else {
-            let countLabel = app.cards.count == 1
-                ? app.t("1 tarjeta anotada", "1 card recorded")
-                : app.t("\(app.cards.count) tarjetas anotadas", "\(app.cards.count) cards recorded")
-            // Agregar otra tarjeta queda aparte y con nombre: no se confunde con Recargar
-            HStack {
-                Text(countLabel)
-                    .font(.footnote.weight(.medium)).foregroundStyle(Brand.subtle)
-                Spacer()
-                Button(app.t("Agregar tarjeta", "Add card"), systemImage: "plus.rectangle.on.rectangle") { showAddCard = true }
-                    .font(.footnote.weight(.semibold))
+            VStack(spacing: Space.m) {
+                deck
+                cardActions
             }
-            deck
-            cardActions
         }
         LastTrainMonitor()
         history
@@ -109,19 +112,21 @@ struct BilleteraView: View {
 
     private var cardActions: some View {
         let layout = typeSize >= .xLarge
-            ? AnyLayout(VStackLayout(spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 8))
+            ? AnyLayout(VStackLayout(spacing: Space.control))
+            : AnyLayout(HStackLayout(spacing: Space.control))
         return GlassGroup(spacing: 8) {
             layout {
                 Button { app.sheet = .nfc } label: {
-                    Label(app.t("Registrar pasaje", "Log ride"), systemImage: "checkmark.circle.fill").frame(maxWidth: .infinity)
+                    Label(app.t("Pasaje", "Log ride"), systemImage: "ticket.fill").frame(maxWidth: .infinity)
                 }
                 .adaptiveGlassButton(prominent: true)
+                .accessibilityLabel(app.t("Registrar pasaje", "Log ride"))
                 if app.selectedCard?.type != .bank {
                     Button { showTopUp = true } label: {
-                        Label(app.t("Anotar recarga", "Record top-up"), systemImage: "banknote").frame(maxWidth: .infinity)
+                        Label(app.t("Recarga", "Top-up"), systemImage: "plus.circle").frame(maxWidth: .infinity)
                     }
                     .adaptiveGlassButton()
+                    .accessibilityLabel(app.t("Anotar recarga", "Record top-up"))
                 }
             }
             .multilineTextAlignment(.center)
@@ -210,7 +215,7 @@ struct CardFace: View {
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(app.t("Saldo anotado", "Recorded balance")).font(.caption2).opacity(0.92)
-                        Text(Money.rd(balance)).font(.title.bold()).monospacedDigit().contentTransition(.numericText())
+                        Text(Money.rd(balance)).font(.system(.title, design: .rounded).bold()).monospacedDigit().contentTransition(.numericText())
                     }
                     if !stacked { Spacer() }
                     VStack(alignment: stacked ? .leading : .trailing, spacing: 0) {
@@ -225,11 +230,32 @@ struct CardFace: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
             shape.fill(LinearGradient(colors: [Color(hex: c.from), Color(hex: c.to)], startPoint: .topLeading, endPoint: .bottomTrailing))
-            shape.fill(RadialGradient(colors: [Color(hex: c.accent).opacity(0.45), .clear], center: .topTrailing, startRadius: 0, endRadius: 240))
+            shape.fill(RadialGradient(colors: [Color(hex: c.accent).opacity(0.32), .clear], center: .topTrailing, startRadius: 0, endRadius: 240))
+            CardTrackPattern()
+                .stroke(.white.opacity(0.16), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                .clipShape(shape)
+                .accessibilityHidden(true)
         }
         .overlay { shape.strokeBorder(.white.opacity(0.25), lineWidth: 1) }
-        .shadow(color: Color(hex: c.from).opacity(0.35), radius: 12, y: 6)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Trazado decorativo de vías paralelas en la esquina de la tarjeta.
+private struct CardTrackPattern: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        for lane in 0..<5 {
+            let x = rect.width * 0.46 + CGFloat(lane) * 12
+            let y = rect.height * 0.58 - CGFloat(lane) * 9
+            path.move(to: CGPoint(x: x, y: 0))
+            path.addLine(to: CGPoint(x: x, y: y * 0.24))
+            path.addCurve(to: CGPoint(x: x + 46, y: y * 0.24 + 46),
+                          control1: CGPoint(x: x, y: y * 0.24 + 25),
+                          control2: CGPoint(x: x + 21, y: y * 0.24 + 46))
+            path.addLine(to: CGPoint(x: rect.width + 10, y: y + 12))
+        }
+        return path
     }
 }
 
@@ -251,13 +277,14 @@ struct LastTrainMonitor: View {
             let isHoliday = metro?.isHoliday ?? false
             let weather = Commuter.serviceStatus(now: now, lang: app.lang)
 
-            VStack(alignment: .leading, spacing: Space.s) {
+            VStack(alignment: .leading, spacing: Space.m) {
                 SectionHeader(title: app.t("Últimas salidas", "Last departures"),
                               subtitle: isHoliday
                                   ? app.t("Hora de Santo Domingo · Feriado", "Santo Domingo time · Holiday")
                                   : app.t("Hora de Santo Domingo", "Santo Domingo time")) {
                     Text(clock).font(.title3.bold()).monospacedDigit()
                 }
+                Divider()
                 if let metro { row(lineId: "L1", title: "Metro L1 / L2 / L2C", state: metro) }
                 if let t1 { row(lineId: "T1", title: app.t("Teleférico T1 (Sabana Perdida)", "Cable Car T1 (Sabana Perdida)"), state: t1) }
                 if let t2 { row(lineId: "T2", title: app.t("Teleférico T2 (Los Alcarrizos)", "Cable Car T2 (Los Alcarrizos)"), state: t2) }
@@ -267,7 +294,7 @@ struct LastTrainMonitor: View {
                 Label(app.lang == .es ? weather.telefericoWeatherNoticeEs : weather.telefericoWeatherNoticeEn, systemImage: "cloud.bolt")
                     .font(.caption).foregroundStyle(Brand.subtle)
             }
-            .padding(Space.m)
+            .padding(Space.l)
             .surface()
         }
     }
@@ -284,7 +311,9 @@ struct LastTrainMonitor: View {
             return app.t("Sin servicio", "No service")
         }()
         return HStack(spacing: Space.s) {
-            LineGlyph(lineId: lineId, size: 20).foregroundStyle(app.color(forLine: lineId))
+            LineGlyph(lineId: lineId, size: 17).foregroundStyle(app.color(forLine: lineId))
+                .frame(width: 36, height: 36)
+                .background(app.color(forLine: lineId).opacity(0.12), in: Circle())
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).font(.subheadline.weight(.semibold))
                 Text(app.t("Cierra \(closeLabel)", "Closes \(closeLabel)")).font(.caption).foregroundStyle(Brand.subtle)

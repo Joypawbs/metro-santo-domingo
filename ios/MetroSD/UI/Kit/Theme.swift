@@ -28,9 +28,9 @@ enum Motion {
 }
 
 enum Radius {
-    static let small: CGFloat = 14
-    static let card: CGFloat = 20
-    static let panel: CGFloat = 26
+    static let small: CGFloat = 18
+    static let card: CGFloat = 24
+    static let panel: CGFloat = 30
 }
 
 enum Space {
@@ -40,6 +40,9 @@ enum Space {
     static let l: CGFloat = 20
     static let xl: CGFloat = 28
     static let section: CGFloat = 36
+    static let gutter: CGFloat = 20
+    static let group: CGFloat = 24
+    static let control: CGFloat = 12
 }
 
 /// Paleta de marca de Movilízate RD
@@ -110,7 +113,7 @@ enum Money {
 }
 
 extension View {
-    /// Superficie de tarjeta (elevación, borde adaptado a contraste y sombra suave en modo claro)
+    /// Las superficies de lectura se distinguen del fondo agrupado sin simular vidrio.
     func surface(_ radius: CGFloat = Radius.card, tint: Color? = nil) -> some View {
         modifier(Surface(radius: radius, tint: tint))
     }
@@ -125,24 +128,20 @@ extension View {
 private struct Surface: ViewModifier {
     let radius: CGFloat
     let tint: Color?
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        let border = contrast == .increased
-            ? Color.primary.opacity(0.32)
-            : (scheme == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.07))
         content
             .background {
                 shape.fill(Color(.secondarySystemGroupedBackground))
-                    .overlay { if let tint { shape.fill(tint.opacity(scheme == .dark ? 0.14 : 0.08)) } }
+                    .overlay { if let tint { shape.fill(tint.opacity(0.06)) } }
             }
             .overlay {
-                shape.strokeBorder(border, lineWidth: contrast == .increased ? 1.25 : 0.75)
+                shape.strokeBorder(Color.primary.opacity(contrast == .increased ? 0.34 : 0.055),
+                                   lineWidth: contrast == .increased ? 1.25 : 0.5)
                     .allowsHitTesting(false)
             }
-            .shadow(color: scheme == .light ? Color.black.opacity(0.05) : .clear, radius: 8, y: 3)
     }
 }
 
@@ -157,25 +156,19 @@ struct PressableStyle: ButtonStyle {
     }
 }
 
-/// Encabezado de sección: barra de color, título y subtítulo opcional
+/// El título y el subtítulo comparten el margen de las filas.
 struct SectionHeader<Trailing: View>: View {
     let title: String
     var subtitle: String? = nil
-    var color: Color = .accentColor
+    var color: Color = .primary
     @ViewBuilder var trailing: () -> Trailing
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-                    Capsule()
-                        .fill(color.gradient)
-                        .frame(width: 4, height: 18)
-                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
-                    Text(title).font(.title3.bold())
-                }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.title3.bold()).foregroundStyle(color)
                 if let subtitle {
-                    Text(subtitle).font(.subheadline).foregroundStyle(Brand.subtle).padding(.leading, 14)
+                    Text(subtitle).font(.subheadline).foregroundStyle(Brand.subtle)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -187,7 +180,7 @@ struct SectionHeader<Trailing: View>: View {
 }
 
 extension SectionHeader where Trailing == EmptyView {
-    init(_ title: String, subtitle: String? = nil, color: Color = .accentColor) {
+    init(_ title: String, subtitle: String? = nil, color: Color = .primary) {
         self.init(title: title, subtitle: subtitle, color: color) { EmptyView() }
     }
 }

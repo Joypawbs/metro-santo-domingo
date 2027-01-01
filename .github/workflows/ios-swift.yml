@@ -26,7 +26,7 @@ on:
         default: normal
 
 concurrency:
-  group: ios-swift-${{ github.ref }}
+  group: ios-swift-${{ github.ref }}-${{ inputs.revision_visual || 'normal' }}
   cancel-in-progress: true
 
 jobs:
@@ -57,6 +57,9 @@ jobs:
           xcodebuild -project MetroSD.xcodeproj -scheme MetroSD -configuration Debug \
             -destination "id=$UDID" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build \
             | tee build.log | grep -E 'error:|warning:|BUILD (FAILED|SUCCEEDED)'
+      - name: Instalar en el simulador
+        working-directory: ios
+        run: |
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" build/dd/Build/Products/Debug-iphonesimulator/MetroSD.app
       - name: Capturar las pestañas en español

@@ -40,7 +40,7 @@ struct LiveServicePanel: View {
                 (app.modeFilter != nil || app.lineFilter != nil) ? true : panelGroup.matches(app.red.line($0.lineId)?.mode)
             }
             let filteredStates = filteredLines.map { LiveService.status(of: $0, at: now, holidays: app.service.holidays ?? []) }
-            VStack(alignment: .leading, spacing: Space.s) {
+            VStack(alignment: .leading, spacing: Space.control) {
                 header(now: now, states: allStates)
                 if app.servicePanelExpanded {
                     if app.modeFilter == nil && app.lineFilter == nil && baseLines.count > 5 {
@@ -81,7 +81,8 @@ struct LiveServicePanel: View {
                         .transition(.opacity)
                 }
             }
-            .padding(Space.m)
+            .padding(.horizontal, Space.l)
+            .padding(.vertical, Space.m)
             .adaptiveGlass(.regular, in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
         }
     }
@@ -93,9 +94,10 @@ struct LiveServicePanel: View {
         } label: {
             HStack(spacing: Space.s) {
                 LiveDot(open: open > 0)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(app.t("Servicio ahora", "Service now")).font(.subheadline.bold())
-                    Text(open == states.count ? app.t("Todas las líneas abiertas (\(states.count))", "All lines open (\(states.count))")
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(app.t("Servicio ahora", "Service now")).font(.headline)
+                    Text(states.isEmpty ? app.t("Sin horarios disponibles", "No schedules available")
+                         : open == states.count ? app.t("Todas las líneas abiertas (\(states.count))", "All lines open (\(states.count))")
                          : open == 0 ? app.t("Red cerrada", "Network closed")
                          : app.t("\(open) de \(states.count) líneas abiertas", "\(open) of \(states.count) lines open"))
                         .font(.caption).foregroundStyle(Brand.subtle)
@@ -108,9 +110,12 @@ struct LiveServicePanel: View {
                     .animation(Motion.smooth, value: DayClock.seconds(now) / 60)
                 Image(systemName: "chevron.up")
                     .font(.caption.weight(.bold))
+                    .frame(width: 28, height: 28)
+                    .background(.quaternary, in: Circle())
                     .foregroundStyle(Brand.subtle)
                     .rotationEffect(.degrees(app.servicePanelExpanded ? 180 : 0))
             }
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
