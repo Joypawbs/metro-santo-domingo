@@ -47,6 +47,8 @@ Las pruebas locales no necesitan una clave de Gemini. Consulta la [guía del pro
 
 **Con GitHub Actions.** En [iOS Swift](https://github.com/Joypawbs/metro-santo-domingo/actions/workflows/ios-swift.yml), usa **Run workflow** si tienes acceso. Marca `solo_pruebas` para omitir las capturas y el empaquetado. Una ejecución completa genera el artefacto `capturas-swift`. El flujo también se activa en pull requests que modifican la app, las herramientas o los archivos de dependencias de la raíz.
 
+Para revisar la interfaz sin empaquetar la IPA, elige `revision_visual=capturas` o `capturas_y_pruebas` si también necesitas XCTest. Los artefactos `interfaz-clara` e `interfaz-oscura` contienen capturas del simulador con datos de ejemplo. Puedes indicar un commit en `comparar_con` para obtener el estado anterior o activar `solo_mapa` para revisar únicamente esa pestaña.
+
 **Con macOS.** Después de `npm run datos`, usa Xcode 27 y XcodeGen. Sigue el mismo ajuste del ícono por capas que usa [el flujo de compilación](.github/workflows/ios-swift.yml).
 
 ```bash

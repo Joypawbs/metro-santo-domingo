@@ -20,6 +20,20 @@ Elige dos estaciones y consulta el recorrido, los transbordos y la tarifa aunque
 
 **Proyecto independiente.** Movilízate RD no está afiliada a OPRET, FITRAM ni al Gobierno dominicano.
 
+## Novedades de la versión 1.4.0
+
+En **Ruta** puedes comparar el tiempo y la tarifa antes de iniciar el viaje. En **Mapa**, los botones de ubicación y pasaje flotan sobre el panel de servicio. En **Asistente** puedes elegir una pregunta frecuente o escribir la tuya.
+
+<p align="center">
+  <a href="docs/img/ruta-ios.png"><img src="docs/img/ruta-ios.png" width="30%" alt="Planificador con un trayecto de Los Alcarrizos a Amín Abel Hasbún"></a>
+  <a href="docs/img/mapa-ios.png"><img src="docs/img/mapa-ios.png" width="30%" alt="Mapa en modo oscuro con líneas de transporte y panel de servicio"></a>
+  <a href="docs/img/asistente-ios.png"><img src="docs/img/asistente-ios.png" width="30%" alt="Preguntas frecuentes sobre rutas, horarios y tarifas en el asistente"></a>
+</p>
+
+Las cinco pestañas tienen más espacio entre controles. En iOS 26 y posteriores, la navegación y los controles flotantes usan Liquid Glass. La app sigue disponible desde iOS 16.
+
+Consulta las [notas de la versión 1.4.0](docs/notas-de-version/v1.4.0.md) y los [resultados de las pruebas en GitHub Actions](https://github.com/Joypawbs/metro-santo-domingo/actions/runs/53064125993).
+
 ## Prueba una ruta
 
 En **Ruta**, elige **Mamá Tingó** como origen y **Concepción Bona** como destino. Deja desactivada la opción de autobús.
