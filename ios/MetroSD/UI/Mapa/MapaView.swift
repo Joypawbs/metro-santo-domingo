@@ -62,7 +62,7 @@ struct MapaView: View {
         .overlay(alignment: .topTrailing) {
             // Solo el panel ocupa el ancho del mapa. Los botones flotan sobre el lado derecho.
             if !app.servicePanelExpanded || app.mapRoute != nil {
-                fabs.alignmentGuide(.top) { $0[.bottom] + Space.m }
+                fabs.offset(y: -(2 * fabSize + Space.control + Space.m))
             }
         }
         .padding(.horizontal, Space.gutter)
@@ -234,9 +234,11 @@ struct MapaView: View {
 
     // MARK: Botones flotantes y caminata
 
+    private let fabSize: CGFloat = 52
+
     private var fabs: some View {
         GlassGroup(spacing: 8) {
-            VStack(spacing: 12) {
+            VStack(spacing: Space.control) {
                 // Botones propios del mapa: registrar entrada en tarjeta y ubicación
                 fab("ticket.fill", app.t("Registrar pasaje", "Log ride")) { app.sheet = .nfc }
                 Button { Task { await nearest() } } label: {
@@ -244,7 +246,7 @@ struct MapaView: View {
                         if locating { ProgressView() } else { Image(systemName: "location.fill") }
                     }
                     .font(.title3.weight(.semibold))
-                    .frame(width: 52, height: 52)
+                    .frame(width: fabSize, height: fabSize)
                 }
                 .buttonStyle(.plain)
                 .adaptiveGlass(.regular.interactive(), in: Circle())
@@ -257,7 +259,7 @@ struct MapaView: View {
 
     private func fab(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.title3.weight(.medium)).frame(width: 52, height: 52)
+            Image(systemName: symbol).font(.title3.weight(.medium)).frame(width: fabSize, height: fabSize)
         }
         .buttonStyle(.plain)
         .adaptiveGlass(.regular.interactive(), in: Circle())
