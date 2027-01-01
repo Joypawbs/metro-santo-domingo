@@ -1,6 +1,6 @@
 # Movilízate RD para Android
 
-La referencia visual es iOS 1.4.0. Comparamos la misma tarea en cada plataforma con los mismos datos. La versión Android permanece separada de la distribución de iPhone hasta la revisión.
+La [primera vista previa para Android](https://github.com/Joypawbs/metro-santo-domingo/releases/tag/android-v1.4.0-preview.1) se distribuye por separado de iOS. Consulta las [notas de la versión](../docs/notas-de-version/android-v1.4.0-preview.1.md) antes de instalarla.
 
 ## Probar la aplicación
 
@@ -41,7 +41,7 @@ Esta versión cubre las cinco pantallas principales. Quedan para una siguiente e
 4. **Validación.** Compilar el APK de depuración y probar en el emulador. Revisar temas claro y oscuro, teclado y botón Atrás, textos largos, tamaños del sistema, ubicación denegada y apertura sin conexión. Recoger capturas con datos de prueba.
 5. **Antes de publicar Android.** Revisar en un dispositivo físico de gama media, medir la fluidez durante desplazamientos, validar con TalkBack, decidir identificador y firma de distribución, y revisar privacidad y licencias del mapa.
 
-## Revisión de la mañana
+## Pruebas manuales
 
 | Pantalla | Comprobación |
 | --- | --- |

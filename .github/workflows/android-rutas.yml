@@ -1,0 +1,29 @@
+name: Android · Paridad de rutas
+
+on:
+  push:
+    branches: [main, android/interfaz-nativa]
+    paths: ["android/**", "tools/**", "ios/MetroSD/Resources/red.json", "package*.json", ".github/workflows/android-rutas.yml"]
+  pull_request:
+    paths: ["android/**", "tools/**", "ios/MetroSD/Resources/red.json", "package*.json", ".github/workflows/android-rutas.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rutas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run datos
+      - name: Generar rutas para Android y comparar con los casos de iOS
+        run: |
+          node --import tsx android/routes.ts android/app/build/generated/routes
+          node android/check-routes.mjs
