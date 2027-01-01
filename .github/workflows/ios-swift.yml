@@ -19,15 +19,68 @@ on:
       apariencia:
         description: "light o dark"
         default: light
+      revision_visual:
+        description: "Capturas rápidas del simulador sin empaquetar una IPA"
+        type: choice
+        options: [normal, capturas, capturas_y_pruebas]
+        default: normal
 
 concurrency:
   group: ios-swift-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  visual:
+    if: inputs.revision_visual == 'capturas' || inputs.revision_visual == 'capturas_y_pruebas'
+    runs-on: xcode-27
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar para el simulador
+        working-directory: ios
+        run: |
+          set -eo pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          devices = json.load(sys.stdin)["devices"]
+          phones = [(int(k.split("iOS-")[1].split("-")[0]), x) for k, v in devices.items()
+                    if "iOS-" in k for x in v if x["name"].startswith("iPhone")]
+          _, phone = max(phones, key=lambda p: (p[0], "Pro" not in p[1]["name"], p[1]["name"]))
+          print(phone["udid"])')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+          brew install xcodegen >/dev/null
+          xcodegen generate
+          perl -0pi -e 's/(isa = PBXFileReference;)[^}]*?(path = AppIcon\.icon;)/$1 lastKnownFileType = folder.iconcomposer.icon; $2/g' MetroSD.xcodeproj/project.pbxproj
+          xcodebuild -project MetroSD.xcodeproj -scheme MetroSD -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build \
+            | tee build.log | grep -E 'error:|warning:|BUILD (FAILED|SUCCEEDED)'
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/dd/Build/Products/Debug-iphonesimulator/MetroSD.app
+      - name: Capturar las pestañas en español
+        run: bash ios/scripts/revision-visual.sh light
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: interfaz-clara
+          path: capturas/light/*.png
+          retention-days: 7
+      - name: Revisar modo oscuro y texto grande
+        if: inputs.revision_visual == 'capturas_y_pruebas'
+        run: bash ios/scripts/revision-visual.sh dark
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.revision_visual == 'capturas_y_pruebas'
+        with:
+          name: interfaz-oscura
+          path: capturas/dark/*.png
+          retention-days: 7
+
   # Revisión del proxy de Gemini en Linux: arranca al instante aunque no haya Mac libre.
   # La app ya no lleva clave; solo la URL del proxy (variable METRO_PROXY_URL, no es secreta).
   proxy:
+    if: inputs.revision_visual != 'capturas'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -50,6 +103,7 @@ jobs:
           done
 
   compilar:
+    if: inputs.revision_visual != 'capturas'
     runs-on: xcode-27
     timeout-minutes: 60
     env:
@@ -106,7 +160,7 @@ jobs:
           if grep -rqE 'AIza[0-9A-Za-z_-]{35}' "$APP"; then echo "::error::La app lleva una clave de Google"; exit 1; fi
           [ -d "$APP/PlugIns/MetroSDWidgets.appex" ] || { echo "::error::Falta la extensión de widgets en la app"; exit 1; }
       - name: Capturas de cada pestaña
-        if: inputs.solo_pruebas != true
+        if: inputs.solo_pruebas != true && inputs.revision_visual != 'capturas_y_pruebas'
         run: |
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
@@ -194,7 +248,7 @@ jobs:
           xcrun simctl ui "$UDID" appearance "${{ inputs.apariencia || 'light' }}"
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i metrosd && echo "::warning::La app se cerró (ver .ips)" || echo "Sin cierres"
       - name: IPA sin firmar (igual que el release, con la extensión de widgets)
-        if: inputs.solo_pruebas != true
+        if: inputs.solo_pruebas != true && inputs.revision_visual != 'capturas_y_pruebas'
         working-directory: ios
         run: |
           set -o pipefail
@@ -204,7 +258,7 @@ jobs:
             || { grep -E "error:" build-device.log | sed 's|.*/ios/||' | sort -u | head -60; exit 1; }
           scripts/empaquetar-ipa.sh build/device/Build/Products/Release-iphoneos/MetroSD.app build/MetroSD-pr-ios-sin-firmar.ipa
       - uses: actions/upload-artifact@v4
-        if: always() && inputs.solo_pruebas != true
+        if: always() && inputs.solo_pruebas != true && inputs.revision_visual != 'capturas_y_pruebas'
         with:
           name: capturas-swift
           # El registro completo no se sube: nada que pueda contener la clave
