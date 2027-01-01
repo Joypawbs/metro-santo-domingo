@@ -5,12 +5,13 @@
 <h1 align="center">Movilízate RD</h1>
 
 <p align="center">
-  Metro, Teleférico y autobuses de Santo Domingo para iPhone<br>
-  <strong>iOS 16+</strong> · SwiftUI · MapKit · <a href="LICENSE">MIT</a>
+  Metro, Teleférico y autobuses de Santo Domingo para iPhone y Android<br>
+  <strong>iOS 16+</strong> · <strong>Android 8+ en pruebas</strong> · <a href="LICENSE">MIT</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Joypawbs/metro-santo-domingo/releases/latest"><strong>Descargar la app</strong></a> ·
+  <a href="https://github.com/Joypawbs/metro-santo-domingo/releases/latest"><strong>Descargar para iPhone</strong></a> ·
+  <a href="https://github.com/Joypawbs/metro-santo-domingo/releases/tag/android-v1.4.0-preview.1"><strong>Probar en Android</strong></a> ·
   <a href="docs/privacidad.md">Privacidad</a> ·
   <a href="CONTRIBUTING.md">Contribuir</a> ·
   <a href="docs/english.md" lang="en">English</a>
@@ -44,13 +45,21 @@ En Juan Pablo Duarte puedes cambiar de línea sin salir de los torniquetes. El [
 
 ## Instalación
 
+### Android 8 o posterior · Vista previa
+
+Descarga el [APK de Android 1.4.0](https://github.com/Joypawbs/metro-santo-domingo/releases/download/android-v1.4.0-preview.1/Movilizate-RD-Android-1.4.0-preview.1.apk) y ábrelo en tu teléfono. Esta versión de prueba lleva firma de desarrollo. Incluye mapa, planificación sin conexión, billetera local, estaciones y asistente local. El desenfoque dinámico está disponible desde Android 12.
+
+Consulta las [notas y limitaciones de Android](docs/notas-de-version/android-v1.4.0-preview.1.md) y la [guía de compilación](android/README.md).
+
+### iPhone con iOS 16 o posterior
+
 1. Abre la [última versión publicada](https://github.com/Joypawbs/metro-santo-domingo/releases/latest) y despliega **Assets**.
 2. Descarga el archivo que termina en `-ios-sin-firmar.ipa`.
 3. Firma e instala el archivo con AltStore o Sideloadly. Si el instalador cambia el grupo compartido de la app, los widgets podrían pedirte que abras Movilízate RD.
 
 ¿Prefieres compilarla? Sigue la [guía de desarrollo](CONTRIBUTING.md) para usar Xcode o GitHub Actions.
 
-## Durante el viaje
+## Durante el viaje en iPhone
 
 | Para… | Abre… |
 | --- | --- |
@@ -64,7 +73,7 @@ También puedes consultar rutas con **Siri**, ver el último tren en un **widget
 
 ## Datos y colaboración
 
-La app incluye una copia de la red. Cuando hay conexión, comprueba si existen actualizaciones de [horarios y avisos](ios/MetroSD/Resources/servicio.json) y de la [red de transporte](ios/MetroSD/Resources/red.json). En **Ajustes → Transparencia de datos** puedes revisar las fuentes y qué datos quedan por verificar.
+Ambas versiones incluyen una copia de la red. Cuando hay conexión, la app de iPhone comprueba si existen actualizaciones de [horarios y avisos](ios/MetroSD/Resources/servicio.json) y de la [red de transporte](ios/MetroSD/Resources/red.json). En **Ajustes → Transparencia de datos** de iOS puedes revisar las fuentes y qué datos quedan por verificar.
 
 - [Corregir una parada, tarifa u horario](https://github.com/Joypawbs/metro-santo-domingo/issues/new?template=datos.yml) · [Reportar un fallo](https://github.com/Joypawbs/metro-santo-domingo/issues/new?template=fallo.yml)
 - [Preparar el entorno y ejecutar pruebas](CONTRIBUTING.md) · [Arquitectura de iOS](docs/swift-nativo.md) · [Proxy opcional de Gemini](proxy/README.md)
