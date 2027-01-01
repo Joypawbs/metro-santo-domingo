@@ -28,9 +28,13 @@ on:
         description: "Commit de referencia opcional para las capturas del antes"
         type: string
         default: ""
+      solo_mapa:
+        description: "En la revisión visual, capturar solo el mapa en claro y oscuro"
+        type: boolean
+        default: false
 
 concurrency:
-  group: ios-swift-${{ github.ref }}-${{ inputs.revision_visual || 'normal' }}
+  group: ios-swift-${{ github.ref }}-${{ inputs.revision_visual || 'normal' }}-${{ inputs.solo_mapa || false }}
   cancel-in-progress: true
 
 jobs:
@@ -79,7 +83,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" build/dd/Build/Products/Debug-iphonesimulator/MetroSD.app
       - name: Capturar las pestañas en español
-        run: bash ios/scripts/revision-visual.sh light
+        run: bash ios/scripts/revision-visual.sh light ${{ inputs.solo_mapa && 'mapa' || 'todas' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -88,7 +92,7 @@ jobs:
           retention-days: 7
       - name: Revisar modo oscuro y texto grande
         if: matrix.version == 'actual'
-        run: bash ios/scripts/revision-visual.sh dark
+        run: bash ios/scripts/revision-visual.sh dark ${{ inputs.solo_mapa && 'mapa' || 'todas' }}
       - uses: actions/upload-artifact@v4
         if: always() && matrix.version == 'actual'
         with:

@@ -31,7 +31,8 @@ struct MapaView: View {
             await traceWalking(to: app.walkingRequest)
         }
         .safeAreaInset(edge: .top) { topBar }
-        .overlay(alignment: .bottom) {
+        // Reservar el alto real del panel deja libres el logotipo y el enlace legal de MapKit.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             if !searchFocused { floatingControls }
         }
         .onDisappear { searchFocused = false }
@@ -52,13 +53,17 @@ struct MapaView: View {
     }
 
     private var floatingControls: some View {
-        // Los botones flotantes van encima del panel y lo siguen cuando cambia de alto
         VStack(alignment: .trailing, spacing: Space.m) {
-            if !app.servicePanelExpanded || app.mapRoute != nil { fabs }
             if let walking, let st = walkingStation {
                 walkingPill(route: walking, station: st)
             }
             bottomPanel
+        }
+        .overlay(alignment: .topTrailing) {
+            // Solo el panel ocupa el ancho del mapa. Los botones flotan sobre el lado derecho.
+            if !app.servicePanelExpanded || app.mapRoute != nil {
+                fabs.alignmentGuide(.top) { $0[.bottom] + Space.m }
+            }
         }
         .padding(.horizontal, Space.gutter)
         .padding(.bottom, Space.control + BottomBars.floatingSIT(active: app.timerStartedAt != nil))
@@ -71,7 +76,7 @@ struct MapaView: View {
             ModernMapLayer(focus: camera, walking: walking, onSelect: select)
         } else {
             LegacyMapLayer(app: app, focus: camera, walking: walking, colorScheme: colorScheme, onSelect: select)
-                .ignoresSafeArea()
+                .ignoresSafeArea(edges: .top)
         }
     }
 

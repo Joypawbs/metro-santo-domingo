@@ -12,9 +12,14 @@ shot() {
   shift
   xcrun simctl launch --terminate-running-process "$UDID" "$bundle" \
     -reiniciar -sinRed -hora 2026-12-14T08:15:00-04:00 -idioma es "$@"
-  if [[ "$name" == mapa ]]; then sleep 10; else sleep 4; fi
+  # Las teselas de MapKit se cargan de forma asíncrona en el simulador.
+  if [[ "$name" == mapa ]]; then sleep 40; else sleep 4; fi
   xcrun simctl io "$UDID" screenshot "$out/$name.png"
 }
+if [[ "${2:-}" == mapa ]]; then
+  shot mapa -tab mapa
+  exit 0
+fi
 shot ruta -tab ruta
 shot billetera -tab billetera -tarjetaPrueba
 shot estaciones -tab estaciones
