@@ -53,7 +53,7 @@ fun Modifier.mapGlassSource(): Modifier {
     val map = rememberGraphicsLayer()
     val radius = with(LocalDensity.current) { 22.dp.toPx() / BLUR_SCALE }
     val effect = remember(radius) { BlurEffect(radius, radius, TileMode.Clamp) }
-    return drawWithContent {
+    return graphicsLayer().drawWithContent {
         map.record { this@drawWithContent.drawContent() }
         drawLayer(map)
         val w = kotlin.math.ceil(size.width / BLUR_SCALE).toInt().coerceAtLeast(1)
@@ -94,6 +94,10 @@ fun Modifier.glass(radius: Int = 30, onMap: Boolean = false, backdrop: Boolean =
             )
             else -> Modifier
         })
+        // La superficie y su texto pueden reutilizarse mientras se mueve el fondo.
+        .then(if (map != null) Modifier.graphicsLayer {
+            compositingStrategy = CompositingStrategy.Offscreen
+        } else Modifier)
         .background(Brush.verticalGradient(listOf(fill, tint.copy(alpha = fill.alpha * .90f), fill)))
         .border(1.dp, Brush.linearGradient(listOf(glint, Color.Gray.copy(.16f), glint.copy(alpha = .32f))), shape)
 }

@@ -21,6 +21,10 @@ En PowerShell usa `.\gradlew.bat`. La validación lee los casos de `ios/MetroSDT
 
 En Android 12 o posterior, los controles del mapa comparten una capa desenfocada que se actualiza durante el arrastre. El mapa visible y el texto conservan su resolución. Con «Reducir transparencia» se omite el desenfoque.
 
+El mapa guarda el trazado completo cuando cabe en cuatro millones de píxeles. A mayor escala conserva solo las zonas de la red que se han visitado, en bloques de 384 píxeles con un límite de 20 MiB. La caché se renueva al cambiar el zoom, el filtro o la ruta. Las calles siguen a cargo de osmdroid. Los controles reutilizan sus superficies y el cálculo de horarios se actualiza al cambiar de minuto.
+
+Para revisar el mapa, mide por separado la vista general y dos ampliaciones sucesivas. Deja estabilizar cada escala antes de arrastrar y confirma que el doble toque haya ampliado el mapa. Comprueba la continuidad de las líneas, toca una estación y cambia el filtro. Registra los intervalos de presentación de la superficie de la app por separado de los fotogramas tardíos que comunica Android.
+
 Para medir la fluidez, usa `preview` con el vidrio activo y deja que carguen las calles. Ejecuta `adb shell dumpsys gfxinfo com.joypawbs.metrosd.preview reset` antes de cada serie y `adb shell dumpsys gfxinfo com.joypawbs.metrosd.preview framestats` al terminar. Repite por separado ocho arrastres del mapa, ocho desplazamientos en Estaciones y quince cambios de pestaña. Compara los fotogramas fuera de plazo y el percentil 95 en el mismo teléfono, sin grabar la pantalla durante las pruebas.
 
 El planificador conserva los favoritos y las preferencias de accesibilidad y autobús. La billetera permite anotar saldos, recargas y pasajes. El asistente reconoce consultas locales en español y puede usar el dictado del sistema. La ubicación se solicita al pulsar «Desde aquí» o el control de proximidad. El mapa usa los trazados incluidos en el proyecto y obtiene las calles de OpenStreetMap. La línea de un itinerario seleccionado es esquemática.

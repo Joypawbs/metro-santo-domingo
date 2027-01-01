@@ -105,8 +105,11 @@ class Model(val ctx: Application) {
     val messages = mutableStateListOf<Pair<String, String>>()
     fun toast(text: String) = Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show()
     fun refresh() {
-        now = ZonedDateTime.now(sdZone)
-        services = net.schedule(now)
+        val updated = ZonedDateTime.now(sdZone)
+        if (updated.toEpochSecond() / 60 != now.toEpochSecond() / 60) {
+            services = net.schedule(updated)
+        }
+        now = updated
     }
     fun plan(a: Stop = from, b: Stop = to, options: Int = flags) {
         from = a

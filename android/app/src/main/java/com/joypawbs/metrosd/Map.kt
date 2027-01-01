@@ -50,6 +50,68 @@ private val nightTiles = ColorMatrixColorFilter(floatArrayOf(
 ))
 private class Track(val points: List<GeoPoint>, val line: Polyline)
 
+// En el mapa ampliado se conservan únicamente los fragmentos visibles de la
+// red y los usados recientemente. Las zonas sin líneas ni paradas no se pintan.
+private const val CELL = 384
+private class Cell(val image: Bitmap?)
+
+private class DetailGrid(
+    private val tracks: List<Track>,
+    private val lines: List<FloatArray>,
+    private val stops: List<Stop>,
+    private val centers: List<Point>,
+    private val density: Float,
+    private val radius: Float
+) {
+    private val cells = object : android.util.LruCache<Long, Cell>(20 * 1024) {
+        override fun sizeOf(key: Long, value: Cell) = value.image?.let { it.byteCount / 1024 } ?: 16
+    }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    fun draw(canvas: Canvas, left: Int, top: Int, width: Int, height: Int) {
+        for (row in Math.floorDiv(-top,CELL)..Math.floorDiv(height - top - 1,CELL)) {
+            for (col in Math.floorDiv(-left,CELL)..Math.floorDiv(width - left - 1,CELL)) {
+                val key = (row.toLong() shl 32) or (col.toLong() and 0xffffffffL)
+                val x = col * CELL
+                val y = row * CELL
+                val cell = cells.get(key) ?: render(x,y).also { cells.put(key,it) }
+                if (cell.image != null) canvas.drawBitmap(cell.image,(left+x).toFloat(),(top+y).toFloat(),null)
+            }
+        }
+    }
+
+    private fun render(x: Int, y: Int): Cell {
+        var image: Bitmap? = null
+        var buffer: Canvas? = null
+        fun target(): Canvas = buffer ?: Bitmap.createBitmap(CELL,CELL,Bitmap.Config.ARGB_8888).let {
+            image = it
+            Canvas(it).apply { translate(-x.toFloat(),-y.toFloat()); buffer = this }
+        }
+        val pad = radius + 2
+        val l = x - pad
+        val t = y - pad
+        val r = x + CELL + pad
+        val b = y + CELL + pad
+        lines.forEachIndexed { index, points ->
+            for (i in points.indices step 4) {
+                if ((points[i] < l && points[i+2] < l) || (points[i] > r && points[i+2] > r) ||
+                    (points[i+1] < t && points[i+3] < t) || (points[i+1] > b && points[i+3] > b)) continue
+                target().drawLines(points,i,4,tracks[index].line.outlinePaint)
+            }
+        }
+        centers.forEachIndexed { index, center ->
+            val cx = center.x.toFloat()
+            val cy = center.y.toFloat()
+            if (cx < l || cx > r || cy < t || cy > b) return@forEachIndexed
+            paint.color = stops[index].line.color.toArgb()
+            target().drawCircle(cx,cy,radius,paint)
+            paint.color = android.graphics.Color.WHITE
+            target().drawCircle(cx,cy,radius-2.2f*density,paint)
+        }
+        return Cell(image)
+    }
+}
+
 private class NetworkOverlay(
     private val stops: List<Stop>,
     private val tracks: List<Track>,
@@ -63,26 +125,57 @@ private class NetworkOverlay(
             GeoPoint(points.minOf { it.latitude }, points.maxOf { it.longitude })
     }
     private var cached: Bitmap? = null
+    private var detail: DetailGrid? = null
     private var zoom = Double.NaN
     private var cacheAfter = 0L
+    private var settle: Runnable? = null
 
-    // Reutilizar el trazado completo al desplazar el mapa. En zoom continuo o
-    // con una red extensa se conserva el recorte vectorial de osmdroid.
+    // En detalle, calcular las coordenadas una sola vez por nivel de zoom.
+    // Un lote por línea evita un bitmap de toda la ciudad a escala de calle.
+    private fun projectLines(map: MapView, left: Int, top: Int): List<FloatArray> {
+        val projection = map.projection
+        return tracks.map { track ->
+            val segments = FloatArray((track.points.size - 1).coerceAtLeast(0) * 4)
+            track.points.forEachIndexed { i, p ->
+                projection.toPixels(p, point)
+                val x = (point.x - left).toFloat()
+                val y = (point.y - top).toFloat()
+                if (i > 0) {
+                    segments[i * 4 - 2] = x
+                    segments[i * 4 - 1] = y
+                }
+                if (i < track.points.lastIndex) {
+                    segments[i * 4] = x
+                    segments[i * 4 + 1] = y
+                }
+            }
+            segments
+        }
+    }
+
+    // Mantener el recorte de osmdroid durante el gesto de zoom.
     override fun draw(canvas: Canvas, map: MapView, shadow: Boolean) {
         if (shadow) return
         val bounds = bounds ?: return
         val now = android.os.SystemClock.uptimeMillis()
         if (zoom != map.zoomLevelDouble) {
-            if (!zoom.isNaN()) cacheAfter = now + 180
+            if (!zoom.isNaN()) {
+                cacheAfter = now + 180
+                // Preparar el detalle al terminar el zoom, antes del siguiente arrastre.
+                val redraw = settle ?: Runnable { map.invalidate() }.also { settle = it }
+                map.removeCallbacks(redraw)
+                map.postDelayed(redraw, 185)
+            }
             zoom = map.zoomLevelDouble
             cached = null
+            detail = null
         }
         val padding = (8 * map.resources.displayMetrics.density).toInt() + 2
         val projection = map.projection
         projection.toPixels(bounds.first, point)
         val left = point.x - padding
         val top = point.y - padding
-        if (cached == null && now >= cacheAfter) {
+        if (cached == null && detail == null && now >= cacheAfter) {
             projection.toPixels(bounds.second, point)
             val width = point.x - left + padding
             val height = point.y - top + padding
@@ -100,12 +193,22 @@ private class NetworkOverlay(
                     }
                     buffer.drawPath(path, track.line.outlinePaint)
                 }
-                drawStops(buffer, map)
+                drawStops(buffer, map, wholeNetwork = true)
                 cached = image
+            } else {
+                val density = map.resources.displayMetrics.density
+                val centers = locations.map {
+                    projection.toPixels(it,point)
+                    Point(point.x - left,point.y - top)
+                }
+                detail = DetailGrid(tracks,projectLines(map,left,top),stops,centers,density,
+                    density * if (zoom >= 13.5) 7f else 4.6f)
             }
         }
         val image = cached
+        val grid = detail
         if (image != null) canvas.drawBitmap(image, left.toFloat(), top.toFloat(), null)
+        else if (grid != null) grid.draw(canvas,left,top,map.width,map.height)
         else {
             tracks.forEach { it.line.draw(canvas, projection) }
             drawStops(canvas, map)
@@ -113,17 +216,23 @@ private class NetworkOverlay(
     }
 
     override fun onDetach(map: MapView) {
+        settle?.let { map.removeCallbacks(it) }
+        settle = null
         cached = null
+        detail = null
         tracks.forEach { it.line.onDetach(map) }
         super.onDetach(map)
     }
 
-    private fun drawStops(canvas: Canvas, map: MapView) {
+    private fun drawStops(canvas: Canvas, map: MapView, wholeNetwork: Boolean = false) {
         val factor = map.resources.displayMetrics.density
         val radius = if (map.zoomLevelDouble >= 13.5) 7f else 4.6f
         val projection = map.projection
+        val extent = radius * factor
         stops.forEachIndexed { index, s ->
             projection.toPixels(locations[index], point)
+            if (!wholeNetwork && (point.x < -extent || point.y < -extent ||
+                point.x > map.width + extent || point.y > map.height + extent)) return@forEachIndexed
             paint.color = s.line.color.toArgb()
             canvas.drawCircle(point.x.toFloat(),point.y.toFloat(),radius*factor,paint)
             paint.color = android.graphics.Color.WHITE
@@ -174,6 +283,7 @@ private class NetworkOverlay(
     val focus = m.focus
     LaunchedEffect(mode,route,focus,dark) {
         map.overlayManager.tilesOverlay.setColorFilter(if (dark) nightTiles else null)
+        map.overlays.filterIsInstance<NetworkOverlay>().forEach { it.onDetach(map) }
         map.overlays.clear()
         val shown = route?.stops ?: m.net.stops.filter {
             mode == "Todas" || it.line.mode == mode || (mode == "Tarjeta bancaria" && it.bank)
@@ -209,6 +319,7 @@ private class NetworkOverlay(
 }
 
 @Composable fun MapScreen(m: Model) {
+    val time by remember(m) { derivedStateOf { m.now.format(clockFormat) } }
     var q by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf("Todas") }
     var expanded by remember { mutableStateOf(false) }
@@ -269,7 +380,7 @@ private class NetworkOverlay(
                             Text("Servicio ahora",fontSize = 17.sp,fontWeight = FontWeight.SemiBold)
                             Hint(if (count == services.size) "Todas las líneas abiertas ($count)" else "$count de ${services.size} líneas abiertas")
                         }
-                        Text(m.now.format(clockFormat),fontWeight = FontWeight.Bold,fontSize = 16.sp)
+                        Text(time,fontWeight = FontWeight.Bold,fontSize = 16.sp)
                         Icon(if (expanded) Icons.Rounded.ExpandMore else Icons.Rounded.ExpandLess,"Horarios")
                     }
                     if (expanded) {
