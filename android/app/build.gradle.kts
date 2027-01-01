@@ -21,7 +21,16 @@ android {
         versionCode = 10400
         versionName = "1.4.0"
     }
-    buildTypes { debug { applicationIdSuffix = ".preview" } }
+    buildTypes {
+        debug { applicationIdSuffix = ".preview" }
+        // Mismo paquete de pruebas, sin el coste del depurador de Compose.
+        create("preview") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".preview"
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
     buildFeatures { compose = true }
     sourceSets["main"].assets.srcDirs(root.resolve("ios/MetroSD/Resources"), generatedAssets.get().asFile)
 }

@@ -213,9 +213,12 @@ fun App(m: Model) {
     val state = rememberHazeState()
     val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     MaterialTheme(colorScheme = colors) {
-        CompositionLocalProvider(LocalContentColor provides ink, LocalBlur provides if (m.solid) null else state) {
+        val useBlur = !m.solid && android.os.Build.VERSION.SDK_INT >= 31
+        val mapGlass = if (useBlur && m.tab == 0) rememberGraphicsLayer() else null
+        CompositionLocalProvider(LocalContentColor provides ink, LocalMapGlass provides mapGlass,
+            LocalBlur provides if (useBlur && m.tab != 0) state else null) {
             Box(Modifier.fillMaxSize().background(colors.background).imePadding()) {
-                if (m.tab == 0) MapScreen(m, state)
+                if (m.tab == 0) MapScreen(m)
                 else Box(Modifier.fillMaxSize().hazeSource(state).statusBarsPadding().navigationBarsPadding()) {
                     Box(Modifier.align(Alignment.TopCenter).widthIn(max = 680.dp).fillMaxSize()) {
                         Crossfade(m.tab, animationSpec = tween(165), label = "Pantalla") { tab ->

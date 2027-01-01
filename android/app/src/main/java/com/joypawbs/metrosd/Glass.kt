@@ -15,6 +15,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.painterResource
@@ -33,20 +40,60 @@ val ink @Composable get() = MaterialTheme.colorScheme.onSurface
 val muted @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 val paper @Composable get() = MaterialTheme.colorScheme.surface
 val dim @Composable get() = paper.luminance() < .3f
-val LocalBlur = staticCompositionLocalOf<HazeState?> { null }
+val LocalBlur = compositionLocalOf<HazeState?> { null }
+val LocalMapGlass = compositionLocalOf<GraphicsLayer?> { null }
+
+// Un único fondo para buscador, filtros, panel y pestañas. El mapa interactivo y
+// los controles conservan su resolución. Solo se reduce la capa desenfocada.
+private const val BLUR_SCALE = 12f
+
+@Composable
+fun Modifier.mapGlassSource(): Modifier {
+    val blur = LocalMapGlass.current ?: return this
+    val map = rememberGraphicsLayer()
+    val radius = with(LocalDensity.current) { 22.dp.toPx() / BLUR_SCALE }
+    val effect = remember(radius) { BlurEffect(radius, radius, TileMode.Clamp) }
+    return drawWithContent {
+        map.record { this@drawWithContent.drawContent() }
+        drawLayer(map)
+        val w = kotlin.math.ceil(size.width / BLUR_SCALE).toInt().coerceAtLeast(1)
+        val h = kotlin.math.ceil(size.height / BLUR_SCALE).toInt().coerceAtLeast(1)
+        blur.renderEffect = effect
+        blur.record(size = IntSize(w, h)) {
+            scale(1f / BLUR_SCALE, pivot = Offset.Zero) { drawLayer(map) }
+        }
+    }
+}
+
+@Composable private fun Modifier.sampleMap(layer: GraphicsLayer): Modifier {
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    return onGloballyPositioned { origin = it.positionInRoot() }.drawBehind {
+        translate(-origin.x, -origin.y) {
+            scale(BLUR_SCALE, pivot = Offset.Zero) { drawLayer(layer) }
+        }
+    }
+}
 
 @Composable
 fun Modifier.glass(radius: Int = 30, onMap: Boolean = false, backdrop: Boolean = true): Modifier {
     val shape = RoundedCornerShape(radius.dp)
-    val state = LocalBlur.current
-    val frosted = backdrop && state != null && android.os.Build.VERSION.SDK_INT >= 31
+    val state = if (backdrop) LocalBlur.current else null
+    val map = if (backdrop && onMap) LocalMapGlass.current else null
+    val frosted = (map != null || state != null) && android.os.Build.VERSION.SDK_INT >= 31
     val tint = if (onMap) (if (dim) Color(0xff1b363e) else Color(0xffecf9fb)) else paper
     val fill = tint.copy(alpha = if (frosted) .63f else .94f)
     val glint = Color.White.copy(alpha = if (dim) .28f else .92f)
     val style = remember { HazeBlurStyle { blurRadius(22.dp) } }
     return this.shadow(5.dp, shape, clip = false, ambientColor = Color(0x30002545), spotColor = Color(0x30002545))
         .clip(shape)
-        .then(if (frosted) Modifier.hazeBlur(input = HazeInput.Sources(state!!), style = style) else Modifier)
+        .then(when {
+            map != null -> Modifier.sampleMap(map)
+            frosted && state != null -> Modifier.hazeBlur(
+                input = HazeInput.Sources(state), style = style,
+                performanceMode = HazePerformanceMode.Performance
+            )
+            else -> Modifier
+        })
         .background(Brush.verticalGradient(listOf(fill, tint.copy(alpha = fill.alpha * .90f), fill)))
         .border(1.dp, Brush.linearGradient(listOf(glint, Color.Gray.copy(.16f), glint.copy(alpha = .32f))), shape)
 }

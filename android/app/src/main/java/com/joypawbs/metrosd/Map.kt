@@ -25,12 +25,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.viewinterop.AndroidView
-import dev.chrisbanes.haze.*
 import org.osmdroid.config.Configuration
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.*
 import org.osmdroid.tileprovider.tilesource.XYTileSource
+import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Canvas
 import android.graphics.Point
@@ -48,15 +48,82 @@ private val nightTiles = ColorMatrixColorFilter(floatArrayOf(
     -.68f, -.69f,  .42f, 0f, 263f,
        0f,    0f,    0f, 1f,   0f
 ))
-private class Dots(val stops: List<Stop>, val pick: (Stop) -> Unit) : Overlay() {
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    val point = Point()
+private class Track(val points: List<GeoPoint>, val line: Polyline)
+
+private class NetworkOverlay(
+    private val stops: List<Stop>,
+    private val tracks: List<Track>,
+    private val pick: (Stop) -> Unit
+) : Overlay() {
+    private val locations = stops.map { it.point() }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val point = Point()
+    private val bounds = (locations + tracks.flatMap { it.points }).takeIf { it.isNotEmpty() }?.let { points ->
+        GeoPoint(points.maxOf { it.latitude }, points.minOf { it.longitude }) to
+            GeoPoint(points.minOf { it.latitude }, points.maxOf { it.longitude })
+    }
+    private var cached: Bitmap? = null
+    private var zoom = Double.NaN
+    private var cacheAfter = 0L
+
+    // Reutilizar el trazado completo al desplazar el mapa. En zoom continuo o
+    // con una red extensa se conserva el recorte vectorial de osmdroid.
     override fun draw(canvas: Canvas, map: MapView, shadow: Boolean) {
         if (shadow) return
+        val bounds = bounds ?: return
+        val now = android.os.SystemClock.uptimeMillis()
+        if (zoom != map.zoomLevelDouble) {
+            if (!zoom.isNaN()) cacheAfter = now + 180
+            zoom = map.zoomLevelDouble
+            cached = null
+        }
+        val padding = (8 * map.resources.displayMetrics.density).toInt() + 2
+        val projection = map.projection
+        projection.toPixels(bounds.first, point)
+        val left = point.x - padding
+        val top = point.y - padding
+        if (cached == null && now >= cacheAfter) {
+            projection.toPixels(bounds.second, point)
+            val width = point.x - left + padding
+            val height = point.y - top + padding
+            if (width in 1..4096 && height in 1..4096 && width * height <= 4_000_000) {
+                val image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                val buffer = Canvas(image)
+                buffer.translate(-left.toFloat(), -top.toFloat())
+                val path = android.graphics.Path()
+                for (track in tracks) {
+                    path.rewind()
+                    track.points.forEachIndexed { i, p ->
+                        projection.toPixels(p, point)
+                        if (i == 0) path.moveTo(point.x.toFloat(), point.y.toFloat())
+                        else path.lineTo(point.x.toFloat(), point.y.toFloat())
+                    }
+                    buffer.drawPath(path, track.line.outlinePaint)
+                }
+                drawStops(buffer, map)
+                cached = image
+            }
+        }
+        val image = cached
+        if (image != null) canvas.drawBitmap(image, left.toFloat(), top.toFloat(), null)
+        else {
+            tracks.forEach { it.line.draw(canvas, projection) }
+            drawStops(canvas, map)
+        }
+    }
+
+    override fun onDetach(map: MapView) {
+        cached = null
+        tracks.forEach { it.line.onDetach(map) }
+        super.onDetach(map)
+    }
+
+    private fun drawStops(canvas: Canvas, map: MapView) {
         val factor = map.resources.displayMetrics.density
         val radius = if (map.zoomLevelDouble >= 13.5) 7f else 4.6f
-        stops.forEach { s ->
-            map.projection.toPixels(s.point(), point)
+        val projection = map.projection
+        stops.forEachIndexed { index, s ->
+            projection.toPixels(locations[index], point)
             paint.color = s.line.color.toArgb()
             canvas.drawCircle(point.x.toFloat(),point.y.toFloat(),radius*factor,paint)
             paint.color = android.graphics.Color.WHITE
@@ -66,8 +133,9 @@ private class Dots(val stops: List<Stop>, val pick: (Stop) -> Unit) : Overlay() 
     override fun onSingleTapConfirmed(e: MotionEvent, map: MapView): Boolean {
         var distance = 20f * map.resources.displayMetrics.density
         var best: Stop? = null
-        for (s in stops) {
-            map.projection.toPixels(s.point(),point)
+        val projection = map.projection
+        for ((index,s) in stops.withIndex()) {
+            projection.toPixels(locations[index],point)
             val d = kotlin.math.hypot(e.x - point.x, e.y - point.y)
             if (d < distance) { distance = d; best = s }
         }
@@ -97,7 +165,10 @@ private class Dots(val stops: List<Stop>, val pick: (Stop) -> Unit) : Overlay() 
     }
     DisposableEffect(map) {
         map.onResume()
-        onDispose { map.onPause(); map.onDetach() }
+        onDispose {
+            map.onPause()
+            map.onDetach()
+        }
     }
     val route = m.mapPath
     val focus = m.focus
@@ -107,12 +178,13 @@ private class Dots(val stops: List<Stop>, val pick: (Stop) -> Unit) : Overlay() 
         val shown = route?.stops ?: m.net.stops.filter {
             mode == "Todas" || it.line.mode == mode || (mode == "Tarjeta bancaria" && it.bank)
         }
+        val tracks = mutableListOf<Track>()
         fun drawLine(line: Line, points: List<GeoPoint>) {
             val path = Polyline(map)
             path.setPoints(points)
             path.outlinePaint.color = line.color.toArgb()
             path.outlinePaint.strokeWidth = context.resources.displayMetrics.density * (if (route == null) 3.3f else 5.5f)
-            map.overlays.add(path)
+            tracks.add(Track(points,path))
         }
         if (route == null) {
             shown.map { it.line }.distinct().forEach { line ->
@@ -123,7 +195,7 @@ private class Dots(val stops: List<Stop>, val pick: (Stop) -> Unit) : Overlay() 
                 })
             }
         } else route.stops.zipWithNext { a,b -> drawLine(a.line,listOf(a.point(),b.point())) }
-        map.overlays.add(Dots(shown,m::openStop))
+        map.overlays.add(NetworkOverlay(shown,tracks,m::openStop))
         if (focus != null) {
             map.controller.setZoom(15.6)
             map.controller.animateTo(focus.point())
@@ -136,7 +208,7 @@ private class Dots(val stops: List<Stop>, val pick: (Stop) -> Unit) : Overlay() 
     AndroidView(factory = { map },modifier = modifier)
 }
 
-@Composable fun MapScreen(m: Model, state: HazeState) {
+@Composable fun MapScreen(m: Model) {
     var q by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf("Todas") }
     var expanded by remember { mutableStateOf(false) }
@@ -147,7 +219,7 @@ private class Dots(val stops: List<Stop>, val pick: (Stop) -> Unit) : Overlay() 
     val services = m.services.filter { mode == "Todas" || mode == "Tarjeta bancaria" || it.line.mode == mode }
     BackHandler(q.isNotEmpty() || expanded) { q = ""; expanded = false; keyboard?.hide() }
     Box(Modifier.fillMaxSize()) {
-        Streets(m, mode, Modifier.fillMaxSize().hazeSource(state))
+        Streets(m, mode, Modifier.fillMaxSize().mapGlassSource())
         Column(Modifier.statusBarsPadding().padding(top = 12.dp)) {
             Row(Modifier.padding(horizontal = 20.dp),verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 SearchField(q,Modifier.weight(1f),true) { q = it }
